@@ -1,4 +1,4 @@
-surum=2.2.0
+surum=2.2.1
 boyut=311808
-sha256=2bbf5c3646dcc7bd2db671777fe01e9948a2afd4aa34a943fb83daae9637e5ca
-notlar=Kendini ayarlayan günlük hedef: 2 saatle başlar, tuttukça haftada 15 dakika artar, zorlanınca iner.
+sha256=3e19c066b060297b98033df0c12bdb017344595d1a2d03cd0915890f69323117
+notlar=Kendini ayarlayan günlük hedef. Boş açık duran Eleman artık yazılmaz.

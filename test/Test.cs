@@ -425,6 +425,8 @@ namespace Modelist
             Esit("eleman: içteki yazı sayılmaz", "Asorti hesaplama", Taniyici.ElemanIsi("{\"asorti-x\":\"{\\\"eleman-son\\\":\\\"olcu\\\"}\",\"eleman-son\":\"asorti\"}", null));
             Esit("eleman: bozuk kayıt", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ol", null)); Esit("eleman: boş", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi(null, null));
             Esit("ekşi başlıktan", "O Ekşi Sözlük", T("firefox", "Ekşi Sözlük - kutsal bilgi kaynağı"));
+            Esit("Eleman boş dururken 1 dk", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Asorti, 'I')).TotalMinutes); Esit("ölçü de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Olcu, 'I')).TotalMinutes); Esit("belirsiz de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.AsortiOlcu, 'I')).TotalMinutes);
+            Esit("kalıp 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("excel 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
             // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
             Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
             Esit("whatsapp web başlıktan", "I WhatsApp", T("msedge", "(3) WhatsApp - Profil 1 - Microsoft Edge")); Esit("whatsapp business", "I WhatsApp", T("chrome", "WhatsApp Business"));

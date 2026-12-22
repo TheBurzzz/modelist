@@ -115,6 +115,16 @@ namespace Modelist
             return onceki ?? AsortiOlcu;
         }
 
+        /// <summary>
+        /// Klavye ve fareye bu kadar dokunulmazsa orada durulan süre yazılmaz (baştan silinir). Eleman çoğu zaman boş açık
+        /// durduğu için bir dakika; oyalanma (video izlerken dokunulmaz) yirmi, kalıp ve öbür işler on dakika.
+        /// </summary>
+        public static TimeSpan BosSiniri(Yer y)
+        {
+            if (Tur.Oyalandi(y.Tur)) return TimeSpan.FromMinutes(20);
+            return y.Ad == Asorti || y.Ad == Olcu || y.Ad == AsortiOlcu ? TimeSpan.FromMinutes(1) : Kronometre.AraSiniri;
+        }
+
         /// <summary>Türü raporda değiştirilebilir mi: sosyal medya, oyun ve Gerber'in kendisi değiştirilemez; kaçış yolu olmasın.</summary>
         public static bool Degisir(YerSuresi y)
         {

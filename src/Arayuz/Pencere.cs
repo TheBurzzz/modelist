@@ -400,7 +400,7 @@ namespace Modelist
         // ================================================================ göz
         DateTime gozSaati, gozKaydi;
         bool basinda, gozDegisti, disaridaYazildi, gizliydi;
-        static readonly TimeSpan OgleSuresi = TimeSpan.FromMinutes(30), OyalanmaBosta = TimeSpan.FromMinutes(20);
+        static readonly TimeSpan OgleSuresi = TimeSpan.FromMinutes(30);
 
         bool OgleArasi(DateTime t) { return t.TimeOfDay >= D.Ogle && t.TimeOfDay < D.Ogle + OgleSuresi; }
 
@@ -419,7 +419,7 @@ namespace Modelist
             if (y != null && D.Turler.TryGetValue(y.Ad, out t)) y = new Yer(y.Ad, t, y.Site);
             bool oyalanma = y != null && Tur.Oyalandi(y.Tur);
             TimeSpan bosta = Bosta();
-            if (y == null || bosta >= (oyalanma ? OyalanmaBosta : Kronometre.AraSiniri))
+            if (y == null || bosta >= Taniyici.BosSiniri(y))
             {
                 if (basinda && y != null) Gd.GeriAl(simdi - bosta);
                 basinda = false;
