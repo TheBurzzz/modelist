@@ -151,8 +151,8 @@ namespace Modelist
         }
 
         /// <summary>
-        /// Bu kadar dokunulmazsa orada durulan süre yazılmaz (baştan silinir). Gerber'de ve çoğu
-        /// zaman boş açık duran Eleman'da bir dakika, oyalanmada (video izlerken dokunulmaz) yirmi, okunan öbür yerlerde beş.
+        /// Bu kadar dokunulmazsa orada durulan süre yazılmaz (baştan silinir). Gerber'de iki, çoğu zaman
+        /// boş açık duran Eleman'da bir dakika, oyalanmada (video izlerken dokunulmaz) yirmi, okunan öbür yerlerde beş.
         /// </summary>
         public static TimeSpan BosSiniri(Yer y)
         {

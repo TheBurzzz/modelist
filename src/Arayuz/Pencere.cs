@@ -444,7 +444,7 @@ namespace Modelist
             Isik(kalip && durgun < Sayac.AraSiniri);
             if (degisti && durgun >= Sayac.AraSiniri)
             {
-                // Bir dakikadır tıklanmamış, o süre silindi: günün şeridinden de silinir
+                // İki dakikadır tıklanmamış, o süre silindi: günün şeridinden de silinir
                 SonKalip = araBasi = simdi - durgun;
                 Gd.GeriAl(simdi - durgun);
                 gozDegisti = true;

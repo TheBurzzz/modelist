@@ -1,4 +1,4 @@
-surum=3.2.2
+surum=3.2.3
 boyut=359424
-sha256=1c1defd4b5994dd9db7afa4aa0e5f45474b4458521c262fbcd92fcfb6d32e29c
-notlar=Saatin yanındaki simgede ışık: yeşilse kalıbı sayıyor, kırmızıysa saymıyor. Gerber'de bir dakika tıklanmazsa sayılmaz.
+sha256=5660c8b5c6e05384804cfaf5d992ec9d6386ec35c681a3e55e66b2d0219e675a
+notlar=Gerber'de iki dakika tıklanmazsa o iki dakika silinir, yeniden tıklanana kadar sayılmaz.
