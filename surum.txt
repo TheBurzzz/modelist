@@ -1,4 +1,4 @@
-surum=3.0.0
-boyut=322048
-sha256=87de53857e9b49ab1ef95ae09d3819ea18a4499c307b2277a821f0fdc88feb5f
-notlar=Başlat ve durdur yok, gün boyu kendisi izler. Kara liste: ikinci girişte Chrome kapanır. Başka sitelerde sağ altta kısa uyarı.
+surum=3.1.0
+boyut=308736
+sha256=b0acb69f4e89db0eddf2e718931c8514a264ab79e152262feba77d8cb49aee58
+notlar=Programa hiçbir şey yazılmıyor: model adı, notlar ve sorular kalktı. Uyarılar yalnız sağ altta.

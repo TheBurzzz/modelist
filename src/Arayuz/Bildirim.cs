@@ -82,7 +82,7 @@ namespace Modelist
 
         static float Boyu(Tuval t, Mesaj m)
         {
-            return 12 + 19 + (m.Metin.Length > 0 ? t.Boy(m.Metin, 12.5f, YaziEn) + 2 : 0) + (m.Eylem != null ? 24 : 0) + 12;
+            return 12 + 19 + (m.Metin.Length > 0 ? t.Boy(m.Metin, 12.5f, YaziEn) + 2 : 0) + 12;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -107,9 +107,7 @@ namespace Modelist
             {
                 float h = t.Boy(m.Metin, 12.5f, YaziEn);
                 t.Paragraf(m.Metin, 12.5f, Kalinlik.Duz, Renk.Soluk, Yazi_, y, YaziEn, h + 3);
-                y += h + 2;
             }
-            if (m.Eylem != null) t.Bag("eylem", m.Eylem, 12.5f, Renk.Vurgu, Yazi_, y + 3, Hiza.Sol, delegate { if (m.Is != null) m.Is(); if (kapat != null) kapat(); });
             Color c = t.Uzerinde("kapat") ? Renk.Murekkep : Renk.Silik;
             t.Cizgi(c, 1.4f, En - 20, 15, En - 14, 21);
             t.Cizgi(c, 1.4f, En - 14, 15, En - 20, 21);

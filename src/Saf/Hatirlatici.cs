@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace Modelist
 {
-    /// <summary>Gün boyu sessiz uyarılar. Yalnız çizilmesi gereken günlerde; halka kapanınca gün sonuna kadar susar.</summary>
+    /// <summary>Gün boyu sessiz uyarılar. Yalnız çizilmesi gereken günlerde; halka kapanınca susar.</summary>
     internal static class Hatirlatici
     {
         public const string Sabah = "sabah";     // işe gelindi, kalıba daha geçilmedi
@@ -12,7 +12,6 @@ namespace Modelist
         public const string Ogle = "ogle";       // öğle arası, halka yarım
         public const string Devam = "devam";     // öğleden sonra, halka hâlâ yarım
         public const string Ikindi = "ikindi";   // bugün de kapanmazsa zincir kırılacak
-        public const string Aksam = "aksam";     // gün sonu: bugün ne öğrendin, yarın nereden
 
         static TimeSpan Dk(int n) { return TimeSpan.FromMinutes(n); }
         const int EnCokUzak = 3;
@@ -31,9 +30,7 @@ namespace Modelist
             }
             Gun g = d.Al(bugun);
             // İş başı: bilgisayara ilk dokunulan an. Bilgisayar açık ama kimse gelmediyse susar.
-            if (!basinda || g == null || g.Gelis == 0 || !Zincir.Zorunlu(d, bugun)) return null;
-            if (t >= d.IsSonu - Dk(15) && t < d.IsSonu + Dk(60)) return Bir(d, Aksam, t);
-            if (Zincir.Halka(d, bugun)) return null;
+            if (!basinda || g == null || g.Gelis == 0 || !Zincir.Zorunlu(d, bugun) || Zincir.Halka(d, bugun)) return null;
 
             if (t < d.Ogle - Dk(15))
             {

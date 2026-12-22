@@ -25,22 +25,7 @@ namespace Modelist
             Anahtar(t, 4, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
             Baglanti(t, 5, "karaliste", "Kara liste", D.Kara.Count == 0 ? "site ekle" : D.Kara.Count + " site", P.KaraAc);
 
-            float y = Bas + Satirlar * Sat + 8;
-            // Göz çıkınca gösterilen plan
-            bool yaziliyor = P.Yazilan == "soz", uz = t.Uzerinde("soz");
-            float ky = y;
-            t.Kutu(16, y, 288, 29, 8, Renk.Kart);
-            t.Cerceve(16, y, 288, 29, 8, yaziliyor ? Renk.Vurgu : uz ? Renk.Orta : Renk.Kenar, yaziliyor ? 1.4f : 1f);
-            if (!yaziliyor)
-            {
-                bool bos = D.Soz.Length == 0;
-                t.Yaz(bos ? "Göz çıkınca sana ne desin?" : "“" + D.Soz + "”", 13f, Kalinlik.Duz, bos ? Renk.Soluk : Renk.Murekkep, 27, y, 266, 29);
-                t.Alan("soz", 16, y, 288, 29, delegate
-                {
-                    P.Yazdir("soz", 27, ky, 266, 29, D.Soz, "ör. Kalıptan çıkarsam hemen dönerim.", 80, HorizontalAlignment.Left, Renk.Kart, delegate (string s) { D.Soz = s; }, null);
-                }, "Göz çıkınca gösterilir. “Olursa, yaparım” diye yazılan plan daha çok işe yarıyor.");
-            }
-            y += 36;
+            float y = Bas + Satirlar * Sat + 14;
             float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
             t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
             y += 25;

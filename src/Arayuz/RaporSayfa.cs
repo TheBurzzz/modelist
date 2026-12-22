@@ -7,7 +7,7 @@ namespace Modelist
 {
     internal enum Donem { Gun, Hafta, Ay }
 
-    /// <summary>Günlük, haftalık ve aylık döküm: gidiş, gün gün süre, gözün gördükleri, öğrenilenler, biten modeller.</summary>
+    /// <summary>Günlük, haftalık ve aylık döküm: gidiş, gün gün süre, gözün gördükleri.</summary>
     internal sealed class RaporSayfa : Sayfa
     {
         Donem donem = Donem.Gun;
@@ -92,7 +92,6 @@ namespace Modelist
                 y = Kesintisiz(t, r, Plan(t, r, bugun, y));
                 if (y > once) y += 10;
                 y = Yerler(t, r, r.Bas, r.Son, y, 10);
-                y = Listeler(t, r, y);
                 if (r.Toplam > 0) y = YazdirBagi(t, y, delegate { Yazici.Yazdir(P, D, P.Gd, r); });
             }
             boy = y + kaydir - Ust;
@@ -177,20 +176,8 @@ namespace Modelist
             else if (bas == bugun) { t.Yaz("Göz yeni açıldı, birazdan dolmaya başlar.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
             else if (sn == 0) { t.Yaz("Kayıt yok.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
 
-            if (k != null && k.Ogrendim.Length > 0) y = Not(t, "Ne öğrendin", k.Ogrendim, y);
-            if (k != null && k.Nereden.Length > 0) y = Not(t, "Sıradaki", k.Nereden, y);
-            List<BitenModel> biten = D.Bitenler.Where(x => x.Tarih == bas).ToList();
-            if (biten.Count > 0) y = Bitenler(t, biten, y);
             if (sn > 0 || g != null) { DateTime gun = bas; y = YazdirBagi(t, y, delegate { Yazici.GunYazdir(P, D, P.Gd, gun); }); }
             return y;
-        }
-
-        static float Not(Tuval t, string baslik, string metin, float y)
-        {
-            float h = Math.Max(17, t.Boy(metin, 12.5f, 288));
-            t.Yaz(baslik, 13f, Kalinlik.Yari, Renk.Murekkep, 16, y, 200, 18);
-            t.Paragraf(metin, 12.5f, Kalinlik.Duz, Renk.Murekkep, 16, y + 20, 288, h + 2);
-            return y + h + 32;
         }
 
         // ---------------------------------------------------------------- hafta ve ay
@@ -363,43 +350,6 @@ namespace Modelist
                 y += 22;
             }
             return y;
-        }
-
-        static float BaslikSatiri(Tuval t, string ad, int sayi, float y)
-        {
-            t.Yaz(ad, 13f, Kalinlik.Yari, Renk.Murekkep, 16, y, 200, 18);
-            t.Yaz(sayi.ToString(), 12f, Kalinlik.Duz, Renk.Soluk, 204, y, 100, 18, Hiza.Sag);
-            return y + 22;
-        }
-
-        static float Bitenler(Tuval t, List<BitenModel> l, float y)
-        {
-            y = BaslikSatiri(t, "Biten modeller", l.Count, y);
-            foreach (BitenModel b in l)
-            {
-                t.Yaz(b.Tarih.ToString("d MMM", Defter.Tr), 11.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 50, 17);
-                t.Yaz(b.Ad, 12.5f, Kalinlik.Duz, Renk.Murekkep, 68, y, 140, 17);
-                t.Yaz(Sure.Uzun(b.Saniye), 12.5f, Kalinlik.Yari, Renk.Murekkep, 204, y, 100, 17, Hiza.Sag);
-                y += 22;
-            }
-            return y + 6;
-        }
-
-        static float Listeler(Tuval t, Rapor r, float y)
-        {
-            if (r.Ogrendiklerin.Count > 0)
-            {
-                y = BaslikSatiri(t, "Öğrendiklerin", r.Ogrendiklerin.Count, y);
-                foreach (KeyValuePair<DateTime, string> o in r.Ogrendiklerin)
-                {
-                    float h = Math.Max(17, t.Boy(o.Value, 12.5f, 232));
-                    t.Yaz(o.Key.ToString("d MMM", Defter.Tr), 11.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 50, 17);
-                    t.Paragraf(o.Value, 12.5f, Kalinlik.Duz, Renk.Murekkep, 68, y, 236, h + 2);
-                    y += h + 7;
-                }
-                y += 6;
-            }
-            return r.Bitenler.Count > 0 ? Bitenler(t, r.Bitenler, y) : y;
         }
     }
 }

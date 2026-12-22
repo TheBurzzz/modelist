@@ -8,8 +8,8 @@ using System.Windows.Forms;
 
 namespace Modelist
 {
-    /// <summary>Tek küçük pencere. Kapatınca saatin yanında çalışmayı sürdürür; hatırlatma zamanı kendisi görünür,
-    /// ama yazılan yerden odağı almaz.</summary>
+    /// <summary>Tek küçük pencere. Kapatınca saatin yanında çalışmayı sürdürür. Kendiliğinden yalnız göz için açılır;
+    /// öbür uyarılar sağ altta küçük bildirim olarak çıkar.</summary>
     internal sealed class Pencere : Form
     {
         const int En = 320, Boy = 460;
@@ -351,9 +351,7 @@ namespace Modelist
             if (haber && (kod == null || kod == Hatirlatici.Sabah)) bugunSayfa.HedefSoyle();
             else bugunSayfa.Hatirlat(kod, uzakSn);
             Depo.Kaydet(D);
-            // Sabah, gün sonu ve yeni hedef pencereyle; ötekiler sağ altta küçük haberle.
-            if (haber && kod == null || kod == Hatirlatici.Sabah || kod == Hatirlatici.Aksam) SessizGoster();
-            else HaberVer(15);
+            HaberVer(kod == Hatirlatici.Sabah || haber ? 30 : 15);
         }
 
         /// <summary>Ana sayfadaki haberi duyurur: sağ altta küçük bildirim çıkar. Pencere zaten oradaysa onun içinde görünür.</summary>
@@ -371,7 +369,7 @@ namespace Modelist
         int uzakSn;         // kalıptan sonra bilgisayarda başka yerde geçen süre
         static readonly TimeSpan OgleSuresi = TimeSpan.FromMinutes(30);
 
-        bool OgleArasi(DateTime t) { return t.TimeOfDay >= D.Ogle && t.TimeOfDay < D.Ogle + OgleSuresi; }
+        public bool OgleArasi(DateTime t) { return t.TimeOfDay >= D.Ogle && t.TimeOfDay < D.Ogle + OgleSuresi; }
 
         /// <summary>İşte ve çalışma saatinde: geldi, öğle arası değil, iş sonu olmadı.</summary>
         bool Mesai(DateTime t)
@@ -406,8 +404,7 @@ namespace Modelist
 
             // Kalıpta geçen süre
             bool kapaliydi = Zincir.Halka(D, simdi);
-            SayacIsi s = Sy.Tik(simdi, sn, kalip, bosta);
-            if (s != SayacIsi.Yok) { kayitGerek = true; if (Visible) Invalidate(); }
+            if (Sy.Tik(simdi, sn, kalip, bosta)) { kayitGerek = true; if (Visible) Invalidate(); }
             if (kalip && bosta < Sayac.AraSiniri) { SonKalip = simdi; uzakSn = 0; }
             else if (y != null && bosta.TotalSeconds < 60) uzakSn += sn;
             if (!kapaliydi && Zincir.Halka(D, simdi))
@@ -416,7 +413,6 @@ namespace Modelist
                 bugunSayfa.HalkaKapandi();
                 HaberVer(12);
             }
-            else if (s == SayacIsi.AradanDondu) { bugunSayfa.AradanDondu(); HaberVer(30); }
 
             // Günün kaydı
             if (y == null || bosta >= Taniyici.BosSiniri(y))

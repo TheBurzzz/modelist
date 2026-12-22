@@ -27,7 +27,12 @@ namespace Modelist
                 {
                     if (!File.Exists(yol)) continue;
                     string metin = File.ReadAllText(yol, Utf8);
-                    if (Defter.Tam(metin)) return Defter.Oku(metin);
+                    if (Defter.Tam(metin))
+                    {
+                        string kopya = Path.Combine(Klasor, "defter-3.0.txt");
+                        if (Defter.YaziVar(metin) && !File.Exists(kopya)) try { File.Copy(yol, kopya); } catch { }
+                        return Defter.Oku(metin);
+                    }
                     Kayit.Yaz("Yarım kalmış dosya, yedeğe bakılıyor: " + yol);
                 }
                 catch (Exception ex) { Kayit.Yaz("Okunamadı: " + yol + " · " + ex.Message); }

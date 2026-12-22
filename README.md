@@ -1,24 +1,22 @@
 # Modelist
 
-Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir kalıp çizme zinciri. Başlatma, durdurma yok: bilgisayara ilk dokunduğun an gün başlar, Gerber'de kalıpta geçen süre kendiliğinden sayılır, hedef dolunca o günün halkası kapanır ve zincire eklenir.
+Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir kalıp çizme zinciri. Başlatma, durdurma, yazı yazma yok: bilgisayara ilk dokunduğun an gün başlar, Gerber'de kalıpta geçen süre kendiliğinden sayılır, hedef dolunca o günün halkası kapanır ve zincire eklenir.
 
 ![Ekranlar](docs/ekranlar.png)
 
 ## Ne yapar
 
-- **Bütün günü kendisi izler.** Bilgisayar açık ama kimse dokunmuyorsa iş başı yapılmamış sayılır; ilk dokunuşla gün başlar. Yalnız kalıp çizilen süre halkaya yazılır, başka işe geçince durur, dönünce sürer. 10 dakika klavye ve fareye dokunulmazsa o ara sayılmaz (istenirse "Say" ile eklenir).
-- **Göz.** Sosyal medya ya da video sitesi açılınca 3 saniyede göz çıkar, 10 saniyede kaşını çatıp ekranın ortasına geçer, 20 saniyede pencereyi simge durumuna indirir. "İş için açtım" gibi bir kaçış yoktur. WhatsApp iş haberleşmesi sayılır, göz çıkmaz. Öğle arası, iş sonrası, izinli gün ve tatil serbesttir.
+- **Bütün günü kendisi izler.** Bilgisayar açık ama kimse dokunmuyorsa iş başı yapılmamış sayılır; ilk dokunuşla gün başlar. Yalnız kalıp çizilen süre halkaya yazılır, başka işe geçince durur, dönünce sürer. 10 dakika klavye ve fareye dokunulmazsa o ara sayılmaz.
+- **Göz.** Sosyal medya ya da video sitesi açılınca 3 saniyede göz çıkar, 10 saniyede kaşını çatıp ekranın ortasına geçer, 20 saniyede pencereyi simge durumuna indirir. "İş için açtım" gibi bir kaçış yoktur. WhatsApp iş haberleşmesi sayılır, göz çıkmaz. Öğle arası, iş sonrası, iş günü olmayan gün serbesttir.
 - **Kara liste.** Kesinlikle girilmeyecek siteler. İlk girişte geri sayım bitince pencere iner; aynı gün yine girilirse ikinci geri sayımın sonunda tarayıcı bütün sekmeleriyle kapanır. Oyunlar hep listededir, istenen site linki yapıştırılarak eklenir. Eklendiği gün hemen çıkarılabilir, sonraki günlerde çıkarma ertesi gün geçerli olur.
 - **"İşine dön."** Haber, alışveriş gibi başka sitelerde önce ne yapıldığına bakar; iki dakika gezinilirse sağ altta küçük bir haber çıkar, beş dakikada bir yineler. Chrome'u açmak ya da Google'da aramak sayılmaz. İş için kullanılan site raporda "İş" diye işaretlenebilir.
 - **Ekranda ele vermez.** Göz çıkınca da ana sayfada da ne açıldığı yazmaz, yalnız "Kalıp bekliyor" der. Raporda iş dışı geçen süre "Diğer" satırıdır; adları yalnız o satıra basınca görünür.
 - **Kendini ayarlayan hedef.** Günde 2 saat net çizimle başlar. Her hafta başı geçen haftaya bakar: 5 günün 4'ünde halka kapandıysa hedef 15 dakika artar, 3'ünde aynı kalır, daha azsa çizilebilen süreye doğru iner. 1 ile 4 saat arasında tutar. İstenirse elle değiştirilir ya da bu ayar kapatılır.
-- **Zincir.** Hedefi dolduran her gün bir halka. Bir iş günü kaçarsa zincir kopmaz, ertesi iş günü kapatınca sürer. İki iş günü üst üste kaçarsa kırılır. Hafta sonu, resmî tatil, izinli gün ve bilgisayara hiç dokunulmayan gün sayılmaz. Yanındaki "alışkanlık 23/66" kapanan bütün halkaları sayar, kaçan gün onu geri götürmez.
-- **Takvim.** Hangi gün kaç saat çizildiği; aya ve yıla geri bakma, unutulan süreyi ekleme, izinli gün işaretleme.
+- **Zincir.** Hedefi dolduran her gün bir halka. Bir iş günü kaçarsa zincir kopmaz, ertesi iş günü kapatınca sürer. İki iş günü üst üste kaçarsa kırılır. Hafta sonu, resmî tatil ve bilgisayara hiç dokunulmayan gün sayılmaz. Yanındaki "alışkanlık 23/66" kapanan bütün halkaları sayar, kaçan gün onu geri götürmez.
+- **Takvim.** Hangi gün kaç saat çizildiği; aya ve yıla geri bakma.
 - **Rapor.** Gün, hafta ve ay: kalıp / başka iş / diğer süreleri, en uzun kesintisiz çizim, program program döküm, önceki dönemle karşılaştırma, "İyi durumdasın / İyiye gidiyorsun / Yerinde sayıyorsun / Kötüye gidiyorsun" ve ne kadar daha çizince düzeleceği. Okuyan herkes anlasın diye program adı değil yapılan iş yazar: asorti hesaplama, ölçü tablosu hazırlama. Arkada ya da önde boş duran program yazılmaz.
 - **Yazdırma.** Gün, hafta ve ay A4'e basılır. Kâğıtta site adı yazmaz: "İnternet", "Haberleşme" ve "Diğer" diye toplanır.
-- **İki kısa not.** "Bugün ne öğrendin?" raporda birikir. "Yarın nereden başlayacaksın?" ertesi sabah "Kaldığın yer" olarak çıkar. Kalıptan çıkınca ve iş sonuna 15 dakika kala sorulur.
-- **Model.** Halkanın içine model adı yazılır; yanındaki yuvarlağa basınca biter ve kaç saat sürdüğü rapora geçer.
-- **Uyarılar.** İşe gelince, yarım saat sonra, sabah kalıptan uzak kalınca, öğlede, bir saat kesintisiz çizince (mola) ve zincir o gün kopacaksa ikindi. Ses çıkarmaz, yazılan yerden odağı almaz.
+- **Uyarılar.** İşe gelince, yarım saat sonra, sabah kalıptan uzak kalınca, öğlede, bir saat kesintisiz çizince (mola), halka kapanınca ve zincir o gün kopacaksa ikindi. Hepsi sağ altta küçük bir haber olarak çıkar, ses çıkarmaz, yazılan yerden odağı almaz. Pencere kendiliğinden yalnız göz için açılır.
 - **Deneme.** Ayarlar'daki "Gözü dene" on dakikalık deneme açar: göz gerçekteki gibi çalışır (Chrome'u da kapatır), hiçbir şey kaydedilmez.
 
 ## Kurulum
@@ -29,7 +27,7 @@ Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir 
 
 Kayıtlar yalnız bilgisayarda, `%LOCALAPPDATA%\Modelist` klasöründe durur; bir önceki hâlleri de yanında saklanır.
 
-- `defter.txt`: günlük süreler, notlar, ayarlar, kara liste.
+- `defter.txt`: günlük süreler, ayarlar, kara liste.
 - `goz-2026-12.dat` (her aya bir dosya): öndeki programın adı ya da sitenin alan adı, kaç saniye kalındığı ve günün dakika şeridi. Sıkıştırılmıştır, Not Defteri'nde okunmaz; şifreli değildir.
 
 Sayfanın tam adresi, başlığı, yazılanlar ve ekran görüntüsü kaydedilmez. Hiçbir kayıt bilgisayardan çıkmaz; program internete yalnız yeni sürüm var mı diye bakmak için bağlanır. "Günü sıfırla" o günün süresini ve göz kaydını siler.
@@ -41,8 +39,6 @@ Kaldırmak için: `Modelist.exe /kaldir`
 | Programda | Dayanak |
 |---|---|
 | Saatlerin takvimde ve raporda görünmesi, çıktısının alınması | İlerlemeyi izlemek hedefe ulaşmayı artırıyor; kayıt yazılı tutulunca ve başkasıyla paylaşılınca etki büyüyor. [Harkin ve ark. 2016](https://eprints.whiterose.ac.uk/87431), 138 çalışma |
-| "Yarın nereden başlayacaksın?" ve sabah "Kaldığın yer" | "Ne zaman, nerede, nasıl başlayacağım" planı hedefe ulaşmayı belirgin artırıyor. [Gollwitzer ve Sheeran 2006](https://kops.uni-konstanz.de/entities/publication/2e749bfb-8533-437c-8203-7e788c910c5f), 94 test |
-| "Bugün ne öğrendin?" | İş sonunda kısa değerlendirme performansı ortalama yaklaşık %25 artırıyor. [Tannenbaum ve Cerasoli 2013](https://journals.sagepub.com/doi/abs/10.1177/0018720812448394), 46 örneklem |
 | Hedefin 2 saatten başlaması ve 4 saati geçmemesi | Dikkat isteyen çalışmada 2 saatten sonra kazanç azalıyor, 4 saatten sonrası bir şey katmıyor. [Ericsson, Krampe ve Tesch-Römer 1993](https://doi.org/10.1037/0033-295X.100.3.363), derleme |
 | Hedefin tutma oranına göre artıp inmesi | Kişinin kendi gidişine göre artıp azalan günlük hedef, sabit hedeften iyi sonuç verdi. [Adams ve ark. 2017](https://pmc.ncbi.nlm.nih.gov/articles/PMC5372290) (adım sayısıyla, 4 aylık deney) |
 | "alışkanlık 23/66" ve bir kaçan günün sayıyı bozmaması | Yeni bir davranışın kendiliğinden yapılır hâle gelmesi ortalama 66 gün sürdü (18 ile 254 arası); tek bir gün kaçırmak süreci bozmadı. [Lally ve ark. 2010](https://doi.org/10.1002/ejsp.674), 96 kişi |
@@ -52,9 +48,6 @@ Kaldırmak için: `Modelist.exe /kaldir`
 | Pencerenin inmesi ve kara listede tarayıcının kapanması | Oyalayan siteler engellenince çalışanlar odaklarını ve verimlerini daha yüksek buldu; en çok sosyal medyaya dalanlar yararlandı. [Mark, Czerwinski ve Iqbal 2018](https://www.microsoft.com/en-us/research/publication/effects-individual-differences-blocking-workplace-distractions/), 32 çalışan |
 | Bir saatte bir mola | 10 dakikaya kadar molalar dinçliği biraz artırıyor, yorgunluğu biraz azaltıyor; verimde genel bir kazanç görülmedi. [Albulescu ve ark. 2022](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0272460), 22 örneklem |
 | "Telefon dinlendirmiyor" | Molasını telefonda geçirenler sonraki işte daha yavaş ve daha az başarılıydı. [Kang ve Kurtzberg 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC7044622), 414 kişi |
-| "Dönünce nereden devam edeceksin?" | Yarım kalan işe nereden dönüleceğini not etmek aklın orada kalmasını azaltıyor. [Leroy ve Glomb 2018](https://doi.org/10.1287/orsc.2017.1184), dört çalışma |
-| Gözün altındaki kendi cümlen | "Şu olursa bunu yaparım" planı süren işi araya giren isteklerden koruyor. [Achtziger, Gollwitzer ve Sheeran 2008](https://pubmed.ncbi.nlm.nih.gov/18272806/), iki deney |
-| Biten modeller ve süreleri | Emek ilerleme getirdikçe tutku artıyor. [Gielnik ve ark. 2015](https://bps.org.uk/research-digest/put-more-effort-project-and-youll-become-more-passionate-about-it) (girişimcilerle yapıldı) |
 
 Bu tür programların etkisi gerçek ama mucize değil: 2023'teki toplu değerlendirme küçük ile orta arası buluyor ([Monge Roffarello ve De Russis](https://iris.polito.it/handle/11583/2972709)).
 

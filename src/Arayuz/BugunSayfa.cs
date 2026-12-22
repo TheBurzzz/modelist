@@ -8,13 +8,12 @@ namespace Modelist
 {
     internal sealed class Mesaj
     {
-        public string Baslik, Metin, Eylem;
+        public string Baslik, Metin;
         public Color Renk;
-        public Action Is;
         public DateTime Bitis;
     }
 
-    /// <summary>Ana ekran: bugünün halkası, bütün günün şeridi, zincir. Başlatma ve durdurma yok; başka ne yapıldığı burada yazmaz.</summary>
+    /// <summary>Ana ekran: bugünün halkası, gözün gördüğü, bütün günün şeridi, zincir. Hiçbir şey sorulmaz, yazılmaz; başka ne yapıldığı da görünmez.</summary>
     internal sealed class BugunSayfa : Sayfa
     {
         Mesaj mesaj;
@@ -26,15 +25,13 @@ namespace Modelist
         public BugunSayfa(Pencere p) : base(p) { }
 
         // ---------------------------------------------------------------- mesajlar
-        public void Soyle(string baslik, string metin, Color renk, int saniye, string eylem = null, Action isi = null)
+        public void Soyle(string baslik, string metin, Color renk, int saniye)
         {
-            mesaj = new Mesaj { Baslik = baslik, Metin = metin, Renk = renk, Bitis = Saat.Simdi.AddSeconds(saniye), Eylem = eylem, Is = isi };
+            mesaj = new Mesaj { Baslik = baslik, Metin = metin, Renk = renk, Bitis = Saat.Simdi.AddSeconds(saniye) };
         }
 
-        bool notSor;        // gün sonu: iki kısa soru
-
         public void MesajSil() { mesaj = null; }
-        public void YeniGun() { mesaj = null; sifirSor = notSor = false; }
+        public void YeniGun() { mesaj = null; sifirSor = false; }
         public override void Acildi() { sifirSor = false; }
 
         public void HalkaKapandi()
@@ -45,7 +42,7 @@ namespace Modelist
             else Soyle("Halka kapandı.", z == 1 ? "Zincirin ilk halkası." : "Zincir " + z + " gün.", Renk.Vurgu, 90);
         }
 
-        /// <summary>Hafta başında değişen hedef; istemezse eskisi kalır.</summary>
+        /// <summary>Hafta başında değişen hedef; istenirse Ayarlar'dan değiştirilir.</summary>
         public void HedefSoyle()
         {
             string haber = D.HedefHaber, hedef = Sure.Uzun(D.HedefSn), baslik, metin;
@@ -61,12 +58,7 @@ namespace Modelist
                 metin = h.Kapanan == 0 ? "Geçen hafta halka kapanmadı, önce düzen otursun." : "Geçen hafta " + h.Gun + " günde " + h.Kapanan + " halka, önce düzen otursun.";
                 renk = Renk.Murekkep;
             }
-            Soyle(baslik, metin, renk, 3600, onceki > 0 ? Sure.Uzun(onceki * 60) + " kalsın" : null, delegate
-            {
-                HedefPlani.Sec(D, onceki, Saat.Bugun);
-                mesaj = null;
-                P.Degisti();
-            });
+            Soyle(baslik, metin, renk, 3600);
         }
 
         /// <summary>İnternette gezinme uzadı. Başkası görürse ele vermesin diye nerede ne kadar kaldığı yazmaz.</summary>
@@ -77,34 +69,26 @@ namespace Modelist
             Soyle("İşine dön.", kalan > 0 ? "Halkaya " + Sure.Kalan(kalan) + " var." : "", Renk.Uyari, 60);
         }
 
-        public void AradanDondu()
-        {
-            int ara = P.Sy.SayilmayanAra;
-            Soyle(Sure.Uzun(ara) + " ara sayılmadı.", "Bilgisayara dokunmadın. Kâğıtta çalıştıysan say.", Renk.Murekkep, 180, "Say",
-                delegate { P.Sy.ArayiSay(Saat.Simdi); mesaj = null; P.Degisti(); });
-        }
-
         /// <param name="uzakSn">Kalıptan sonra bilgisayarda başka yerde geçen süre</param>
         public void Hatirlat(string kod, int uzakSn = 0)
         {
             DateTime bugun = Saat.Bugun;
             int z = Zincir.Say(D, bugun), sn = D.Saniye(bugun);
-            string kalan = Sure.Kalan(Math.Max(0, D.HedefOf(bugun) - sn)), not = Zincir.KaldiginYer(D, bugun);
+            string kalan = Sure.Kalan(Math.Max(0, D.HedefOf(bugun) - sn));
             const int birSaat = 3600;
             switch (kod)
             {
                 case Hatirlatici.Sabah:
-                    // Dün akşam yazılan başlangıç yeri tam masaya oturunca görünsün: "gelince şuradan başlayacağım".
-                    string nereden = not.Length > 0 ? "Kaldığın yer: " + not : "Gerber'i aç, ilk çizgiyi çek.";
-                    if (Zincir.Tehlikede(D, bugun)) Soyle("Bugün kapatırsan zincir kopmaz.", nereden, Renk.Uyari, birSaat);
-                    else Soyle(z > 0 ? "Kalıp vakti. Zincir " + z + " gün." : "Kalıp vakti.", nereden, Renk.Vurgu, birSaat);
+                    const string ilk = "Gerber'i aç, ilk çizgiyi çek.";
+                    if (Zincir.Tehlikede(D, bugun)) Soyle("Bugün kapatırsan zincir kopmaz.", ilk, Renk.Uyari, birSaat);
+                    else Soyle(z > 0 ? "Kalıp vakti. Zincir " + z + " gün." : "Kalıp vakti.", ilk, Renk.Vurgu, birSaat);
                     break;
                 case Hatirlatici.Hala:
                     Soyle("Canın istemiyor olabilir.", "Sadece 10 dakika çiz, sonra karar ver.", Renk.Murekkep, birSaat);
                     break;
                 case Hatirlatici.Uzak:
                     Soyle(sn == 0 ? "Bugün kalıba daha geçmedin." : uzakSn / 300 * 5 + " dakikadır kalıpta değilsin.",
-                        "Halkaya " + kalan + " var." + (not.Length > 0 ? " Kaldığın yer: " + not : ""), Renk.Uyari, birSaat);
+                        "Halkaya " + kalan + " var.", Renk.Uyari, birSaat);
                     break;
                 case Hatirlatici.Ogle:
                     Soyle("Öğle oldu, halkaya " + kalan + " var.", "Öğleden sonra tamamlayabilirsin.", Renk.Murekkep, birSaat);
@@ -115,10 +99,6 @@ namespace Modelist
                     break;
                 case Hatirlatici.Ikindi:
                     Soyle("Zincir bugün kopabilir.", kalan + " çizersen " + z + " günlük zincir durur.", Renk.Uyari, birSaat);
-                    break;
-                case Hatirlatici.Aksam:
-                    mesaj = null;
-                    notSor = true;
                     break;
             }
         }
@@ -182,12 +162,12 @@ namespace Modelist
             t.Alan("kalibadon", x, dy, w, h, P.KalibaDon);
         }
 
-        /// <summary>Gözün sözü: kendi yazdığı cümle; yoksa kaybettiği şey. Kişiye değil, geçen süreye söylenir.</summary>
+        /// <summary>Gözün sözü: azar değil, kaybedilecek şey.</summary>
         string GozSozu(DateTime bugun)
         {
-            if (D.Soz.Length > 0) return "“" + D.Soz + "”";
+            if (Zincir.Halka(D, bugun)) return "Halka tamam ama iş bitmedi.";
             int z = Zincir.Say(D, bugun);
-            return z > 1 && !Zincir.Halka(D, bugun) ? z + " günlük zincir seni bekliyor." : "Gerisi gelir.";
+            return z > 1 ? z + " günlük zincir seni bekliyor." : "Dön, gerisi gelir.";
         }
 
         void HalkaCiz(Tuval t, DateTime bugun)
@@ -219,185 +199,52 @@ namespace Modelist
                 t.Tik(Cx, Cy - Cap, 10, Color.White, 2.2f);
             }
 
-            ModelSatiri(t);
-
-            t.Yaz(Sure.Kronometre(sn), 34f, Kalinlik.Yari, sn == 0 ? Renk.Silik : Renk.Murekkep, Cx - 68, 122, 136, 44, Hiza.Orta);
+            t.Yaz(Sure.Kronometre(sn), 34f, Kalinlik.Yari, sn == 0 ? Renk.Silik : Renk.Murekkep, Cx - 68, 113, 136, 44, Hiza.Orta);
             string alt = kapandi ? "halka tamam" : sn == 0 ? "hedef " + Sure.Uzun(hedef) : Sure.Kalan(hedef - sn) + " kaldı";
-            t.Yaz(alt, 12f, kapandi ? Kalinlik.Yari : Kalinlik.Duz, kapandi || (sn == 0 && t.Uzerinde("hedef")) ? Renk.Vurgu : Renk.Soluk, Cx - 62, 165, 124, 18, Hiza.Orta);
-            if (sn == 0) t.Alan("hedef", Cx - 45, 163, 90, 22, P.AyarAc, "Hedefi değiştir");
-            if (kapandi && sn - hedef >= 60) t.Yaz("+" + Sure.Uzun(sn - hedef), 11.5f, Kalinlik.Duz, Renk.Soluk, Cx - 50, 181, 100, 16, Hiza.Orta);
-        }
-
-        /// <summary>Küçük göz: kalıptasın, sayıyor.</summary>
-        static void KaliptaSatiri(Tuval t, float y)
-        {
-            const string s = "Kalıptasın";
-            float w = t.En(s, 13f, Kalinlik.Yari) + 3, x = Cx - (w + 25) / 2;
-            GozCizim.Kucuk(t, x + 9, y + 10, 18, Renk.Vurgu);
-            t.Yaz(s, 13f, Kalinlik.Yari, Renk.Vurgu, x + 25, y, w, 20);
-        }
-
-        /// <summary>Halkanın içinde: "○ ELBİSE-24". Yuvarlağa basınca model biter, ada basınca değişir.</summary>
-        void ModelSatiri(Tuval t)
-        {
-            const float y = 102, h = 20;
-            if (P.Yazilan == "model")
-            {
-                t.Kutu(Cx - 56, y - 1, 112, h + 4, 6, Renk.Kart);
-                t.Cerceve(Cx - 56, y - 1, 112, h + 4, 6, Renk.Vurgu, 1.2f);
-                return;
-            }
-            if (D.Model.Length == 0)
-            {
-                bool u = t.Uzerinde("model");
-                t.Yaz("model adı yaz", 12f, Kalinlik.Duz, u ? Renk.Vurgu : Renk.Soluk, Cx - 56, y, 112, h, Hiza.Orta);
-                t.Alan("model", Cx - 50, y - 3, 100, h + 6, ModelYaz);
-                return;
-            }
-            const float d = 14;
-            float w = Math.Min(t.En(D.Model, 12.5f, Kalinlik.Yari) + 3, 86), x = Cx - (d + 5 + w) / 2;
-            bool ub = t.Uzerinde("modelbitti");
-            t.Cember(x + d / 2, y + h / 2, d / 2 - 0.8f, 1.5f, ub ? Renk.Vurgu : Renk.Silik);
-            if (ub) t.Tik(x + d / 2, y + h / 2, 6.5f, Renk.Vurgu, 1.6f);
-            t.Yaz(D.Model, 12.5f, Kalinlik.Yari, t.Uzerinde("model") ? Renk.Vurgu : Renk.Murekkep, x + d + 5, y, w, h);
-            t.Alan("model", x + d + 3, y - 3, w + 6, h + 6, ModelYaz, D.Model + ": " + Sure.Uzun(D.ModelSaniye) + ". Adını değiştir");
-            t.Alan("modelbitti", x - 5, y - 4, d + 8, h + 8, ModelBitti, "Model bitti");
-        }
-
-        void ModelYaz()
-        {
-            P.Yazdir("model", Cx - 50, 101, 100, 24, D.Model, "ör. ELBİSE-24", 40, HorizontalAlignment.Center, Renk.Kart, delegate (string s)
-            {
-                if (s.Length == 0) { D.Model = ""; return; }
-                // Ad ilk kez yazılıyorsa bugün çizilen süre de o modelindir.
-                if (D.Model.Length == 0 && D.ModelSaniye == 0 && !BugunBittiMi()) D.ModelSaniye = D.Saniye(Saat.Bugun);
-                D.Model = s;
-            }, null);
-        }
-
-        bool BugunBittiMi()
-        {
-            foreach (BitenModel b in D.Bitenler) if (b.Tarih == Saat.Bugun) return true;
-            return false;
-        }
-
-        void ModelBitti()
-        {
-            BitenModel onceki = D.Bitenler.Count > 0 ? D.Bitenler[D.Bitenler.Count - 1] : null;
-            BitenModel b = P.Sy.ModelBitti(Saat.Simdi);
-            if (b == null) return;
-            string metin = b.Saniye < 60 ? "" : Sure.Uzun(b.Saniye) + " sürdü.";
-            if (onceki != null && b.Saniye >= 60 && onceki.Saniye - b.Saniye >= 60) metin = Sure.Uzun(b.Saniye) + ". Öncekinden " + Sure.Uzun(onceki.Saniye - b.Saniye) + " kısa.";
-            Soyle(b.Ad + " bitti.", metin, Renk.Vurgu, 60, "Geri al", delegate
-            {
-                D.Bitenler.Remove(b);
-                D.ModelSaniye += b.Saniye;
-                D.Model = b.Ad;
-                mesaj = null;
-                P.Degisti();
-            });
-            P.Degisti();
+            t.Yaz(alt, 12f, kapandi ? Kalinlik.Yari : Kalinlik.Duz, kapandi || (sn == 0 && t.Uzerinde("hedef")) ? Renk.Vurgu : Renk.Soluk, Cx - 62, 156, 124, 18, Hiza.Orta);
+            if (sn == 0) t.Alan("hedef", Cx - 45, 154, 90, 22, P.AyarAc, "Hedefi değiştir");
+            if (kapandi && sn - hedef >= 60) t.Yaz("+" + Sure.Uzun(sn - hedef), 11.5f, Kalinlik.Duz, Renk.Soluk, Cx - 50, 173, 100, 16, Hiza.Orta);
         }
 
         // ---------------------------------------------------------------- halkanın altı
         void OrtaAlan(Tuval t, DateTime bugun)
         {
-            const float x = 24, w = 272, y = 240;
             if (mesaj != null)
             {
-                Mesaj m = mesaj;
-                t.Yaz(m.Baslik, 14f, Kalinlik.Yari, m.Renk, x, y, w, 20, Hiza.Orta);
-                float ey = y + 21;
-                if (m.Metin.Length > 0)
-                {
-                    float b = Math.Min(33, t.Boy(m.Metin, 12f, w));
-                    t.Paragraf(m.Metin, 12f, Kalinlik.Duz, Renk.Soluk, x, ey, w, 34, Hiza.Orta);
-                    ey += b + 2;
-                }
-                if (m.Eylem != null) t.Bag("eylem", m.Eylem, 12.5f, Renk.Vurgu, Cx, Math.Min(ey, 288), Hiza.Orta, m.Is);
-                t.Alan("mesajkapat", 288, y - 4, 22, 22, delegate { mesaj = null; }, "Kapat");
+                Durum(t, mesaj.Baslik, mesaj.Metin, mesaj.Renk);
+                t.Alan("mesajkapat", 288, 236, 22, 22, delegate { mesaj = null; }, "Kapat");
                 Color c = t.Uzerinde("mesajkapat") ? Renk.Murekkep : Renk.Silik;
-                t.Cizgi(c, 1.4f, 296, y + 4, 302, y + 10);
-                t.Cizgi(c, 1.4f, 302, y + 4, 296, y + 10);
+                t.Cizgi(c, 1.4f, 296, 244, 302, 250);
+                t.Cizgi(c, 1.4f, 302, 244, 296, 250);
                 return;
             }
 
-            Gun g = D.Al(bugun);
-            int sn = g == null ? 0 : g.Saniye;
-            if (g != null && (notSor || (sn > 0 && !P.Kalipta)))
-            {
-                // Kalıptan çıkınca ve gün sonunda iki kısa soru
-                Kutucuk(t, "ogrendim", "Bugün ne öğrendin?", g.Ogrendim, 240, s => D.AlYadaAc(bugun).Ogrendim = s,
-                    delegate { YaziAc("nereden", SonrakiSoru(), D.AlYadaAc(bugun).Nereden, 274, s => D.AlYadaAc(bugun).Nereden = s, null); });
-                Kutucuk(t, "nereden", SonrakiSoru(), g.Nereden, 274, s => D.AlYadaAc(bugun).Nereden = s, null);
-                return;
-            }
+            DateTime simdi = Saat.Simdi;
+            int sn = D.Saniye(bugun), kalan = D.HedefOf(bugun) - sn;
+            bool halka = Zincir.Halka(D, bugun);
+            string var = halka ? "" : "Halkaya " + Sure.Kalan(kalan) + " var.";
+            // Şimdi sürerse halkanın kapanacağı saat (öğle arası düşülmez, bir tahmindir)
+            DateTime b = simdi.AddSeconds(kalan);
+            string kapanir = !halka && b.Date == bugun && b.TimeOfDay < D.IsSonu ? "alka " + Sure.SaatteYazisi(b) + " kapanır." : "";
 
-            string not = Zincir.KaldiginYer(D, bugun);
-            if (sn > 0)
-            {
-                string kapanis = "";
-                if (!Zincir.Halka(D, bugun))
-                {
-                    DateTime b = Saat.Simdi.AddSeconds(D.HedefOf(bugun) - sn);
-                    if (b.Date == bugun) kapanis = "Halka " + Sure.SaatteYazisi(b) + " kapanır.";
-                }
-                if (not.Length > 0 && sn < 45 * 60) NotYaz(t, not, kapanis);     // ilk 45 dakika; sonra zaten başka yerdesin
-                else
-                {
-                    KaliptaSatiri(t, kapanis.Length > 0 ? 246 : 256);
-                    t.Yaz(kapanis, 12.5f, Kalinlik.Duz, Renk.Soluk, x, 268, w, 20, Hiza.Orta);
-                }
-                return;
-            }
-
-            string baslik, metin;
-            Color renk = Renk.Murekkep;
-            if (Zincir.Tehlikede(D, bugun)) { baslik = "Dün halka açık kaldı."; metin = "Bugün kapatırsan zincir kopmaz."; renk = Renk.Uyari; }
-            else if (!Zincir.Zorunlu(D, bugun)) { baslik = "Bugün iş günü değil."; metin = "Çizersen o da halka olur."; }
-            else if (Zincir.Say(D, bugun) == 0 && D.ToplamSaniye > 0) { baslik = "Zincir kırıldı. Olur."; metin = "Çizdiğin " + Sure.Toplam(D.ToplamSaniye) + " duruyor. Bugün yeni zincir."; }
-            else { baslik = "Otur, ilk çizgiyi çek."; metin = "Gerisi gelir."; }
-
-            if (not.Length > 0) NotYaz(t, not, renk == Renk.Uyari ? "Dün açık kaldı. Bugün kapatırsan zincir kopmaz." : "");
-            else
-            {
-                t.Yaz(baslik, 14f, Kalinlik.Yari, renk, x, 246, w, 22, Hiza.Orta);
-                t.Yaz(metin, 12.5f, Kalinlik.Duz, Renk.Soluk, x, 268, w, 20, Hiza.Orta);
-            }
+            if (P.Kalipta) Durum(t, "Kalıptasın", kapanir.Length > 0 ? "H" + kapanir : var, Renk.Vurgu, true);
+            else if (!Zincir.Zorunlu(D, bugun)) Durum(t, "Bugün iş günü değil.", "Çizersen o da halka olur.", Renk.Murekkep);
+            else if (P.OgleArasi(simdi)) Durum(t, "Öğle arası", var, Renk.Soluk);
+            else if (simdi.TimeOfDay >= D.IsSonu) Durum(t, "İş bitti", halka ? "Eline sağlık." : var, Renk.Soluk);
+            else if (halka) Durum(t, "Bugünkü kalıp tamam", "Göz yine seni izliyor.", Renk.Vurgu, true);
+            else if (sn > 0) Durum(t, "Kalıpta değilsin", kapanir.Length > 0 ? "Şimdi dönersen h" + kapanir : var, Renk.Murekkep, true);
+            else if (Zincir.Tehlikede(D, bugun)) Durum(t, "Dün halka açık kaldı.", "Bugün kapatırsan zincir kopmaz.", Renk.Uyari);
+            else if (Zincir.Say(D, bugun) == 0 && D.ToplamSaniye > 0) Durum(t, "Zincir kırıldı. Olur.", "Çizdiğin " + Sure.Toplam(D.ToplamSaniye) + " duruyor. Bugün yeni zincir.", Renk.Murekkep);
+            else Durum(t, "Otur, ilk çizgiyi çek.", "Gerisi gelir.", Renk.Murekkep);
         }
 
-        /// <summary>Gün içinde ara verirken de nereden devam edeceğini yazmak, araya giren işte aklın kalıpta kalmasını azaltır.</summary>
-        static string SonrakiSoru()
+        /// <summary>Halkanın altındaki tek yazı yeri: başlık (isteğe göre yanında küçük göz) ve altında bir cümle.</summary>
+        static void Durum(Tuval t, string baslik, string metin, Color renk, bool goz = false)
         {
-            if (Saat.Simdi.Hour < 15) return "Dönünce nereden devam edeceksin?";
-            return (Saat.Simdi.DayOfWeek == DayOfWeek.Friday ? "Pazartesi" : "Yarın") + " nereden başlayacaksın?";
-        }
-
-        void NotYaz(Tuval t, string not, string ek)
-        {
-            const float x = 24, w = 272;
-            bool uyari = ek.StartsWith("Dün", StringComparison.Ordinal);
-            float y = ek.Length > 0 ? 238 : 246;
-            t.Yaz("Kaldığın yer", 11.5f, Kalinlik.Duz, Renk.Soluk, x, y, w, 16, Hiza.Orta);
-            float tam = t.Boy(not, 13.5f, w, Kalinlik.Yari), b = Math.Min(37, tam);
-            t.Paragraf(not, 13.5f, Kalinlik.Yari, Renk.Murekkep, x, y + 16, w, 38, Hiza.Orta);
-            if (tam > 38) t.Alan("not", x, y, w, 54, null, not);     // sığmayan notun tamamı üzerine gelince
-            if (ek.Length > 0) t.Yaz(ek, 12f, uyari ? Kalinlik.Yari : Kalinlik.Duz, uyari ? Renk.Uyari : Renk.Soluk, 16, y + 18 + b, 288, 18, Hiza.Orta);
-        }
-
-        void Kutucuk(Tuval t, string id, string soru, string deger, float y, Action<string> kaydet, Action sonra)
-        {
-            bool yaziliyor = P.Yazilan == id, u = t.Uzerinde(id);
-            t.Kutu(16, y, 288, 29, 8, Renk.Kart);
-            t.Cerceve(16, y, 288, 29, 8, yaziliyor ? Renk.Vurgu : u ? Renk.Orta : Renk.Kenar, yaziliyor ? 1.4f : 1f);
-            if (yaziliyor) return;
-            t.Yaz(deger.Length > 0 ? deger : soru, 13f, Kalinlik.Duz, deger.Length > 0 ? Renk.Murekkep : Renk.Soluk, 27, y, 266, 29);
-            t.Alan(id, 16, y, 288, 29, delegate { YaziAc(id, soru, deger, y, kaydet, sonra); }, deger.Length > 0 ? deger : null);
-        }
-
-        void YaziAc(string id, string soru, string deger, float y, Action<string> kaydet, Action sonra)
-        {
-            P.Yazdir(id, 27, y, 266, 29, deger, soru, 200, HorizontalAlignment.Left, Renk.Kart, kaydet, sonra);
+            float w = Math.Min(t.En(baslik, 14.5f, Kalinlik.Yari) + 3, 256), x = Cx - (w + (goz ? 27 : 0)) / 2;
+            if (goz) GozCizim.Kucuk(t, x + 10, 257, 20, renk);
+            t.Yaz(baslik, 14.5f, Kalinlik.Yari, renk, x + (goz ? 27 : 0), 246, w, 22);
+            if (metin.Length > 0) t.Paragraf(metin, 12.5f, Kalinlik.Duz, Renk.Soluk, 24, 270, 272, 36, Hiza.Orta);
         }
 
         // ---------------------------------------------------------------- günün şeridi
@@ -473,7 +320,7 @@ namespace Modelist
                 return;
             }
             Gun g = D.Al(bugun);
-            if (g != null && (g.Saniye > 0 || g.Ogrendim.Length > 0 || g.Nereden.Length > 0 || P.Gd.Al(bugun) != null))
+            if ((g != null && g.Saniye > 0) || P.Gd.Al(bugun) != null)
                 t.Bag("sifirla", "Günü sıfırla", 12f, Renk.Soluk, 18, y, Hiza.Sol, delegate { sifirSor = true; });
 
             Rapor r = Rapor.Hazirla(D, Rapor.HaftaBasi(bugun), false, bugun);

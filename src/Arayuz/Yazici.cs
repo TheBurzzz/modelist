@@ -93,7 +93,6 @@ namespace Modelist
                         if (r != null && y > alt - 200) { Altlik(g, x, w, kagit); return true; }
                     }
                     Yerler(g, x, ref y, w, alt);
-                    Bitenler(g, x, ref y, alt);
                     Altlik(g, x, w, kagit);
                 }
                 return false;
@@ -160,14 +159,6 @@ namespace Modelist
                     Kutular(g, x, y, w, "Kalıp", Sure.Uzun(sn), "Başka iş", Sr(Is(tek)), "Diğer", Sr(Oy(tek)));
                     y += 52;
                 }
-                foreach (var n in new[] { new[] { "Ne öğrendin", k == null ? "" : k.Ogrendim }, new[] { "Sıradaki", k == null ? "" : k.Nereden } })
-                {
-                    if (n[1].Length == 0) continue;
-                    float h = g.MeasureString(n[1], f, (int)w).Height;
-                    g.DrawString(n[0], fs, s, x, y);
-                    g.DrawString(n[1], f, m, new RectangleF(x, y + 14, w, h + 4));
-                    y += h + 28;
-                }
                 return y;
             }
 
@@ -181,11 +172,10 @@ namespace Modelist
             bool Tablo(Graphics g, float x, ref float y, float w, float alt)
             {
                 bool gozVar = gunler.Any(t => goz.Al(t) != null);
-                float kIs = x + 330, kOy = x + 410, kNot = gozVar ? x + 490 : x + 340;
+                float kIs = x + 470, kOy = x + 590;
                 g.DrawString("Gün", fs, s, x, y);
                 g.DrawString("Kalıp", fs, s, x + 140, y);
                 if (gozVar) { g.DrawString("Başka iş", fs, s, kIs, y); g.DrawString("Diğer", fs, s, kOy, y); }
-                g.DrawString("Öğrendiklerin", fs, s, kNot, y);
                 y += 18;
                 int enCok = 1;
                 foreach (DateTime t in gunler) enCok = Math.Max(enCok, Math.Max(d.Saniye(t), d.HedefOf(t)));
@@ -193,8 +183,7 @@ namespace Modelist
                 {
                     DateTime t = gunler[gun];
                     Gun k = d.Al(t);
-                    string not = k == null ? "" : k.Ogrendim;
-                    float nw = x + w - kNot, h = Math.Max(20, not.Length == 0 ? 0 : g.MeasureString(not, f, (int)nw).Height + 5);
+                    const float h = 20;
                     if (y + h > alt) return false;
                     using (var kalem = new Pen(Renk.Kenar, 1)) g.DrawLine(kalem, x, y - 2, x + w, y - 2);
                     g.DrawString(t.ToString("d MMMM ddd", Defter.Tr), f, m, x, y);
@@ -202,9 +191,8 @@ namespace Modelist
                     g.DrawString(sn > 0 ? Sure.Uzun(sn) : k != null && k.Izinli ? "izinli" : Zincir.Zorunlu(d, t) ? "çizilmedi" : "–", sn > 0 ? fk : f, sn > 0 ? m : s, x + 140, y);
                     if (sn > 0)
                         using (var c = new SolidBrush(Zincir.Halka(d, t) ? Renk.Vurgu : Renk.Orta))
-                        using (GraphicsPath p = Tuval.Yuvarlak(new RectangleF(x + 222, y + 4, Math.Max(5, 90f * sn / enCok), 8), 4)) g.FillPath(c, p);
+                        using (GraphicsPath p = Tuval.Yuvarlak(new RectangleF(x + 222, y + 4, Math.Max(5, 210f * sn / enCok), 8), 4)) g.FillPath(c, p);
                     if (goz.Al(t) != null) { g.DrawString(Sr(Is(t)), f, m, kIs, y); g.DrawString(Sr(Oy(t)), f, m, kOy, y); }
-                    if (not.Length > 0) g.DrawString(not, f, m, new RectangleF(kNot, y, nw, h));
                     y += h;
                 }
                 return true;
@@ -239,23 +227,6 @@ namespace Modelist
                     using (var c = new SolidBrush(GozCizim.TurRengi(v.Tur)))
                     using (GraphicsPath p = Tuval.Yuvarlak(new RectangleF(x + 310, y + 4, Math.Max(4, (w - 370) * v.Saniye / l[0].Saniye), 8), 4)) g.FillPath(c, p);
                     Sag(g, "%" + Math.Max(1, (int)Math.Round(100.0 * v.Saniye / toplam)), f, s, x + w, y);
-                    y += 18;
-                }
-            }
-
-            void Bitenler(Graphics g, float x, ref float y, float alt)
-            {
-                List<BitenModel> l = r != null ? Enumerable.Reverse(r.Bitenler).ToList() : d.Bitenler.Where(v => v.Tarih == tek).ToList();
-                if (l.Count == 0 || y > alt - 60) return;
-                y += 16;
-                g.DrawString("Biten modeller", fd, m, x, y);
-                y += 26;
-                foreach (BitenModel b in l)
-                {
-                    if (y > alt - 18) return;
-                    g.DrawString(b.Ad, f, m, x, y);
-                    g.DrawString(Sure.Uzun(b.Saniye), fk, m, x + 220, y);
-                    g.DrawString(b.Tarih.ToString("d MMMM", Defter.Tr), f, s, x + 310, y);
                     y += 18;
                 }
             }

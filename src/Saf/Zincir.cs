@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace Modelist
 {
@@ -103,15 +102,6 @@ namespace Modelist
                 if (Zorunlu(d, g) && ++kacan > 2) return false;
             }
             return false;
-        }
-
-        /// <summary>Kaldığın yer: bugün yazılmışsa o, yoksa çizilen son günün notu. Daha eski günlerin notu gösterilmez.</summary>
-        public static string KaldiginYer(Defter d, DateTime bugun)
-        {
-            Gun b = d.Al(bugun);
-            if (b != null && b.Nereden.Length > 0) return b.Nereden;
-            Gun son = d.Gunler.Where(x => x.Key < bugun && (x.Value.Saniye > 0 || x.Value.Nereden.Length > 0)).Select(x => x.Value).LastOrDefault();
-            return son == null ? "" : son.Nereden;
         }
     }
 }

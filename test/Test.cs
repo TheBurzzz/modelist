@@ -133,53 +133,32 @@ namespace Modelist
             // Hedef sonradan değişse de geçmiş halka kalır
             d = Kur("12-07:120 12-08:120", 120); d.HedefDk = 240;
             Esit("hedef büyüdü, geçmiş duruyor", 2, Zincir.Say(d, G(12, 9)));
-
-            // Kaldığın yer
-            d = Kur("12-07:180 12-08:180");
-            d.Al(G(12, 7)).Nereden = "kol";
-            Esit("dün not yoksa eski not gösterilmez", "", Zincir.KaldiginYer(d, G(12, 9)));
-            d.Al(G(12, 8)).Nereden = "yaka";
-            Esit("kaldığın yer", "yaka", Zincir.KaldiginYer(d, G(12, 9)));
-            d.AlYadaAc(G(12, 9)).Saniye = 60;
-            Esit("bugün başladı, dünkü not durur", "yaka", Zincir.KaldiginYer(d, G(12, 9)));
-            d.Al(G(12, 9)).Nereden = "etek";
-            Esit("bugün yazıldıysa o", "etek", Zincir.KaldiginYer(d, G(12, 9)));
         }
 
         static void SayacT()
         {
-            var d = new Defter { Model = "A" }; var k = new Sayac(d);
+            var d = new Defter(); var k = new Sayac(d);
             DateTime t = S(12, 22, 9);
-            Func<int, int, bool, int, SayacIsi> say = (bas, son, kalip, dokunma) => { SayacIsi r = SayacIsi.Yok; for (int i = bas; i <= son; i++) { SayacIsi x = k.Tik(t.AddSeconds(i), 1, kalip, TimeSpan.FromSeconds(dokunma < 0 ? 0 : i - dokunma)); if (x == SayacIsi.AradanDondu) r = x; } return r; };
-            say(1, 600, true, -1); Esit("kalıpta kendisi sayar", 600, d.Saniye(t)); Esit("model de", 600, d.ModelSaniye);
-            say(601, 900, false, -1); Esit("başka yerde saymaz", 600, d.Saniye(t));
+            Func<int, int, bool, int, bool> say = (bas, son, kalip, dokunma) => { bool r = false; for (int i = bas; i <= son; i++) r |= k.Tik(t.AddSeconds(i), 1, kalip, TimeSpan.FromSeconds(dokunma < 0 ? 0 : i - dokunma)); return r; };
+            Bak("değişti", say(1, 600, true, -1)); Esit("kalıpta kendisi sayar", 600, d.Saniye(t));
+            Bak("değişmedi", !say(601, 900, false, -1)); Esit("başka yerde saymaz", 600, d.Saniye(t));
             say(901, 1000, true, -1); Esit("dönünce sürer", 700, d.Saniye(t));
             k.Tik(t.AddSeconds(1010), 10, true, Yok); Esit("gecikmeli saniyeler", 710, d.Saniye(t));
 
-            // 9 dakika bakmak (dokunmadan) sayılır, 10 dakikayı geçince baştan geri alınır
-            d = new Defter { Model = "A" }; k = new Sayac(d); say(1, 300, true, -1); say(301, 840, true, 300); Esit("9 dk düşünmek sayılır", 840, d.Saniye(t));
-            say(841, 1500, true, 300); Esit("ara geri alındı", 300, d.Saniye(t)); Esit("model de geri alındı", 300, d.ModelSaniye);
-            Esit("dönünce sorar", SayacIsi.AradanDondu, say(1501, 1501, true, -1)); Esit("ara süresi", 1201, k.SayilmayanAra);
-            say(1502, 1502, true, -1); Esit("dönünce sürer", 301, d.Saniye(t));
-            k.ArayiSay(t.AddSeconds(1502)); Esit("ara sayıldı", 1502, d.Saniye(t)); k.ArayiSay(t.AddSeconds(1502)); Esit("iki kez sayılmaz", 1502, d.Saniye(t));
-            // başka programdayken verilen ara sorulmaz
-            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 1500, false, 100); Esit("başka yerdeki ara sorulmaz", SayacIsi.Yok, say(1501, 1510, false, -1)); Esit("eksilmedi", 100, d.Saniye(t));
-            // çok uzun ara ve öğle arası sorulmaz
-            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 7500, true, 100); Esit("iki saatten uzun ara sorulmaz", SayacIsi.Yok, say(7501, 7501, true, -1)); Esit("yine de geri alındı", 101, d.Saniye(t));
-            d = new Defter(); k = new Sayac(d); t = S(12, 22, 11, 50); say(1, 60, true, -1); say(61, 2400, true, 60); Esit("öğle arası sorulmaz", SayacIsi.Yok, say(2401, 2401, true, -1));
+            // 9 dakika bakmak (dokunmadan) sayılır, 10 dakikayı geçince baştan geri alınır; bir şey sorulmaz
+            d = new Defter(); k = new Sayac(d); say(1, 300, true, -1); say(301, 840, true, 300); Esit("9 dk düşünmek sayılır", 840, d.Saniye(t));
+            Bak("geri alındığı bildirilir", say(841, 1500, true, 300)); Esit("ara geri alındı", 300, d.Saniye(t));
+            say(1501, 1502, true, -1); Esit("dönünce sürer", 302, d.Saniye(t));
+            say(1503, 3000, true, 1502); Esit("ikinci ara da", 302, d.Saniye(t)); say(3001, 3001, true, -1); Esit("yine sürer", 303, d.Saniye(t));
+            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 1500, false, 100); Esit("başka yerdeki ara eksiltmez", 100, d.Saniye(t));
             // önceki süre korunur
             t = S(12, 22, 9); d = new Defter(); d.AlYadaAc(t).Saniye = 5000; k = new Sayac(d); k.Tik(t, 1, true, TimeSpan.FromMinutes(30)); k.Tik(t.AddSeconds(1), 1, true, TimeSpan.FromMinutes(30)); Esit("önceki süre korunur", 5000, d.Saniye(t));
             // gece yarısı: yeni gün yeni kayıt, eskisinden düşmez
             d = new Defter(); k = new Sayac(d); t = S(12, 22, 23, 59, 50); say(1, 30, true, -1); Esit("o gün", 9, d.Saniye(t)); Esit("ertesi gün", 21, d.Saniye(t.AddDays(1)));
 
             // Günü sıfırla
-            t = S(12, 22, 9); d = new Defter { Model = "B", ModelSaniye = 4000 }; k = new Sayac(d); say(1, 100, true, -1);
-            d.Al(t).Ogrendim = "x"; k.GunuSifirla(t.AddSeconds(100));
-            Bak("sıfırlandı", d.Al(t) == null); Esit("modelin önceki süresi kaldı", 4000, d.ModelSaniye);
-            // Model bitti
-            BitenModel b = k.ModelBitti(t);
-            Bak("model bitti", b.Ad == "B" && b.Saniye == 4000 && d.Model == "" && d.ModelSaniye == 0 && d.Bitenler.Count == 1);
-            Bak("model yokken bitmez", k.ModelBitti(t) == null);
+            t = S(12, 22, 9); d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); k.GunuSifirla(t.AddSeconds(100));
+            Bak("sıfırlandı", d.Al(t) == null); say(101, 110, true, -1); Esit("baştan sayar", 10, d.Saniye(t));
         }
 
         static void GelisT()
@@ -269,12 +248,7 @@ namespace Modelist
             // Ay
             r = Rapor.Hazirla(Kur("11-02:60 11-03:60 12-01:180 12-02:180"), G(12, 1), true, G(12, 3));
             Esit("ay iyi", "İyi durumdasın", r.Baslik); Esit("ay sonu", G(12, 31), r.Son);
-            // Öğrendiklerin yeni → eski
-            d = Kur("12-14:180 12-15:180"); d.Al(G(12, 14)).Ogrendim = "a"; d.Al(G(12, 15)).Ogrendim = "b";
-            d.Bitenler.Add(new BitenModel { Ad = "M", Tarih = G(12, 15), Saniye = 100 }); d.Bitenler.Add(new BitenModel { Ad = "N", Tarih = G(12, 22), Saniye = 100 });
-            r = Rapor.Hazirla(d, G(12, 14), false, G(12, 23));
-            Esit("öğrendiklerin", "b,a", string.Join(",", r.Ogrendiklerin.Select(x => x.Value)));
-            Esit("bitenler", "M", string.Join(",", r.Bitenler.Select(x => x.Ad)));
+            Esit("boş rapor", "Kalıp çizdiğin gün burası dolmaya başlar.", Rapor.Hazirla(new Defter(), G(12, 21), false, G(12, 22)).Aciklama);
             // Uzun aradan dönüş çökmesin
             r = Rapor.Hazirla(Kur("01-05:180"), G(12, 21), false, G(12, 22));
             Esit("uzun aradan sonra ilk gün", Gidis.Basinda, r.Gidis);
@@ -302,11 +276,11 @@ namespace Modelist
             Esit("kalıba döndü", null, bak(d, S(12, 22, 11, 0), 0));
             Esit("öğle, yarım", Hatirlatici.Ogle, bak(d, S(12, 22, 12, 0), 5)); Esit("öğle bir kez", null, bak(d, S(12, 22, 12, 30), 5));
             Esit("öğleden sonra", Hatirlatici.Devam, bak(d, S(12, 22, 13, 31), 25)); Esit("ikindi: dün kapalı, gerek yok", null, bak(d, S(12, 22, 15, 0), 60));
-            Esit("gün sonu", Hatirlatici.Aksam, bak(d, S(12, 22, 17, 45), 0)); Esit("gün sonu bir kez", null, bak(d, S(12, 22, 17, 50), 0));
+            Esit("gün sonunda bir şey sormaz", null, bak(d, S(12, 22, 17, 45), 60));
             // dün açık kaldıysa ikindi uyarısı
             d = Kur("12-18:180 12-21:20"); d.AlYadaAc(G(12, 22)).Gelis = 520; Esit("ikindi", Hatirlatici.Ikindi, bak(d, S(12, 22, 15, 0), 10));
-            // halka kapandıysa gün sonuna kadar susar
-            d = Kur("12-22:180"); d.Al(G(12, 22)).Gelis = 520; Esit("kapandı, öğle yok", null, bak(d, S(12, 22, 12, 0), 60)); Esit("kapandı, öğleden sonra yok", null, bak(d, S(12, 22, 14, 0), 60)); Esit("kapandı, gün sonu var", Hatirlatici.Aksam, bak(d, S(12, 22, 17, 46), 0));
+            // halka kapandıysa susar
+            d = Kur("12-22:180"); d.Al(G(12, 22)).Gelis = 520; Esit("kapandı, öğle yok", null, bak(d, S(12, 22, 12, 0), 60)); Esit("kapandı, öğleden sonra yok", null, bak(d, S(12, 22, 14, 0), 60)); Esit("kapandı, gün sonu yok", null, bak(d, S(12, 22, 17, 46), 0));
             // hafta sonu, izin
             d = new Defter(); d.AlYadaAc(G(12, 26)).Gelis = 540; Esit("cumartesi yok", null, bak(d, S(12, 26, 9), 60));
             d = Kur("12-22:i"); d.Al(G(12, 22)).Gelis = 540; Esit("izinli yok", null, bak(d, S(12, 22, 9), 60));
@@ -320,23 +294,18 @@ namespace Modelist
         static void Dosya()
         {
             Defter d = Kur("12-14:180 12-15:61 12-16:i");
-            d.Al(G(12, 14)).Ogrendim = "pens = kapama | önce kol";
-            d.Al(G(12, 15)).Nereden = "yaka\r\nsonra kol";
-            d.Model = "ELBİSE-24"; d.ModelSaniye = 777; d.Cumartesi = true; d.HedefDk = 210;
-            d.IsSonu = new TimeSpan(17, 30, 0); d.Soz = "bu sefer = öğreniyorum | söz"; d.Al(G(12, 15)).GozSayisi = 4; d.AlYadaAc(G(12, 17)).GozSayisi = 1; d.Turler["YouTube"] = 'I'; d.Turler["a=b|c"] = 'K';
+            d.Cumartesi = true; d.HedefDk = 210;
+            d.IsSonu = new TimeSpan(17, 30, 0); d.Al(G(12, 15)).GozSayisi = 4; d.AlYadaAc(G(12, 17)).GozSayisi = 1; d.Turler["YouTube"] = 'I'; d.Turler["a=b|c"] = 'K';
             d.Ogle = new TimeSpan(12, 30, 0); d.Konum = "10,20"; d.Al(G(12, 14)).Gelis = 521;
-            d.Bitenler.Add(new BitenModel { Ad = "KAH|TIA", Tarih = G(12, 14), Saniye = 5 });
             Hatirlatici.Bak(d, S(12, 14, 9), true, 0);
             string s = d.Yaz(); Defter e = Defter.Oku(s);
             Esit("aynı yazı", s, e.Yaz());
-            Esit("öğrendim", "pens = kapama | önce kol", e.Al(G(12, 14)).Ogrendim);
-            Esit("satır sonu düzleşti", "yaka  sonra kol", e.Al(G(12, 15)).Nereden);
             Bak("izin", e.Al(G(12, 16)).Izinli);
-            Bak("söz ve göz sayısı", Defter.Oku("hedefdk=180").Soz.Length > 0 && e.Soz == d.Soz && e.Al(G(12, 15)).GozSayisi == 4 && e.Al(G(12, 17)).GozSayisi == 1);
+            Bak("göz sayısı", e.Al(G(12, 15)).GozSayisi == 4 && e.Al(G(12, 17)).GozSayisi == 1);
             Bak("türler", e.Turler.Count == 2 && e.Turler["YouTube"] == 'I' && e.Turler["a=b|c"] == 'K');
             Bak("ayarlar", e.HedefDk == 210 && e.Cumartesi && e.IsSonu == d.IsSonu && e.Ogle.Hours == 12 && e.Al(G(12, 14)).Gelis == 521 && e.Konum == "10,20" && e.Hatirlatilan.Count == 0);
-            Bak("eski söz yenisine geçer", Defter.Oku("soz=Oyalanırsam hemen kalıba dönerim.").Soz == Defter.VarsayilanSoz && Defter.Oku("isbasi=08:00\ngoz=0\ncalisiyor=1\nnabiz=2026-12-22T09:00:00\ngun=2026-12-22|60|7200|0").Saniye(G(12, 22)) == 60);
-            Bak("biten", e.Bitenler.Count == 1 && e.Bitenler[0].Ad == "KAH|TIA");
+            Bak("eski kayıtlar okunur", Defter.Oku("model=A\nmodelsn=5\nsoz=x\nogrendim=2026-12-21|a\nnereden=2026-12-21|b\nbiten=2026-12-21|5|M\nisbasi=08:00\ngoz=0\ncalisiyor=1\nnabiz=2026-12-22T09:00:00\ngun=2026-12-22|60|7200|0").Saniye(G(12, 22)) == 60);
+            Bak("yazı varsa kopya alınır", Defter.YaziVar("\uFEFFmodel=ELBİSE\r\n") && Defter.YaziVar("model=\r\nnereden=2026-12-21|b\r\n") && !Defter.YaziVar("model=\r\nmodelsn=0\r\ngun=2026-12-21|5|7200|0\r\n") && !Defter.YaziVar(s));
             Bak("tam", Defter.Tam(s) && !Defter.Tam(s.Substring(0, s.Length - 12)));
             // bozuk satırlar çökertmez
             Defter.Oku("gun=xx|1|2|3\ngun=2026-12-01\nhedefdk=abc\nbiten=1\n=\nogrendim=2026\nhatirlatma=1|2\nnabiz=?\n");
@@ -504,8 +473,8 @@ namespace Modelist
             // deneme: kopyayı geri koy
             GozGunu kopya = u.Al(G(12, 24)).Kopya(); dk(3, Yt); u.Koy(G(12, 24), kopya);
             Esit("deneme geri alındı", 60, u.Al(G(12, 24)).Toplam(Tur.Oyalandi)); u.Koy(G(12, 24), null); Bak("boşa döndü", u.Al(G(12, 24)) == null);
-            var dd = Kur("12-21:180"); dd.Model = "A"; string once = dd.Yaz(); dd.Soz = "yeni"; dd.AlYadaAc(G(12, 22)).Saniye = 500; dd.Model = "B";
-            dd.KayitlariAl(Defter.Oku(once)); Bak("defter geri alındı", dd.Al(G(12, 22)) == null && dd.Model == "A" && dd.Soz == "yeni" && dd.Saniye(G(12, 21)) == 180 * 60);
+            var dd = Kur("12-21:180"); string once = dd.Yaz(); dd.Cumartesi = true; dd.AlYadaAc(G(12, 22)).Saniye = 500;
+            dd.KayitlariAl(Defter.Oku(once)); Bak("defter geri alındı", dd.Al(G(12, 22)) == null && dd.Cumartesi && dd.Saniye(G(12, 21)) == 180 * 60);
 
             // dönem toplamı
             List<YerSuresi> l = g.Topla(G(12, 21), G(12, 27));
@@ -542,7 +511,7 @@ namespace Modelist
             Defter d = Kur("12-07:120 12-08:130 12-09:120 12-10:150 12-11:121", 120);
             Bak("ilk bakış değiştirmez", HedefPlani.Ayarla(d, G(12, 8)) && d.HedefDk == 120 && d.HedefHaftasi == pzt && d.HedefHaber == "");
             Bak("aynı hafta bakmaz", !HedefPlani.Ayarla(d, G(12, 13)));
-            d.AlYadaAc(sonraki).Nereden = "yaka";
+            d.AlYadaAc(sonraki).Gelis = 520;
             Bak("pazartesi artar", HedefPlani.Ayarla(d, sonraki)); Esit("yeni hedef", 135, d.HedefDk); Esit("önceki", 120, d.HedefOnceki); Esit("haber", "hafta", d.HedefHaber); Esit("bugün de uyar", 135 * 60, d.HedefOf(sonraki));
             Esit("geçmiş hedef durur", 120 * 60, d.HedefOf(G(12, 9))); Esit("zincir sürer", 5, Zincir.Say(d, sonraki));
             Bak("bir kez", !HedefPlani.Ayarla(d, G(12, 15)) && d.HedefDk == 135);

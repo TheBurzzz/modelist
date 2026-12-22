@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Modelist
 {
@@ -19,8 +17,6 @@ namespace Modelist
         public int OncekiOrtalama = -1;      // önceki dönem; -1: kayıt yok
         public int HedefOrtalama;            // gün başına hedef (sn)
         public Gidis Gidis;
-        public readonly List<KeyValuePair<DateTime, string>> Ogrendiklerin = new List<KeyValuePair<DateTime, string>>();
-        public readonly List<BitenModel> Bitenler = new List<BitenModel>();
 
         public static DateTime HaftaBasi(DateTime g) { return g.Date.AddDays(-(((int)g.DayOfWeek + 6) % 7)); }
         public static DateTime AyBasi(DateTime g) { return new DateTime(g.Year, g.Month, 1); }
@@ -68,18 +64,11 @@ namespace Modelist
             DateTime? ilk = Zincir.Ilk(d);
             for (DateTime g = r.Bas; g <= r.Son && g <= bugun; g = g.AddDays(1))
             {
-                Gun k = d.Al(g);
-                if (k != null)
-                {
-                    r.Toplam += k.Saniye;
-                    if (k.Ogrendim.Length > 0) r.Ogrendiklerin.Add(new KeyValuePair<DateTime, string>(g, k.Ogrendim));
-                }
+                r.Toplam += d.Saniye(g);
                 bool halka = Zincir.Halka(d, g);
                 if (halka) r.HalkaSayisi++;
                 if (halka || (ilk != null && g >= ilk.Value && g < bugun && Zincir.Zorunlu(d, g))) r.IsGunu++;
             }
-            r.Ogrendiklerin.Reverse();
-            r.Bitenler.AddRange(d.Bitenler.Where(x => x.Tarih >= r.Bas && x.Tarih <= r.Son).Reverse());
 
             Olcum o = Olc(d, r.Bas, r.Son, bugun);
             DateTime ob = Onceki(bas, ay);
@@ -141,7 +130,7 @@ namespace Modelist
         {
             get
             {
-                if (Gidis == Gidis.KayitYok) return Suruyor ? "Başlat'a bastığın gün burası dolmaya başlar." : "Bu " + Donem + " kalıp çizilmemiş.";
+                if (Gidis == Gidis.KayitYok) return Suruyor ? "Kalıp çizdiğin gün burası dolmaya başlar." : "Bu " + Donem + " kalıp çizilmemiş.";
                 string onceki = OncekiOrtalama < 0 ? "" : (Suruyor ? "geçen " : "önceki ") + Donem + " " + Sure.Uzun(OncekiOrtalama);
                 if (GunSayisi == 0) return (Suruyor ? "Geçen " : "Önceki ") + Donem + " günde " + Sure.Uzun(OncekiOrtalama) + ".";
                 return "Günde " + Sure.Uzun(Ortalama) + (onceki.Length > 0 ? "  ·  " + onceki : "  ·  hedef " + Sure.Uzun(HedefOrtalama));
