@@ -244,6 +244,16 @@ namespace Modelist
         public static bool HaberlesmeMi(YerSuresi v) { return Haberlesme.Contains(v.Ad); }
         /// <summary>Raporda "İnternet" başlığının altına giren site.</summary>
         public static bool InternetMi(YerSuresi v) { return v.Site && !HaberlesmeMi(v) && !Tur.Disi(v.Tur); }
+        /// <summary>
+        /// Yazdırılan rapordaki satır adı. Kâğıtta site adı yazmaz: siteler "İnternet", sosyal medya ve oyun "Diğer" olur.
+        /// E-posta kendi adıyla, WhatsApp "Yazışma" diye durur; ikisine birden "Haberleşme" denince telefonla konuşma sanılıyordu.
+        /// </summary>
+        public static string KagitAdi(YerSuresi v)
+        {
+            if (Tur.Disi(v.Tur)) return "Diğer";
+            if (v.Ad == "WhatsApp") return "Yazışma";
+            return HaberlesmeMi(v) ? "E-posta" : v.Site ? "İnternet" : v.Ad;
+        }
         /// <summary>Ekranda yazacak ad: tarayıcının kendisi görünüyorsa boş sekmedir.</summary>
         public static string SiteYazisi(string ad) { return TarayiciAdi.ContainsValue(ad) || ad == "Tarayıcı" ? "Boş sekme" : ad; }
 

@@ -17,7 +17,7 @@ Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir 
 - **Zincir.** Hedefi dolduran her gün bir halka. Bir iş günü kaçarsa zincir kopmaz, ertesi iş günü kapatınca sürer. İki iş günü üst üste kaçarsa kırılır. Hafta sonu, resmî tatil ve bilgisayara hiç dokunulmayan gün sayılmaz. Yanındaki "alışkanlık 23/66" kapanan bütün halkaları sayar, kaçan gün onu geri götürmez.
 - **Takvim.** Hangi gün kaç saat çizildiği; aya ve yıla geri bakma.
 - **Rapor.** Gün, hafta ve ay: kalıp / iş ve internet / diğer süreleri, en uzun kesintisiz çizim, program program döküm; "İnternet"in altında girilen siteler kendi adıyla ve süresiyle, önceki dönemle karşılaştırma, "İyi durumdasın / İyiye gidiyorsun / Yerinde sayıyorsun / Kötüye gidiyorsun" ve ne kadar daha çizince düzeleceği. Okuyan herkes anlasın diye program adı değil yapılan iş yazar: asorti hesaplama, ölçü tablosu hazırlama. Arkada ya da önde boş duran program yazılmaz.
-- **Yazdırma.** Gün, hafta ve ay A4'e basılır. Kâğıtta site adı yazmaz: "İnternet", "Haberleşme" ve "Diğer" diye toplanır.
+- **Yazdırma.** Gün, hafta ve ay A4'e basılır. Kâğıtta site adı yazmaz: siteler "İnternet", WhatsApp "Yazışma", sosyal medya ve oyun "Diğer" diye toplanır; e-posta kendi adıyla durur.
 - **Uyarılar.** İşe gelince, yarım saat sonra, sabah kalıptan uzak kalınca, öğlede, bir saat kesintisiz çizince (mola), halka kapanınca ve zincir o gün kopacaksa ikindi. Hepsi sağ altta küçük bir haber olarak çıkar, ses çıkarmaz, yazılan yerden odağı almaz. Mola haberi çarpıya basılana kadar durur, öbürleri kendiliğinden gider. Pencere kendiliğinden yalnız göz için açılır.
 - **Deneme.** Ayarlar'daki "Gözü dene" on dakikalık deneme açar: göz gerçekteki gibi çalışır (Chrome'u da kapatır), hiçbir şey kaydedilmez.
 

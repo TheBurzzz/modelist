@@ -1,4 +1,4 @@
-surum=3.2.4
+surum=3.2.5
 boyut=358912
-sha256=d90787097295ed45c4150769c70671206f4d4dd94f9f00af3065cec9284f5a92
-notlar=AccuMark Explorer artık kalıp sayılmıyor, yalnız çizim penceresi sayılıyor.
+sha256=4aad0d0d32bff9a7229a3fca606e09b76aae2bdcec98850711b7b280df6eb4a2
+notlar=Yazdırılan raporda e-posta artık E-posta diye yazıyor.

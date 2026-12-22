@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace Modelist
 {
     /// <summary>Günlük, haftalık ve aylık dökümü A4'e basar. Kâğıtta site adları yazmaz; siteler "İnternet",
-    /// WhatsApp ve e-posta "Haberleşme", sosyal medya ve oyun "Diğer" diye toplanır.</summary>
+    /// WhatsApp "Yazışma", sosyal medya ve oyun "Diğer" diye toplanır.</summary>
     internal static class Yazici
     {
         public static void Yazdir(IWin32Window sahip, Defter d, GozDefteri g, Rapor r) { Bas(sahip, new Belge(d, g, r)); }
@@ -205,8 +205,7 @@ namespace Modelist
                 var l = new List<YerSuresi>();
                 foreach (YerSuresi v in hepsi)
                 {
-                    bool oy = Tur.Disi(v.Tur);
-                    string ad = oy ? "Diğer" : Taniyici.HaberlesmeMi(v) ? "Haberleşme" : v.Site ? "İnternet" : v.Ad;
+                    string ad = Taniyici.KagitAdi(v);
                     YerSuresi e = l.Find(z => z.Ad == ad);
                     if (e == null) l.Add(e = new YerSuresi { Ad = ad, Tur = v.Tur });
                     e.Saniye += v.Saniye;

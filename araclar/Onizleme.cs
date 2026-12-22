@@ -43,7 +43,7 @@ namespace Modelist
 
         static readonly Yer Kal = new Yer("Gerber, kalıp", Tur.Kalip), Pas = new Yer("Gerber, pastal", Tur.Is), Ele = new Yer(Taniyici.Asorti, Tur.Is), Olc = new Yer(Taniyici.Olcu, Tur.Is), Exc = new Yer("Excel", Tur.Is), Yt = new Yer("YouTube", Tur.Oyalanma, true),
             Ins = new Yer("Instagram", Tur.Oyalanma, true), Alf = new Yer("Alfa2", Tur.Oyun, true), Goo = new Yer("Google", Tur.Is, true), Win = new Yer("Windows", Tur.Is), Cla = new Yer("Claude", Tur.Is), Wha = new Yer("WhatsApp", Tur.Is),
-            Kals = new Yer("ornek-kalip.com", Tur.Gezinme, true), Cev = new Yer("Google Çeviri", Tur.Is, true), Kums = new Yer("ornek-kumas.net", Tur.Gezinme, true), Gor = new Yer("Google Görseller", Tur.Is, true);
+            Kals = new Yer("ornek-kalip.com", Tur.Gezinme, true), Cev = new Yer("Google Çeviri", Tur.Is, true), Kums = new Yer("ornek-kumas.net", Tur.Gezinme, true), Gor = new Yer("Google Görseller", Tur.Is, true), Epo = new Yer("E-posta", Tur.Is);
 
         /// <summary>"8:02 K70 P12 Y6 -10 K55 B40s": saat, sonra yer harfi ve dakika ("s" varsa saniye); "-" boş</summary>
         static void Gorulen(GozDefteri g, int gun, string s)
@@ -54,7 +54,7 @@ namespace Modelist
             {
                 int sn = p[i].EndsWith("s") ? int.Parse(p[i].Substring(1).TrimEnd('s')) : int.Parse(p[i].Substring(1)) * 60;
                 Yer y = null;
-                switch (p[i][0]) { case 'K': y = Kal; break; case 'P': y = Pas; break; case 'E': y = Ele; break; case 'X': y = Exc; break; case 'Y': y = Yt; break; case 'I': y = Ins; break; case 'A': y = Alf; break; case 'G': y = Goo; break; case 'W': y = Win; break; case 'C': y = Cla; break; case 'H': y = Wha; break; case 'O': y = Olc; break; case 'B': y = Kals; break; case 'D': y = Cev; break; case 'N': y = Kums; break; case 'R': y = Gor; break; }
+                switch (p[i][0]) { case 'K': y = Kal; break; case 'P': y = Pas; break; case 'E': y = Ele; break; case 'X': y = Exc; break; case 'Y': y = Yt; break; case 'I': y = Ins; break; case 'A': y = Alf; break; case 'G': y = Goo; break; case 'W': y = Win; break; case 'C': y = Cla; break; case 'H': y = Wha; break; case 'O': y = Olc; break; case 'B': y = Kals; break; case 'D': y = Cev; break; case 'N': y = Kums; break; case 'R': y = Gor; break; case 'M': y = Epo; break; }
                 for (int k = 0; k < sn; k++) { t = t.AddSeconds(1); if (y != null) g.Isle(t.AddSeconds(-1), 1, y); }
             }
         }
@@ -62,8 +62,8 @@ namespace Modelist
         static void OrnekGoz(GozDefteri g)
         {
             Gorulen(g, 14, "8:41 K40 Y12 K45 I9 K43 P20 E15 -45 P95 E40 X25 Y10 -12 P40 G4 B7 D2 E20 O20 P45");
-            Gorulen(g, 15, "8:52 K25 A18 K35 I14 E40 K20 H7 P20 -39 P110 Y16 O45 -10 P60 X30 H6 I12 P30");
-            Gorulen(g, 16, "8:36 K72 W1 K40 Y8 K33 E35 -45 E75 P120 -15 P35 X20 I10 P25");
+            Gorulen(g, 15, "8:52 K25 A18 K35 I14 E40 K20 H7 P20 -39 P110 Y16 O45 -10 P60 X20 M10 H6 I12 P30");
+            Gorulen(g, 16, "8:36 K72 W1 K40 Y8 K33 E35 -45 E75 P120 -15 P35 X12 M8 I10 P25");
             Gorulen(g, 17, "8:48 K65 I6 K62 G3 K5 P30 -49 P130 E50 -10 X35 P40 Y9 P20");
             Gorulen(g, 18, "8:39 K70 W2 K30 Y5 K23 H8 E40 -52 P90 O60 -12 P75 X20 P30");
             Gorulen(g, 21, "8:44 K75 W2 K50 I4 K21 P20 -52 P100 O55 -10 P60 X30 G6 N3 R2 P15");

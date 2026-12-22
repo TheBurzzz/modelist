@@ -501,6 +501,12 @@ namespace Modelist
                 Defter dt = Defter.Oku("tur=G|site.com\ntur=I|Google\n"); Bak("3.1'in Diğer'i", dt.Turler["site.com"] == 'D' && dt.Turler["Google"] == 'I');
             }
             Bak("gezinilen site iş yapılabilir", Taniyici.Degisir(new YerSuresi { Ad = "hurriyet.com.tr", Tur = 'G', Site = true }));
+            // Yazdırılan rapordaki adlar
+            Func<string, char, bool, string> kagit = (ad, tur, site) => Taniyici.KagitAdi(new YerSuresi { Ad = ad, Tur = tur, Site = site });
+            Esit("kâğıtta e-posta", "E-posta", kagit("E-posta", Tur.Is, false)); Esit("kâğıtta webmail", "E-posta", kagit("E-posta", Tur.Is, true)); Esit("kâğıtta gmail", "E-posta", kagit("Gmail", Tur.Is, true));
+            Esit("kâğıtta whatsapp", "Yazışma", kagit("WhatsApp", Tur.Is, true)); Esit("kâğıtta site", "İnternet", kagit("ornek.com", Tur.Gezinme, true)); Esit("kâğıtta program", "Excel", kagit("Excel", Tur.Is, false));
+            Esit("kâğıtta sosyal medya", "Diğer", kagit("YouTube", Tur.Oyalanma, true)); Esit("diğer denen e-posta", "Diğer", kagit("E-posta", Tur.Diger, false));
+
             // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
             Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
             Esit("whatsapp web başlıktan", "I WhatsApp", T("msedge", "(3) WhatsApp - Profil 1 - Microsoft Edge")); Esit("whatsapp business", "I WhatsApp", T("chrome", "WhatsApp Business"));
