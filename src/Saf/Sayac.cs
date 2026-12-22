@@ -5,28 +5,29 @@ namespace Modelist
 {
     /// <summary>
     /// Kalıpta geçen süreyi kendiliğinden sayar. Önde Gerber'in kalıbı varken geçen her saniye günün kaydına işlenir.
-    /// On dakika dokunulmazsa o ara baştan geri alınır.
+    /// Üç dakika tıklanmazsa o üç dakika geri alınır, tıklanana kadar da sayılmaz.
     /// </summary>
     internal sealed class Sayac
     {
-        public static readonly TimeSpan AraSiniri = TimeSpan.FromMinutes(10);
+        public static readonly TimeSpan AraSiniri = TimeSpan.FromMinutes(3);
 
         readonly Defter d;
         struct Sayilan { public DateTime Zaman; public int Saniye; }
         readonly List<Sayilan> son = new List<Sayilan>();       // son dakikalarda sayılanlar (geri almak için)
-        bool ara;                                               // kalıbın başından kalkıldı
+        bool ara;                                               // masadan kalkıldı
 
         public Sayac(Defter defter) { d = defter; }
 
         /// <summary>Geçen saniyeleri işler. Günün süresi değiştiyse true.</summary>
         /// <param name="kalip">Önde kalıp var</param>
-        /// <param name="bosta">Klavye ve fareye ne kadardır dokunulmadı</param>
+        /// <param name="bosta">Ne kadardır tıklanmadı</param>
         public bool Tik(DateTime simdi, int sn, bool kalip, TimeSpan bosta)
         {
             if (son.Count > 0 && son[son.Count - 1].Zaman.Date != simdi.Date) Unut();
             if (bosta >= AraSiniri)
             {
-                if (!kalip || ara) return false;
+                // Bu arada öne başka bir pencere gelmiş olsa da kalıba yazılan boş süre silinir.
+                if (ara) return false;
                 ara = true;
                 DateTime b = simdi - bosta;
                 int geri = 0;

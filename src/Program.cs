@@ -11,7 +11,7 @@ namespace Modelist
 #if GUNCELLEME_DENE
         public const string Surum = "1.9.0";
 #else
-        public const string Surum = "3.2.0";
+        public const string Surum = "3.2.1";
 #endif
         public const string Ad = "Modelist";
         const string TekKopyaAdi = "Local\\Modelist_Tek";
@@ -48,7 +48,7 @@ namespace Modelist
                 {
                     // İndirilen dosya: kendini yerine koyar, kısayol ve açılış ekler, kurulu kopyayı açar.
                     Kurulum.Kur(buExe);
-                    Process.Start(new ProcessStartInfo(Kurulum.HedefExe, "") { UseShellExecute = false, WorkingDirectory = Depo.Klasor });
+                    Kurulum.Ac(Kurulum.HedefExe, "");
                     return 0;
                 }
 

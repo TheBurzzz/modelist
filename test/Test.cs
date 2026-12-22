@@ -32,7 +32,7 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); SayacT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT();
+            Sureler(); Zincirler(); SayacT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
         }
@@ -145,12 +145,14 @@ namespace Modelist
             say(901, 1000, true, -1); Esit("dönünce sürer", 700, d.Saniye(t));
             k.Tik(t.AddSeconds(1010), 10, true, Yok); Esit("gecikmeli saniyeler", 710, d.Saniye(t));
 
-            // 9 dakika bakmak (dokunmadan) sayılır, 10 dakikayı geçince baştan geri alınır; bir şey sorulmaz
-            d = new Defter(); k = new Sayac(d); say(1, 300, true, -1); say(301, 840, true, 300); Esit("9 dk düşünmek sayılır", 840, d.Saniye(t));
-            Bak("geri alındığı bildirilir", say(841, 1500, true, 300)); Esit("ara geri alındı", 300, d.Saniye(t));
+            // Üç dakikadan kısa düşünmek sayılır, üç dakika dolunca o üç dakika da sonrası da silinir; bir şey sorulmaz
+            d = new Defter(); k = new Sayac(d); say(1, 300, true, -1); say(301, 479, true, 300); Esit("3 dakikadan kısa ara sayılır", 479, d.Saniye(t));
+            Bak("geri alındığı bildirilir", say(480, 480, true, 300)); Esit("3. dakikada baştan silinir", 300, d.Saniye(t)); say(481, 1500, true, 300); Esit("sonrası da yazılmaz", 300, d.Saniye(t));
             say(1501, 1502, true, -1); Esit("dönünce sürer", 302, d.Saniye(t));
             say(1503, 3000, true, 1502); Esit("ikinci ara da", 302, d.Saniye(t)); say(3001, 3001, true, -1); Esit("yine sürer", 303, d.Saniye(t));
             d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 1500, false, 100); Esit("başka yerdeki ara eksiltmez", 100, d.Saniye(t));
+            // masadan kalktıktan sonra öne kendiliğinden başka pencere geldi: kalıba yazılan boş süre yine silinir
+            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 250, true, 100); say(251, 900, false, 100); Esit("öne pencere gelse de silinir", 100, d.Saniye(t));
             // önceki süre korunur
             t = S(12, 22, 9); d = new Defter(); d.AlYadaAc(t).Saniye = 5000; k = new Sayac(d); k.Tik(t, 1, true, TimeSpan.FromMinutes(30)); k.Tik(t.AddSeconds(1), 1, true, TimeSpan.FromMinutes(30)); Esit("önceki süre korunur", 5000, d.Saniye(t));
             // gece yarısı: yeni gün yeni kayıt, eskisinden düşmez
@@ -159,6 +161,69 @@ namespace Modelist
             // Günü sıfırla
             t = S(12, 22, 9); d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); k.GunuSifirla(t.AddSeconds(100));
             Bak("sıfırlandı", d.Al(t) == null); say(101, 110, true, -1); Esit("baştan sayar", 10, d.Saniye(t));
+        }
+
+        /// <summary>Saniyede beş kez bakılan masa: her bakışta fare nerede, girdi oldu mu, tıklandı mı.</summary>
+        sealed class Masa
+        {
+            public readonly Dokunus K = new Dokunus();
+            public DateTime T = S(12, 22, 15); public int X = 500, Y = 400;
+            DateTime girdi; uint no = 1;
+            public Masa(TimeSpan bosta) { girdi = T - bosta; Bosta = K.Bak(T, bosta, no, X, Y, false); }
+            public TimeSpan Bosta;
+            /// <param name="ne">Kaçıncı bakış → farenin kayması (x, y), girdi var mı, tıklama var mı</param>
+            public Masa Gec(double sn, Func<int, (int, int, bool, bool)> ne)
+            {
+                for (int i = 0; i < (int)Math.Round(sn * 5); i++)
+                {
+                    T = T.AddMilliseconds(200);
+                    var (dx, dy, g, tik) = ne(i);
+                    X += dx; Y += dy;
+                    if (g || tik || dx != 0 || dy != 0) { girdi = T.AddMilliseconds(-40); no += 40; }
+                    Bosta = K.Bak(T, T - girdi, no, X, Y, tik);
+                }
+                return this;
+            }
+            public Masa Bos(double sn) { return Gec(sn, i => (0, 0, false, false)); }
+            public Masa Ciz(double sn) { return Gec(sn, i => (i % 10 < 5 ? 14 : -14, i % 6 < 3 ? 5 : -5, false, i % 15 == 0)); }
+            public int Sn { get { return (int)Math.Round(Bosta.TotalSeconds); } }
+        }
+
+        static void DokunusT()
+        {
+            var m = new Masa(TimeSpan.FromMinutes(30)); Esit("açılışta Windows'un saydığı", 1800, m.Sn);
+            m.Ciz(60); Esit("çizerken", 0, m.Sn);
+            m.Bos(240); Esit("elini çekince", 240, m.Sn); m.Ciz(1); Bak("tıklayınca hemen", m.Sn <= 1);
+            // moladayken masaya çarpıldı: fare bir saniye oynadı, tıklanmadı
+            m = new Masa(Yok).Ciz(30).Bos(200); int once = m.Sn; m.Gec(1, i => (9, 3, false, false)).Bos(100); Bak("çarpma mola saatini sıfırlamaz", Math.Abs(m.Sn - once - 101) <= 1);
+            // masa titriyor: fare on beş dakika boyunca bir iki piksel gidip geliyor
+            var r = new Random(7); m = new Masa(Yok).Ciz(30); m.Gec(900, i => (r.Next(4) == 0 ? r.Next(-1, 2) : 0, r.Next(5) == 0 ? r.Next(-1, 2) : 0, r.Next(3) == 0, false)); Bak("titreyen fare dokunma sayılmaz: " + m.Sn, m.Sn >= 880);
+            // arada bir titreme
+            m = new Masa(Yok).Ciz(30); m.Gec(600, i => (i % 40 == 0 ? (i % 80 == 0 ? 1 : -1) : 0, 0, false, false)); Bak("arada bir titreme: " + m.Sn, m.Sn >= 580);
+            // fareye dokunmadan yazmak, tekerlekle kaydırmak
+            m = new Masa(Yok).Ciz(5).Bos(120).Gec(6, i => (0, 0, i % 2 == 0, false)); Bak("yazarken", m.Sn <= 1);
+            // tek tuş yetmez, üç saniye fare oynatmak yeter
+            m = new Masa(Yok).Ciz(5).Bos(120).Gec(1, i => (0, 0, i == 0, false)).Bos(5); Bak("tek tuş", m.Sn >= 120);
+            m = new Masa(Yok).Ciz(5).Bos(400).Gec(4, i => (6, 2, false, false)); Bak("dönünce fareyi oynattı", m.Sn <= 1);
+            // yalnız tıklama (fare kıpırdamadan)
+            m = new Masa(Yok).Bos(290).Gec(0.2, i => (0, 0, false, true)); Esit("yerinde tıklama", 0, m.Sn);
+            // dört buçuk dakikada bir tıklayarak düşünmek beş dakikaya varmaz
+            m = new Masa(Yok); int en = 0; for (int k = 0; k < 6; k++) { m.Bos(270); en = Math.Max(en, m.Sn); m.Gec(0.2, i => (0, 0, false, true)); } Esit("arada tıklayınca", 270, en);
+            // saat geri alınırsa baştan
+            m = new Masa(Yok).Ciz(5); Bak("saat geri", m.K.Bak(m.T.AddHours(-1), TimeSpan.FromSeconds(3), 9, 1, 1, false).TotalSeconds == 3);
+
+            // Tıklamadan geçen süre: fareyi oynatmak yetmez, tıklamak ya da yazmak gerekir
+            Func<Masa, int> tiksiz = z => (int)Math.Round(z.K.Tiklamasiz.TotalSeconds);
+            m = new Masa(TimeSpan.FromMinutes(12)); Esit("açılışta tıklamasız", 720, tiksiz(m)); m.Ciz(30); Bak("çizerken tıklamasız: " + tiksiz(m), tiksiz(m) <= 3);
+            m.Gec(100, i => (i % 20 < 10 ? 9 : -9, 0, false, false)); Bak("fare oynuyor, tıklama yok: " + tiksiz(m), m.Sn <= 1 && tiksiz(m) >= 99 && tiksiz(m) <= 103);
+            m.Gec(6, i => (0, 0, i % 2 == 0, false)); Bak("sayı yazmak tıklama gibidir: " + tiksiz(m), tiksiz(m) <= 6); m.Gec(6, i => (0, 0, i % 2 == 0, false)); Bak("yazmayı sürdürünce", tiksiz(m) <= 1);
+
+            // Bugünkü gibi: moladayken fare bir kez oynadı, Gerber önde. Eskiden araya giren süre işe yazılıyordu.
+            var d = new Defter(); var s = new Sayac(d); m = new Masa(Yok); DateTime t0 = m.T;
+            Action<Masa> isle = z => s.Tik(z.T, 1, true, z.K.Tiklamasiz);
+            for (int i = 0; i < 600; i++) isle(m.Ciz(1)); for (int i = 0; i < 720; i++) isle(m.Bos(1)); isle(m.Gec(1, i => (9, 0, false, false))); for (int i = 0; i < 540; i++) isle(m.Bos(1));
+            Bak("moladan hiçbir şey yazılmaz: " + d.Saniye(t0), d.Saniye(t0) >= 599 && d.Saniye(t0) <= 601);
+            for (int i = 0; i < 60; i++) isle(m.Ciz(1)); Bak("dönünce sürer: " + d.Saniye(t0), d.Saniye(t0) >= 659 && d.Saniye(t0) <= 661);
         }
 
         static void GelisT()
@@ -365,7 +430,7 @@ namespace Modelist
             Esit("eleman: bozuk kayıt", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ol", null)); Esit("eleman: boş", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi(null, null));
             Esit("ekşi başlıktan", "O Ekşi Sözlük", T("firefox", "Ekşi Sözlük - kutsal bilgi kaynağı"));
             Esit("Eleman boş dururken 1 dk", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Asorti, 'I')).TotalMinutes); Esit("ölçü de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Olcu, 'I')).TotalMinutes); Esit("belirsiz de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.AsortiOlcu, 'I')).TotalMinutes);
-            Esit("kalıp 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("excel 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
+            Esit("kalıp 3 dk", 3.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("pastal 3 dk", 3.0, Taniyici.BosSiniri(new Yer("Gerber, pastal", 'I')).TotalMinutes); Esit("gerber sitesi 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Gerber", 'I', true)).TotalMinutes); Esit("excel 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
             // Kara liste
             {
                 var kd = new Defter(); string st; DateTime g1 = G(12, 22), g2 = G(12, 23);

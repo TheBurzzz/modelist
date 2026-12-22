@@ -143,6 +143,9 @@ namespace Modelist
 
         static void Indir(IntPtr h) { try { if (IsWindowVisible(h) && !IsIconic(h)) ShowWindowAsync(h, 6); } catch { } }
 
+        /// <summary>Son bakılan pencere hâlâ önde.</summary>
+        public bool Onde { get { return sonPencere != IntPtr.Zero && GetForegroundWindow() == sonPencere; } }
+
         /// <summary>Önde Modelist'in kendisi var.</summary>
         public bool Kendisi { get; private set; }
 

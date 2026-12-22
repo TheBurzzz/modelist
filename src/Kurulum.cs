@@ -19,6 +19,15 @@ namespace Modelist
         const string RunAnahtari = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string RunAdi = "Modelist";
 
+        /// <summary>
+        /// Programın başka bir kopyasını açar. Windows'un kabuğuyla açılır: öbür türlü yeni kopya bunun açık bağlantılarını
+        /// devralır, eklentinin aracısı eski kopyanın kapandığını anlamaz ve yenisine bağlanmaz.
+        /// </summary>
+        public static void Ac(string exe, string arg)
+        {
+            using (Process.Start(new ProcessStartInfo(exe, arg) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) })) { }
+        }
+
         public static string HedefExe { get { return Path.Combine(Depo.Klasor, "Modelist.exe"); } }
         static string Masaustu { get { return Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory); } }
         public static string KisayolYolu { get { return Path.Combine(Masaustu, Program.Ad + ".lnk"); } }
@@ -250,14 +259,14 @@ namespace Modelist
                 Kurulum.DeleteFileW(Kurulum.HedefExe + ":Zone.Identifier");
                 Kurulum.AcilisaEkle(Kurulum.HedefExe);
                 Kayit.Yaz("Güncellendi: " + Program.Surum);
-                Process.Start(new ProcessStartInfo(Kurulum.HedefExe, "/guncellendi") { UseShellExecute = false, WorkingDirectory = Depo.Klasor });
+                Kurulum.Ac(Kurulum.HedefExe, "/guncellendi");
                 return 0;
             }
             catch (Exception ex)
             {
                 Kayit.Yaz("Güncelleme uygulanamadı: " + ex);
                 MessageBox.Show("Güncelleme tamamlanamadı:\n\n" + ex.Message, Program.Ad, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                try { Process.Start(new ProcessStartInfo(Kurulum.HedefExe, "") { UseShellExecute = false, WorkingDirectory = Depo.Klasor }); } catch { }
+                try { Kurulum.Ac(Kurulum.HedefExe, ""); } catch { }
                 return 1;
             }
         }

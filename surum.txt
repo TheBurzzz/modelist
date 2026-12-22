@@ -1,4 +1,4 @@
-surum=3.2.0
-boyut=354816
-sha256=e2db617d00dd60391013b9dd778af4049fa98254e00802ad8bde40cfb605fbea
-notlar=Raporda "İnternet"in altında girilen siteler yazıyor. Mola haberi çarpıya basılana kadar duruyor. Ayarlar'dan Chrome eklentisi kurulabiliyor.
+surum=3.2.1
+boyut=357376
+sha256=7af3926536c1893ba8323c9174652a2382d97ef3fc9556c75f28b10091c20bfb
+notlar=Gerber'de üç dakika tıklanmazsa o üç dakika silinir, yeniden tıklanana kadar da sayılmaz.

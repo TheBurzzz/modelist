@@ -31,6 +31,7 @@ namespace Modelist
         string anahtar;
         TcpListener dinleyici;
         bool yenilendi;
+        volatile bool bitti;
 
         public static string AnahtarDosyasi { get { return Path.Combine(Depo.Klasor, "kopru", "baglanti.txt"); } }
 
@@ -52,13 +53,24 @@ namespace Modelist
             catch (Exception ex) { Kayit.Yaz("Eklenti bağlantısı açılamadı: " + ex.Message); }
         }
 
+        /// <summary>Program kapanırken: bağlantılar hemen bırakılır, aracı yeni açılan programı aramaya başlar.</summary>
+        public void Dur()
+        {
+            if (dinleyici == null) return;
+            bitti = true;
+            try { dinleyici.Stop(); } catch { }
+            Bag[] l;
+            lock (baglar) l = baglar.ToArray();
+            foreach (Bag b in l) try { b.Akis.Close(); } catch { }
+        }
+
         void Dinle()
         {
             while (true)
             {
                 TcpClient c;
                 try { c = dinleyici.AcceptTcpClient(); }
-                catch (Exception ex) { Kayit.Yaz("Eklenti bağlantısı kapandı: " + ex.Message); return; }
+                catch (Exception ex) { if (!bitti) Kayit.Yaz("Eklenti bağlantısı kapandı: " + ex.Message); return; }
                 new Thread(delegate () { Konus(c); }) { IsBackground = true }.Start();
             }
         }
