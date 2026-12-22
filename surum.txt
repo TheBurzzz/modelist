@@ -1,4 +1,4 @@
-surum=3.2.1
-boyut=357376
-sha256=7af3926536c1893ba8323c9174652a2382d97ef3fc9556c75f28b10091c20bfb
-notlar=Gerber'de üç dakika tıklanmazsa o üç dakika silinir, yeniden tıklanana kadar da sayılmaz.
+surum=3.2.2
+boyut=359424
+sha256=1c1defd4b5994dd9db7afa4aa0e5f45474b4458521c262fbcd92fcfb6d32e29c
+notlar=Saatin yanındaki simgede ışık: yeşilse kalıbı sayıyor, kırmızıysa saymıyor. Gerber'de bir dakika tıklanmazsa sayılmaz.

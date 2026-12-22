@@ -238,6 +238,30 @@ namespace Modelist
             Ciz("47-kara-uzun", d, b.AddMinutes(609), p => { p.KaraAc(); Yaz(Oku(p, "karaSayfa"), "kaydir", 1000f); });
             Ciz("48-ayarlar-kara", d, b.AddMinutes(609), p => p.AyarAc());
 
+            // Saatin yanındaki simge: koyu ve açık görev çubuğunda, gerçek boyda ve sekiz kat büyük
+            int[] boylar = { 16, 20, 24, 32 };
+            using (var im = new Bitmap(1520, 620))
+            using (Graphics g = Graphics.FromImage(im))
+            {
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+                for (int zemin = 0; zemin < 2; zemin++)
+                {
+                    using (var f = new SolidBrush(zemin == 0 ? Color.FromArgb(30, 30, 30) : Color.FromArgb(230, 230, 230))) g.FillRectangle(f, 0, zemin * 310, 1520, 310);
+                    int px = 20;
+                    foreach (int boy in boylar)
+                        for (int y = 0; y < 2; y++)
+                            using (Bitmap i = Resim.Isikli(new Size(boy, boy), y == 0))
+                            {
+                                int kat = boy <= 20 ? 8 : 128 / boy + 2;
+                                g.DrawImage(i, new Rectangle(px, zemin * 310 + 20, boy * kat, boy * kat));
+                                g.DrawImage(i, new Rectangle(px + 40, zemin * 310 + 255, boy, boy));
+                                px += boy * kat + 22;
+                            }
+                }
+                im.Save(Path.Combine(klasor, "80-tepsi.png"), ImageFormat.Png);
+            }
+
             // Yazdırma sayfası
             simdi = b.AddMinutes(1065);
             var gz = new GozDefteri(); OrnekGoz(gz);

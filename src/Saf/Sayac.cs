@@ -5,11 +5,11 @@ namespace Modelist
 {
     /// <summary>
     /// Kalıpta geçen süreyi kendiliğinden sayar. Önde Gerber'in kalıbı varken geçen her saniye günün kaydına işlenir.
-    /// Üç dakika tıklanmazsa o üç dakika geri alınır, tıklanana kadar da sayılmaz.
+    /// Bir dakika tıklanmazsa çizim bırakılmış sayılır: o bir dakika geri alınır, tıklanana kadar da sayılmaz.
     /// </summary>
     internal sealed class Sayac
     {
-        public static readonly TimeSpan AraSiniri = TimeSpan.FromMinutes(3);
+        public static readonly TimeSpan AraSiniri = TimeSpan.FromMinutes(1);
 
         readonly Defter d;
         struct Sayilan { public DateTime Zaman; public int Saniye; }

@@ -87,6 +87,32 @@ namespace Modelist
             catch { return Simge; }
         }
 
+        /// <summary>
+        /// Saatin yanındaki simge: sağ altında küçük bir ışık. Yeşil: kalıbı şu an sayıyor, kırmızı: saymıyor.
+        /// Simge orada on altı piksel olduğu için ışığın çevresi bir piksel boş bırakılır, yoksa zemine karışır.
+        /// </summary>
+        public static Bitmap Isikli(Size boy, bool yesil)
+        {
+            var b = new Bitmap(boy.Width, boy.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Icon i = SimgeBoy(boy)) using (Graphics g = Graphics.FromImage(b)) g.DrawIcon(i, new Rectangle(Point.Empty, boy));
+            float r = boy.Width * 0.235f, mx = boy.Width - r - 0.1f, my = boy.Height - r - 0.1f;
+            Color isik = yesil ? Color.FromArgb(74, 230, 74) : Color.FromArgb(255, 56, 48);
+            for (int y = 0; y < b.Height; y++)
+                for (int x = 0; x < b.Width; x++)
+                {
+                    float dx = x + 0.5f - mx, dy = y + 0.5f - my, uz = (float)Math.Sqrt(dx * dx + dy * dy);
+                    float bos = Math.Max(0, Math.Min(1, r + 1.1f + 0.5f - uz)), dolu = Math.Max(0, Math.Min(1, r + 0.5f - uz));
+                    if (bos <= 0) continue;
+                    Color c = b.GetPixel(x, y);
+                    float px = dx + r * 0.3f, py = dy + r * 0.3f, parlak = Math.Max(0, 1 - (float)Math.Sqrt(px * px + py * py) / (r * 0.8f)) * 0.55f;
+                    float a0 = c.A / 255f * (1 - bos), a = dolu + a0 * (1 - dolu);
+                    if (a <= 0) { b.SetPixel(x, y, Color.FromArgb(0, 0, 0, 0)); continue; }
+                    Func<int, int, int> kar = (eski, yeni) => (int)Math.Round(((yeni + (255 - yeni) * parlak) * dolu + eski * a0 * (1 - dolu)) / a);
+                    b.SetPixel(x, y, Color.FromArgb((int)Math.Round(a * 255), kar(c.R, isik.R), kar(c.G, isik.G), kar(c.B, isik.B)));
+                }
+            return b;
+        }
+
         static Image logo;
         public static Image Logo
         {

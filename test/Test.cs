@@ -145,14 +145,14 @@ namespace Modelist
             say(901, 1000, true, -1); Esit("dönünce sürer", 700, d.Saniye(t));
             k.Tik(t.AddSeconds(1010), 10, true, Yok); Esit("gecikmeli saniyeler", 710, d.Saniye(t));
 
-            // Üç dakikadan kısa düşünmek sayılır, üç dakika dolunca o üç dakika da sonrası da silinir; bir şey sorulmaz
-            d = new Defter(); k = new Sayac(d); say(1, 300, true, -1); say(301, 479, true, 300); Esit("3 dakikadan kısa ara sayılır", 479, d.Saniye(t));
-            Bak("geri alındığı bildirilir", say(480, 480, true, 300)); Esit("3. dakikada baştan silinir", 300, d.Saniye(t)); say(481, 1500, true, 300); Esit("sonrası da yazılmaz", 300, d.Saniye(t));
+            // Bir dakikadan kısa düşünmek sayılır, bir dakika dolunca o dakika da sonrası da silinir; bir şey sorulmaz
+            d = new Defter(); k = new Sayac(d); say(1, 300, true, -1); say(301, 359, true, 300); Esit("1 dakikadan kısa ara sayılır", 359, d.Saniye(t));
+            Bak("geri alındığı bildirilir", say(360, 360, true, 300)); Esit("1. dakikada baştan silinir", 300, d.Saniye(t)); say(361, 1500, true, 300); Esit("sonrası da yazılmaz", 300, d.Saniye(t));
             say(1501, 1502, true, -1); Esit("dönünce sürer", 302, d.Saniye(t));
             say(1503, 3000, true, 1502); Esit("ikinci ara da", 302, d.Saniye(t)); say(3001, 3001, true, -1); Esit("yine sürer", 303, d.Saniye(t));
             d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 1500, false, 100); Esit("başka yerdeki ara eksiltmez", 100, d.Saniye(t));
             // masadan kalktıktan sonra öne kendiliğinden başka pencere geldi: kalıba yazılan boş süre yine silinir
-            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 250, true, 100); say(251, 900, false, 100); Esit("öne pencere gelse de silinir", 100, d.Saniye(t));
+            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 150, true, 100); say(151, 900, false, 100); Esit("öne pencere gelse de silinir", 100, d.Saniye(t));
             // önceki süre korunur
             t = S(12, 22, 9); d = new Defter(); d.AlYadaAc(t).Saniye = 5000; k = new Sayac(d); k.Tik(t, 1, true, TimeSpan.FromMinutes(30)); k.Tik(t.AddSeconds(1), 1, true, TimeSpan.FromMinutes(30)); Esit("önceki süre korunur", 5000, d.Saniye(t));
             // gece yarısı: yeni gün yeni kayıt, eskisinden düşmez
@@ -430,7 +430,7 @@ namespace Modelist
             Esit("eleman: bozuk kayıt", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ol", null)); Esit("eleman: boş", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi(null, null));
             Esit("ekşi başlıktan", "O Ekşi Sözlük", T("firefox", "Ekşi Sözlük - kutsal bilgi kaynağı"));
             Esit("Eleman boş dururken 1 dk", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Asorti, 'I')).TotalMinutes); Esit("ölçü de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Olcu, 'I')).TotalMinutes); Esit("belirsiz de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.AsortiOlcu, 'I')).TotalMinutes);
-            Esit("kalıp 3 dk", 3.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("pastal 3 dk", 3.0, Taniyici.BosSiniri(new Yer("Gerber, pastal", 'I')).TotalMinutes); Esit("gerber sitesi 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Gerber", 'I', true)).TotalMinutes); Esit("excel 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
+            Esit("kalıp 1 dk", 1.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("pastal 1 dk", 1.0, Taniyici.BosSiniri(new Yer("Gerber, pastal", 'I')).TotalMinutes); Esit("gerber sitesi 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Gerber", 'I', true)).TotalMinutes); Esit("excel 5 dk", 5.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
             // Kara liste
             {
                 var kd = new Defter(); string st; DateTime g1 = G(12, 22), g2 = G(12, 23);
