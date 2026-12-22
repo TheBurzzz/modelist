@@ -151,7 +151,7 @@ namespace Modelist
 
             int kalan = Nobetci.IndirSn - bu;
             string kapanacak = P.Kapanacak;
-            t.Yaz(kalan <= 0 ? "Seni bekliyorum." : kalan + " saniye sonra " + (kapanacak != null ? kapanacak + " kapatacağım." : "pencereyi indireceğim."),
+            t.Yaz(kalan <= 0 ? "Seni bekliyorum." : kalan + " saniye sonra " + P.NeOlacak,
                 12.5f, kapanacak != null ? Kalinlik.Yari : Kalinlik.Duz, kapanacak != null ? Renk.Uyari : Renk.Soluk, 24, 258, 272, 18, Hiza.Orta);
             t.Paragraf(GozSozu(bugun), 13f, Kalinlik.Yari, Renk.Murekkep, 24, 276, 272, 36, Hiza.Orta);
 

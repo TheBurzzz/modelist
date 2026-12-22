@@ -192,7 +192,7 @@ namespace Modelist
                             if (p.Length == 2 && TarihOku(p[0], out t) && int.TryParse(p[1], NumberStyles.Integer, Inv, out n) && n > 0) d.AlYadaAc(t).GozSayisi = n;
                             break;
                         }
-                    case "tur": if (v.Length > 2 && v[1] == '|') d.Turler[v.Substring(2)] = v[0]; break;
+                    case "tur": if (v.Length > 2 && v[1] == '|') d.Turler[v.Substring(2)] = v[0] == Tur.Gezinme ? Tur.Diger : v[0]; break;     // 3.1'de "Diğer" demek G yazıyordu
                     case "kara":
                         {
                             string[] p = v.Split('|');

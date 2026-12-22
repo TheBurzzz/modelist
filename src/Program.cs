@@ -11,7 +11,7 @@ namespace Modelist
 #if GUNCELLEME_DENE
         public const string Surum = "1.9.0";
 #else
-        public const string Surum = "3.1.0";
+        public const string Surum = "3.2.0";
 #endif
         public const string Ad = "Modelist";
         const string TekKopyaAdi = "Local\\Modelist_Tek";
@@ -20,6 +20,8 @@ namespace Modelist
         [STAThread]
         static int Main(string[] args)
         {
+            // Chrome'un açtığı kopya: eklentiyle program arasında aracı
+            if (args.Length > 0 && args[0].StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase)) return Kopru.Calistir();
             string komut = args.Length > 0 ? args[0].Trim().TrimStart('/', '-').ToLowerInvariant() : "";
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);

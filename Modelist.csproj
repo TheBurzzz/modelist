@@ -13,7 +13,7 @@
     <Product>Modelist</Product>
     <Company>Şamil Yeşil</Company>
     <Copyright>Created by Şamil Yeşil</Copyright>
-    <Version>3.1.0</Version>
+    <Version>3.2.0</Version>
     <Deterministic>true</Deterministic>
     <DebugType>none</DebugType>
     <Nullable>disable</Nullable>
@@ -25,6 +25,7 @@
     <Compile Include="araclar/Onizleme.cs" Condition="$(DefineConstants.Contains('ONIZLEME'))" />
     <EmbeddedResource Include="logo.png" LogicalName="logo.png" />
     <EmbeddedResource Include="simge.ico" LogicalName="simge.ico" />
+    <EmbeddedResource Include="eklenti/*" LogicalName="eklenti/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />

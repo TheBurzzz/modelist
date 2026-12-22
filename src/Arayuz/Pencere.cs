@@ -17,7 +17,8 @@ namespace Modelist
         public readonly Defter D;
         public readonly Sayac Sy;
         public readonly GozDefteri Gd = new GozDefteri();
-        readonly Goz goz = new Goz();
+        public readonly Eklenti Ek = new Eklenti();
+        readonly Goz goz;
         readonly Nobetci nobetci = new Nobetci();
         readonly GelisBakici gelis = new GelisBakici();
 
@@ -38,17 +39,19 @@ namespace Modelist
         readonly RaporSayfa raporSayfa;
         readonly AyarSayfa ayarSayfa;
         readonly KaraSayfa karaSayfa;
+        readonly EklentiSayfa eklentiSayfa;
         Sayfa sayfa, oncekiSayfa;
 
         readonly System.Windows.Forms.Timer saat;
         readonly NotifyIcon tepsi;
-        readonly Bildirim bildirim;
+        readonly Bildirim bildirim, mola;
         readonly ToolTip ipucu = new ToolTip { InitialDelay = 500, ReshowDelay = 100 };
 
         public Pencere(Defter d, bool arka, bool guncellendi)
         {
             D = d;
             Sy = new Sayac(d);
+            goz = new Goz(Ek);
             arkadaBasla = arka;
             Depo.GozYukle(Gd, Saat.Bugun);
             SonKalip = Gd.SonKalip(Saat.Bugun);
@@ -58,8 +61,10 @@ namespace Modelist
             raporSayfa = new RaporSayfa(this);
             ayarSayfa = new AyarSayfa(this);
             karaSayfa = new KaraSayfa(this);
+            eklentiSayfa = new EklentiSayfa(this);
             sayfa = bugunSayfa;
             bildirim = new Bildirim(this);
+            mola = new Bildirim(this);
 
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             AutoScaleMode = AutoScaleMode.None;
@@ -109,10 +114,10 @@ namespace Modelist
                 t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(oncekiSayfa ?? bugunSayfa); }, "Geri");
                 t.Yaz("Ayarlar", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
             }
-            else if (sayfa == karaSayfa)
+            else if (sayfa == karaSayfa || sayfa == eklentiSayfa)
             {
                 t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(ayarSayfa); }, "Geri");
-                t.Yaz("Kara liste", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
+                t.Yaz(sayfa == karaSayfa ? "Kara liste" : "Chrome eklentisi", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
             }
             else Sekmeler(t);
             sayfa.Ciz(t);
@@ -164,7 +169,7 @@ namespace Modelist
         public void SayfaAc(Sayfa s)
         {
             YazimBitir(true, false);
-            if (s == ayarSayfa && sayfa != ayarSayfa && sayfa != karaSayfa) oncekiSayfa = sayfa;
+            if (s == ayarSayfa && sayfa != ayarSayfa && sayfa != karaSayfa && sayfa != eklentiSayfa) oncekiSayfa = sayfa;
             sayfa = s;
             uzerinde = basili = null;
             s.Acildi();
@@ -173,6 +178,7 @@ namespace Modelist
 
         public void AyarAc() { SayfaAc(ayarSayfa); }
         public void KaraAc() { SayfaAc(karaSayfa); }
+        public void EklentiAc() { SayfaAc(eklentiSayfa); }
         public void RaporAc() { SayfaAc(raporSayfa); raporSayfa.DonemSec(Donem.Hafta); Invalidate(); }
         public void GunRaporuAc(DateTime g) { SayfaAc(raporSayfa); raporSayfa.GunSec(g); Invalidate(); }
         public void BugunAc() { if (sayfa != bugunSayfa) SayfaAc(bugunSayfa); }
@@ -347,20 +353,26 @@ namespace Modelist
             Gun g = D.Al(simdi);
             bool haber = D.HedefHaber.Length > 0 && basinda && (D.HedefHaber == "ilk" || (g != null && g.Gelis > 0 && Zincir.Zorunlu(D, simdi)));
             if (kod == null && !haber) return;
-            BugunAc();
             if (haber && (kod == null || kod == Hatirlatici.Sabah)) bugunSayfa.HedefSoyle();
             else bugunSayfa.Hatirlat(kod, uzakSn);
             Depo.Kaydet(D);
             HaberVer(kod == Hatirlatici.Sabah || haber ? 30 : 15);
         }
 
-        /// <summary>Ana sayfadaki haberi duyurur: sağ altta küçük bildirim çıkar. Pencere zaten oradaysa onun içinde görünür.</summary>
+        /// <summary>Ana sayfadaki haberi sağ altta küçük bildirimle duyurur. Pencere açıksa yanında durur, onu öne getirmez.</summary>
         void HaberVer(int saniye)
         {
-            BugunAc();
             if (bugunSayfa.Haber == null) return;
-            if (Visible && WindowState != FormWindowState.Minimized && bildirim.Yeri(bugunSayfa.Haber).IntersectsWith(Bounds)) SessizGoster();
-            else { bildirim.Goster(bugunSayfa.Haber, saniye); Invalidate(); }
+            bildirim.Goster(bugunSayfa.Haber, saniye, Engeller(true));
+            Invalidate();
+        }
+
+        Rectangle[] Engeller(bool molaDa)
+        {
+            var l = new List<Rectangle>();
+            if (Visible && WindowState != FormWindowState.Minimized) l.Add(Bounds);
+            if (molaDa && mola.Visible) l.Add(mola.Bounds);
+            return l.ToArray();
         }
 
         // ================================================================ göz
@@ -424,8 +436,8 @@ namespace Modelist
             else
             {
                 basinda = true;
-                // Öğle arası, iş sonrası ve tatil onundur: orada iş dışı yazılmaz.
-                if (!Tur.Disi(y.Tur) || mesai) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
+                // Öğle arası, iş sonrası ve tatil onundur: orada yalnız iş yazılır.
+                if (kalip || y.Tur == Tur.Is || mesai) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
                 if (oyalanma) goz.Oyalaniyor();
                 // Eleman hangi araçta olduğunu ilk değişiklikte yazar; o ana kadarki süre de o işindir.
                 if (y.Ad == Taniyici.Asorti || y.Ad == Taniyici.Olcu) Gd.Birlestir(simdi, Taniyici.AsortiOlcu, y);
@@ -434,13 +446,13 @@ namespace Modelist
             switch (nobetci.Bak(simdi, sn, y, mesai && Yazilan == null, (int)Math.Min(86400, bosta.TotalSeconds)))
             {
                 case NobetIsi.Indir:
-                    goz.SiteyiIndir();
-                    IndirdiKapatti("Pencereyi indirdim.");
+                    bool sekme = goz.SiteyiIndir(y != null && y.Tur == Tur.Oyun);
+                    IndirdiKapatti(sekme ? "Sekmeyi kapattım." : "Pencereyi indirdim.", sekme);
                     break;
                 case NobetIsi.Kapat:
                     string ne = goz.Kapanacak;
                     goz.Kapat();
-                    IndirdiKapatti(char.ToUpper(ne[0], Defter.Tr) + ne.Substring(1) + " kapattım.");
+                    IndirdiKapatti(char.ToUpper(ne[0], Defter.Tr) + ne.Substring(1) + " kapattım.", true);
                     break;
                 case NobetIsi.IsineDon:
                     bugunSayfa.IsineDon();
@@ -448,7 +460,8 @@ namespace Modelist
                     break;
                 case NobetIsi.Mola:
                     bugunSayfa.Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300);
-                    HaberVer(20);
+                    mola.Goster(bugunSayfa.Haber, 0, Engeller(false));      // çarpıya basılana kadar durur
+                    Invalidate();
                     break;
                 case NobetIsi.GozuAc: GozuAc(); break;
                 case NobetIsi.KasCat: Ortala(); break;
@@ -457,9 +470,10 @@ namespace Modelist
             if (gozDegisti && ((simdi - gozKaydi).TotalSeconds >= 60 || simdi < gozKaydi)) GozKaydet(simdi);
         }
 
-        void IndirdiKapatti(string baslik)
+        /// <param name="kapandi">Pencere inmedi; sekme ya da program kapandı</param>
+        void IndirdiKapatti(string baslik, bool kapandi)
         {
-            nobetci.Dondu();
+            nobetci.Dondu(kapandi);
             GozuKapat();
             bugunSayfa.Soyle(baslik, goz.KalibaDon() ? "Kalıba dön, kaldığın yerden sür." : "Gerber'de kalıbı aç, gerisi gelir.", Renk.Uyari, 60);
             HaberVer(8);
@@ -487,6 +501,8 @@ namespace Modelist
         public int BuGidis { get { return nobetci.BuGidis; } }
         /// <summary>Geri sayımın sonunda kapanacak program ("Chrome'u"); yalnız pencere inecekse null.</summary>
         public string Kapanacak { get { return nobetci.Kapatacak ? goz.Kapanacak : null; } }
+        /// <summary>Geri sayımın sonunda ne olacağı.</summary>
+        public string NeOlacak { get { return nobetci.Kapatacak ? goz.Kapanacak + " kapatacağım." : goz.SekmeBelli ? "sekmeyi kapatacağım." : "pencereyi indireceğim."; } }
 
         void GozuAc()
         {
@@ -568,8 +584,7 @@ namespace Modelist
         {
             if (GozAcik)
             {
-                goz.SiteyiIndir();
-                nobetci.Dondu();
+                nobetci.Dondu(goz.SiteyiIndir(false));
             }
             if (goz.KalibaDon())
             {
@@ -665,6 +680,7 @@ namespace Modelist
             basladi = true;
             BaslikYaz();
             GuncellemeyeBak();
+            if (EklentiKurulum.Hazir) { EklentiKurulum.Hazirla(); Ek.Basla(); }
         }
 
         /// <summary>Son bırakılan yer; yoksa ya da ekran dışında kaldıysa sağ alt köşe.</summary>
@@ -694,6 +710,7 @@ namespace Modelist
         {
             bildirim.Hide();
             if (!Visible) { Konumla(); Show(); }
+            mola.Cekil(Engeller(false));
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             TopMost = true;
             Activate();
@@ -745,6 +762,7 @@ namespace Modelist
             Depo.Kaydet(D);
             GozKaydet(Saat.Simdi);
             bildirim.Dispose();
+            mola.Dispose();
             tepsi.Visible = false;
             tepsi.Dispose();
             base.OnFormClosing(e);

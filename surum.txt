@@ -1,4 +1,4 @@
-surum=3.1.0
-boyut=308736
-sha256=b0acb69f4e89db0eddf2e718931c8514a264ab79e152262feba77d8cb49aee58
-notlar=Programa hiçbir şey yazılmıyor: model adı, notlar ve sorular kalktı. Uyarılar yalnız sağ altta.
+surum=3.2.0
+boyut=354816
+sha256=e2db617d00dd60391013b9dd778af4049fa98254e00802ad8bde40cfb605fbea
+notlar=Raporda "İnternet"in altında girilen siteler yazıyor. Mola haberi çarpıya basılana kadar duruyor. Ayarlar'dan Chrome eklentisi kurulabiliyor.

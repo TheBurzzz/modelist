@@ -27,7 +27,7 @@ namespace Modelist
 
         public override void Ciz(Tuval t)
         {
-            t.Paragraf("Buradaki sitelere ilk girişte pencere iner. Aynı gün yine girersen Chrome bütün sekmeleriyle kapanır.", 12.5f, Kalinlik.Duz, Renk.Soluk, 18, 48, 284, 38);
+            t.Paragraf("Buradaki sitelere ilk girişte " + (P.Ek.Bagli ? "sekme kapanır" : "pencere iner") + ". Aynı gün yine girersen Chrome bütün sekmeleriyle kapanır.", 12.5f, Kalinlik.Duz, Renk.Soluk, 18, 48, 284, 38);
 
             const float ky = 94;
             bool yaziliyor = P.Yazilan == "kara", uz = t.Uzerinde("kara");

@@ -126,7 +126,7 @@ namespace Modelist
             }
         }
 
-        /// <summary>Programlar ve siteler, çoktan aza. Satıra basınca türü değiştirilebilir. Yeni y'yi döndürür.</summary>
+        /// <summary>Programlar ve siteler, çoktan aza. "İnternet"in altında girilen siteler durur. Satıra basınca türü değiştirilebilir. Yeni y'yi döndürür.</summary>
         /// <param name="en">Çubukların ölçüsü: en uzun süre</param>
         public static float Liste(Tuval t, List<YerSuresi> yerler, float y, float en, string acik, Action<string> ac, Action<YerSuresi, char> turSec, int enCok)
         {
@@ -137,28 +137,17 @@ namespace Modelist
                 if (v.Saniye < 60) continue;
                 if (n >= enCok) { kalan += v.Saniye; continue; }
                 n++;
-                string k = (v.Site ? "s" : "p") + v.Ad, id = "yer" + k;
-                YerSuresi yer = v;
-                bool degisir = Taniyici.Degisir(v);
+                string k = Anahtar(v), id = "yer" + k;
+                bool degisir = v.Alt == null && Taniyici.Degisir(v);
                 if (degisir && t.Uzerinde(id)) t.Kutu(16, y, 288, 23, 6, Renk.Kart);
                 t.Kutu(16, y, Math.Max(8, Math.Min(288, 288 * v.Saniye / en)), 23, 6, TurZemini(v.Tur));
                 t.Daire(28, y + 11.5f, 3.6f, TurRengi(v.Tur, Gorunum.Acik));
-                t.Yaz(v.Ad, 12.5f, v.Tur == Tur.Kalip ? Kalinlik.Yari : Kalinlik.Duz, Renk.Murekkep, 39, y, 176, 23);
+                t.Yaz(v.Site ? Taniyici.SiteYazisi(v.Ad) : v.Ad, 12.5f, v.Tur == Tur.Kalip ? Kalinlik.Yari : Kalinlik.Duz, Renk.Murekkep, 39, y, 176, 23);
                 t.Yaz(Sure.Uzun(v.Saniye), 12.5f, Kalinlik.Yari, Tur.Disi(v.Tur) ? Renk.Uyari : Renk.Murekkep, 206, y, 90, 23, Hiza.Sag);
-                if (degisir) t.Alan(id, 16, y, 288, 23, delegate { ac(acik == k ? null : k); }, "İş mi, diğer mi?");
+                if (degisir) Tiklanir(t, v, y, 23, acik, ac);
                 y += 26;
-                if (acik != k || !degisir) continue;
-                char[] tur = { Tur.Is, Tur.Gezinme };
-                string[] ad = { "İş", "Diğer" };
-                float x = 39;
-                for (int i = 0; i < 2; i++)
-                {
-                    char s = tur[i];
-                    float w = t.En(ad[i], 12f, Kalinlik.Yari) + 24;
-                    t.Hap("tur" + i, ad[i], x, y + 2, w, 25, (v.Tur == Tur.Is) == (s == Tur.Is), delegate { turSec(yer, s); ac(null); });
-                    x += w + 6;
-                }
-                y += 33;
+                if (v.Alt != null) y = Siteler(t, v.Alt, y - 2, acik, ac, turSec) + 5;
+                else if (acik == k && degisir) y = Secenekler(t, v, 39, y, ac, turSec);
             }
             if (kalan >= 60)
             {
@@ -167,6 +156,62 @@ namespace Modelist
                 y += 23;
             }
             return y;
+        }
+
+        /// <summary>"İnternet"in altı: hangi sitede ne kadar kalındı. Kısa bakılanlar da görünür.</summary>
+        static float Siteler(Tuval t, List<YerSuresi> alt, float y, string acik, Action<string> ac, Action<YerSuresi, char> turSec)
+        {
+            const float h = 20;
+            const int enCok = 10;
+            int n = 0, kalan = 0, kalanSn = 0;
+            float bas = y, son = y;
+            foreach (YerSuresi v in alt)
+            {
+                if (v.Saniye < 10) continue;
+                if (n >= enCok) { kalan++; kalanSn += v.Saniye; continue; }
+                n++;
+                string k = Anahtar(v);
+                bool degisir = Taniyici.Degisir(v);
+                if (degisir && t.Uzerinde("yer" + k)) t.Kutu(36, y, 268, h, 5, Renk.Kart);
+                t.Yaz(Taniyici.SiteYazisi(v.Ad), 12f, Kalinlik.Duz, Renk.Murekkep, 43, y, 172, h);
+                t.Yaz(KisaSure(v.Saniye), 12f, Kalinlik.Duz, Renk.Soluk, 206, y, 90, h, Hiza.Sag);
+                t.Cizgi(Renk.Silik, 1f, 28, y + h / 2, 36, y + h / 2);
+                son = y + h / 2;
+                if (degisir) Tiklanir(t, v, y, h, acik, ac);
+                y += h;
+                if (acik == k && degisir) y = Secenekler(t, v, 43, y, ac, turSec);
+            }
+            if (kalan > 0)
+            {
+                t.Yaz(kalan + " site daha", 12f, Kalinlik.Duz, Renk.Soluk, 43, y, 172, h);
+                t.Yaz(KisaSure(kalanSn), 12f, Kalinlik.Duz, Renk.Soluk, 206, y, 90, h, Hiza.Sag);
+                y += h;
+            }
+            if (n > 0) t.Cizgi(Renk.Silik, 1f, 28, bas, 28, son);
+            return y;
+        }
+
+        static string Anahtar(YerSuresi v) { return (v.Site ? "s" : "p") + v.Ad; }
+        static string KisaSure(int sn) { return sn < 60 ? sn + " sn" : Sure.Uzun(sn); }
+
+        static void Tiklanir(Tuval t, YerSuresi v, float y, float h, string acik, Action<string> ac)
+        {
+            string k = Anahtar(v);
+            t.Alan("yer" + k, 16, y, 288, h, delegate { ac(acik == k ? null : k); }, "İş mi, diğer mi?");
+        }
+
+        static float Secenekler(Tuval t, YerSuresi yer, float x, float y, Action<string> ac, Action<YerSuresi, char> turSec)
+        {
+            char[] tur = { Tur.Is, Tur.Diger };
+            string[] ad = { "İş", "Diğer" };
+            for (int i = 0; i < 2; i++)
+            {
+                char s = tur[i];
+                float w = t.En(ad[i], 12f, Kalinlik.Yari) + 24;
+                t.Hap("tur" + i, ad[i], x, y + 2, w, 25, s == Tur.Is ? yer.Tur == Tur.Is : Tur.Disi(yer.Tur), delegate { turSec(yer, s); ac(null); });
+                x += w + 6;
+            }
+            return y + 33;
         }
     }
 }

@@ -13,6 +13,8 @@ namespace Modelist
         public char Tur;
         public bool Site;
         public int Saniye;
+        /// <summary>Başlık satırıysa altındakiler ("İnternet"in altındaki siteler); değilse null.</summary>
+        public List<YerSuresi> Alt;
     }
 
     /// <summary>Gözün bir günde gördükleri: hangi yerde kaç saniye ve dakika dakika şerit.</summary>

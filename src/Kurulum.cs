@@ -68,6 +68,7 @@ namespace Modelist
         {
             try { using (RegistryKey k = Registry.CurrentUser.OpenSubKey(RunAnahtari, true)) if (k != null) k.DeleteValue(RunAdi, false); } catch { }
             try { if (File.Exists(KisayolYolu)) File.Delete(KisayolYolu); } catch { }
+            EklentiKurulum.Kaldir();
             MessageBox.Show("Modelist açılıştan ve masaüstünden kaldırıldı.\nKayıtların " + Depo.Klasor + " klasöründe duruyor.", Program.Ad, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 

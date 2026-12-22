@@ -21,6 +21,7 @@ namespace Modelist
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowExW(IntPtr ust, IntPtr sonra, string sinif, string ad);
         [DllImport("user32.dll")] static extern bool EnumWindows(PencereGez f, IntPtr p);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint n);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
@@ -39,53 +40,108 @@ namespace Modelist
         readonly Dictionary<uint, Surec> surecler = new Dictionary<uint, Surec>();
         readonly uint ben = (uint)Process.GetCurrentProcess().Id;
         readonly AdresOkuyucu adres = new AdresOkuyucu();
+        readonly Eklenti eklenti;
         bool? sonKalip;
         Yer sonInternet;
 
         /// <summary>En son bakılan pencere (Modelist'in kendisi değil) ve oyalanılan pencere.</summary>
         IntPtr sonPencere, oyalanan;
         string sonExe = "", oyalananExe = "";
+        /// <summary>Eklentinin bildirdiği sekme; eklenti yoksa null, o zaman pencereyle yetinilir.</summary>
+        Sekme sonSekme, oyalananSekme;
+
+        public Goz(Eklenti e) { eklenti = e; }
 
         /// <summary>Son bakılan pencerede oyalanılıyor: indirilecek olan odur (sonradan tıklanan masaüstü ya da görev çubuğu değil).</summary>
-        public void Oyalaniyor() { oyalanan = sonPencere; oyalananExe = sonExe; }
+        public void Oyalaniyor() { oyalanan = sonPencere; oyalananExe = sonExe; oyalananSekme = sonSekme; }
+
+        /// <summary>Geri sayım bitince yalnız o sekme kapatılabilir mi.</summary>
+        public bool SekmeBelli { get { return oyalananSekme != null; } }
 
         /// <summary>Kapatılacak programın adı, cümledeki hâliyle: "Chrome'u".</summary>
         public string Kapanacak { get { return Taniyici.Belirt(oyalananExe); } }
 
         /// <summary>
-        /// Kara listedeki yerin penceresini kapatır, içindeki bütün sekmelerle. Önce düzgünce; "çıkmak istiyor musunuz"
-        /// diye sorup üç saniye sonra hâlâ açıksa programı durdurur.
+        /// Kara listedeki yeri tarayıcısıyla birlikte kapatır. Eklenti varsa önce o sitenin sekmeleri soru sordurmadan gider,
+        /// ardından tarayıcının pencerelerine kapan denir. WhatsApp gibi ayrı pencerede açılan uygulamalar aynı programın
+        /// içinde yaşar; onlara dokunulmaz. Üç saniye sonra hâlâ açık pencere varsa (sayfa "çıkmak istiyor musunuz" diye
+        /// soruyordur) program durdurulur; durdurmak öbür uygulamaları da götürecekse pencere yalnız iner.
         /// </summary>
         public void Kapat()
         {
             IntPtr h = oyalanan;
             string exe = oyalananExe;
+            Sekme s = oyalananSekme;
             oyalanan = IntPtr.Zero;
+            oyalananSekme = null;
             uint pid;
             if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0 || pid == ben) return;
-            PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
-            if (exe == "applicationframehost" || exe == "explorer") return;      // Windows'un ortak çerçevesi: durdurulmaz
-            var t = new Thread(delegate ()
+            Arkada(delegate ()
             {
+                bool gitti = eklenti.Ulasilir(s) && eklenti.Kapat(s, true), tarayici = Taniyici.Tarayici(exe, "");
+                List<IntPtr> l = tarayici ? Pencereleri(pid, Taniyici.TarayiciEki(Baslik(h))) : new List<IntPtr>();
+                if (!l.Contains(h)) l.Add(h);
+                foreach (IntPtr p in l) PostMessageW(p, 0x0010, IntPtr.Zero, IntPtr.Zero);
+                if (exe == "applicationframehost" || exe == "explorer") return;      // Windows'un ortak çerçevesi: durdurulmaz
                 Thread.Sleep(3000);
-                try
-                {
-                    uint p2;
-                    if (!IsWindow(h) || !IsWindowVisible(h) || GetWindowThreadProcessId(h, out p2) == 0 || p2 != pid) return;
-                    using (Process p = Process.GetProcessById((int)pid)) p.Kill();
-                }
-                catch (Exception ex) { Kayit.Yaz("Kapatılamadı: " + ex.Message); }
+                l.RemoveAll(p => !Duruyor(p, pid));
+                if (l.Count == 0) return;
+                if (gitti || (tarayici && Pencereleri(pid, null).Exists(p => !l.Contains(p)))) { l.ForEach(Indir); return; }
+                using (Process p = Process.GetProcessById((int)pid)) p.Kill();
             });
-            t.IsBackground = true;
-            t.Start();
         }
 
-        /// <summary>Oyalanılan pencereyi simge durumuna indirir. Kapatmaz, bir şey silinmez.</summary>
-        public void SiteyiIndir()
+        static void Arkada(Action i)
         {
-            try { if (oyalanan != IntPtr.Zero && IsWindowVisible(oyalanan) && !IsIconic(oyalanan)) ShowWindowAsync(oyalanan, 6); } catch { }
-            oyalanan = IntPtr.Zero;
+            new Thread(delegate () { try { i(); } catch (Exception ex) { Kayit.Yaz("Kapatılamadı: " + ex.Message); } }) { IsBackground = true }.Start();
         }
+
+        static bool Duruyor(IntPtr h, uint pid)
+        {
+            uint p;
+            return IsWindow(h) && IsWindowVisible(h) && GetWindowThreadProcessId(h, out p) != 0 && p == pid;
+        }
+
+        static string Baslik(IntPtr h)
+        {
+            var sb = new StringBuilder(400);
+            GetWindowTextW(h, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        /// <summary>Programın görünen ana pencereleri. Ek verilirse yalnız başlığı onunla bitenler (" - Google Chrome": sekmeli pencereler).</summary>
+        static List<IntPtr> Pencereleri(uint pid, string ek)
+        {
+            var l = new List<IntPtr>();
+            if (ek == "") return l;
+            EnumWindows(delegate (IntPtr h, IntPtr x)
+            {
+                if (!Duruyor(h, pid) || GetWindow(h, 4) != IntPtr.Zero) return true;      // sorular ve menüler başka pencereye bağlıdır
+                string b = Baslik(h);
+                if (b.Length > 0 && (ek == null || b.EndsWith(ek, StringComparison.Ordinal))) l.Add(h);
+                return true;
+            }, IntPtr.Zero);
+            return l;
+        }
+
+        /// <summary>
+        /// Oyalanılan sekmeyi kapatır; eklenti yoksa ya da sekme kapanmadıysa pencereyi simge durumuna indirir.
+        /// Sekme kapatılabiliyorsa true.
+        /// </summary>
+        /// <param name="hepsi">O sitenin arkadaki sekmeleri de kapansın</param>
+        public bool SiteyiIndir(bool hepsi)
+        {
+            IntPtr h = oyalanan;
+            Sekme s = oyalananSekme;
+            oyalanan = IntPtr.Zero;
+            oyalananSekme = null;
+            if (h == IntPtr.Zero) return false;
+            if (!eklenti.Ulasilir(s)) { Indir(h); return false; }
+            Arkada(delegate () { if (!eklenti.Kapat(s, hepsi)) Indir(h); });
+            return true;
+        }
+
+        static void Indir(IntPtr h) { try { if (IsWindowVisible(h) && !IsIconic(h)) ShowWindowAsync(h, 6); } catch { } }
 
         /// <summary>Önde Modelist'in kendisi var.</summary>
         public bool Kendisi { get; private set; }
@@ -100,6 +156,7 @@ namespace Modelist
             GetWindowThreadProcessId(h, out pid);
             if (pid == ben) { Kendisi = true; return null; }
             sonPencere = h;
+            sonSekme = null;
             Surec s = SurecAl(pid);
             sonExe = s.Exe;
             if (s.Exe == "applicationframehost")
@@ -115,10 +172,9 @@ namespace Modelist
             bool internet = Taniyici.Tarayici(s.Exe, s.Yol), okunuyor = false;
             if (internet)
             {
-                var sb = new StringBuilder(400);
-                GetWindowTextW(h, sb, sb.Capacity);
-                baslik = sb.ToString();
-                site = adres.Site(h, baslik, out okunuyor);
+                baslik = Baslik(h);
+                sonSekme = eklenti.Bul(baslik);
+                site = sonSekme != null ? sonSekme.Alan : adres.Site(h, baslik, out okunuyor);
             }
             Yer y = Taniyici.Bul(s.Exe, s.Yol, s.Aciklama, baslik, site, sonKalip);
             if (internet)
@@ -263,7 +319,7 @@ namespace Modelist
                 }
                 // Sayfa yeni değiştiyse eski siteyi yeni sayfaya yazma: önce okunsun (o arada başlığa bakılır).
                 bool bekleniyor;
-                string site = hafiza.Al(pencere.ToInt64(), baslik, out bekleniyor);
+                string site = hafiza.Al(pencere.ToInt64(), baslik, simdi, out bekleniyor);
                 okunuyor = bekleniyor && okundu;
                 return site;
             }
@@ -279,6 +335,7 @@ namespace Modelist
                 string b;
                 lock (kilit) { h = istenen; b = istenenBaslik; }
                 string s = null;
+                DateTime basladi = DateTime.UtcNow;
                 try { s = Oku(h); hata = 0; }
                 catch (Exception ex)
                 {
@@ -292,7 +349,7 @@ namespace Modelist
                 }
                 lock (kilit)
                 {
-                    hafiza.Yaz(h.ToInt64(), b, s);
+                    hafiza.Yaz(h.ToInt64(), b, s, basladi);
                     okundu = true;
                 }
             }

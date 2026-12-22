@@ -11,7 +11,7 @@ namespace Modelist
         public override void Acildi() { P.GuncellemeSor(); }
 
         const float Bas = 50, Sat = 36;
-        const int Satirlar = 6;
+        const int Satirlar = 7;
 
         public override void Ciz(Tuval t)
         {
@@ -24,8 +24,9 @@ namespace Modelist
             Satir(t, 3, "İş sonu", D.IsSonu.ToString(@"hh\:mm"), delegate (int yon) { D.IsSonu = Kaydir(D.IsSonu, yon, 15, 22); });
             Anahtar(t, 4, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
             Baglanti(t, 5, "karaliste", "Kara liste", D.Kara.Count == 0 ? "site ekle" : D.Kara.Count + " site", P.KaraAc);
+            Baglanti(t, 6, "eklenti", "Chrome eklentisi", P.Ek.Bagli ? "bağlı" : EklentiKurulum.Hazir ? "bağlı değil" : "kur", P.EklentiAc);
 
-            float y = Bas + Satirlar * Sat + 14;
+            float y = Bas + Satirlar * Sat + 10;
             float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
             t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
             y += 25;

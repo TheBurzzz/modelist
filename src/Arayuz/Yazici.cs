@@ -8,8 +8,8 @@ using System.Windows.Forms;
 
 namespace Modelist
 {
-    /// <summary>Günlük, haftalık ve aylık dökümü A4'e basar. Kâğıtta site adları yazmaz; iş siteleri "İnternet",
-    /// WhatsApp ve e-posta "Haberleşme", iş dışı her şey "Diğer" diye toplanır.</summary>
+    /// <summary>Günlük, haftalık ve aylık dökümü A4'e basar. Kâğıtta site adları yazmaz; siteler "İnternet",
+    /// WhatsApp ve e-posta "Haberleşme", sosyal medya ve oyun "Diğer" diye toplanır.</summary>
     internal static class Yazici
     {
         public static void Yazdir(IWin32Window sahip, Defter d, GozDefteri g, Rapor r) { Bas(sahip, new Belge(d, g, r)); }
@@ -109,7 +109,7 @@ namespace Modelist
             }
 
             static string Sr(int sn) { return sn < 60 ? "–" : Sure.Uzun(sn); }
-            int Is(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(v => v == Tur.Is); }
+            int Is(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(Tur.IsGibi); }
             int Oy(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(Tur.Disi); }
 
             float DonemBasligi(Graphics g, float x, float y, float w)
@@ -156,7 +156,7 @@ namespace Modelist
                         g.DrawString(yz, fs, s, Math.Max(x - 2, Math.Min(x + w - tw + 2, sx - tw / 2)), y + 28);
                     }
                     y += 56;
-                    Kutular(g, x, y, w, "Kalıp", Sure.Uzun(sn), "Başka iş", Sr(Is(tek)), "Diğer", Sr(Oy(tek)));
+                    Kutular(g, x, y, w, "Kalıp", Sure.Uzun(sn), "İş, internet", Sr(Is(tek)), "Diğer", Sr(Oy(tek)));
                     y += 52;
                 }
                 return y;
@@ -175,7 +175,7 @@ namespace Modelist
                 float kIs = x + 470, kOy = x + 590;
                 g.DrawString("Gün", fs, s, x, y);
                 g.DrawString("Kalıp", fs, s, x + 140, y);
-                if (gozVar) { g.DrawString("Başka iş", fs, s, kIs, y); g.DrawString("Diğer", fs, s, kOy, y); }
+                if (gozVar) { g.DrawString("İş, internet", fs, s, kIs, y); g.DrawString("Diğer", fs, s, kOy, y); }
                 y += 18;
                 int enCok = 1;
                 foreach (DateTime t in gunler) enCok = Math.Max(enCok, Math.Max(d.Saniye(t), d.HedefOf(t)));
@@ -198,9 +198,7 @@ namespace Modelist
                 return true;
             }
 
-            static readonly HashSet<string> Haberlesme = new HashSet<string> { "WhatsApp", "E-posta", "Gmail" };
-
-            /// <summary>Programlar. İş siteleri "İnternet", iş dışı her şey "Diğer" olarak toplanır.</summary>
+            /// <summary>Programlar. Siteler "İnternet", sosyal medya ve oyun "Diğer" olarak toplanır.</summary>
             void Yerler(Graphics g, float x, ref float y, float w, float alt)
             {
                 List<YerSuresi> hepsi = r != null ? goz.Topla(r.Bas, r.Son) : goz.Topla(tek, tek);
@@ -208,7 +206,7 @@ namespace Modelist
                 foreach (YerSuresi v in hepsi)
                 {
                     bool oy = Tur.Disi(v.Tur);
-                    string ad = oy ? "Diğer" : Haberlesme.Contains(v.Ad) ? "Haberleşme" : v.Site ? "İnternet" : v.Ad;
+                    string ad = oy ? "Diğer" : Taniyici.HaberlesmeMi(v) ? "Haberleşme" : v.Site ? "İnternet" : v.Ad;
                     YerSuresi e = l.Find(z => z.Ad == ad);
                     if (e == null) l.Add(e = new YerSuresi { Ad = ad, Tur = v.Tur });
                     e.Saniye += v.Saniye;

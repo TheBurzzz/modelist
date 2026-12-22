@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Modelist",
+  "description": "Modelist programının Chrome'daki gözü. Açık sekmenin site adını yalnız bu bilgisayardaki programa bildirir.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsr2xSQQyH/Goe7PMCJ1oi31cUBTJCXi9ao/zACv08P9C/sFzVgFEgl8nCQx5tR61Sei2aUuhcvUkJsCtHTw7hCQPFVU06/g5GKJOBnrx9Xp7B1tSHyko5at3B4w+1mg5+GHERZLrR/R5iHDj6WbDai17MpvA0A6EPjGPevzXWo09Ek+uU4fWfS+3mhXfF7RJeDQPAbf/64/V/EAM+YEooDjujGaC5F5+tS1uicU6HRmZrbjVuE2jI+hayUjxMshFueca7AallycK9uLrG0RB4POQ6Yg3C7zP4yBLKsMDhOsKmV7UIp4VA3vqOKediQHZ27L5NjUpVZ3AGyT5LvjjGwIDAQAB",
+  "icons": { "16": "simge16.png", "32": "simge32.png", "48": "simge48.png", "128": "simge128.png" },
+  "permissions": ["tabs", "nativeMessaging", "alarms"],
+  "background": { "service_worker": "goz.js" }
+}

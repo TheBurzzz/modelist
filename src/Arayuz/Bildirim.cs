@@ -6,7 +6,10 @@ using System.Windows.Forms;
 
 namespace Modelist
 {
-    /// <summary>Sağ altta beliren küçük haber. Yazılan yerden odağı almaz, ses çıkarmaz, kendisi gider; basınca Modelist açılır.</summary>
+    /// <summary>
+    /// Sağ altta beliren küçük haber. Yazılan yerden odağı almaz, ses çıkarmaz, kendisi gider; basınca Modelist açılır.
+    /// Kalıcı olanı (mola) yalnız çarpıya basınca kapanır.
+    /// </summary>
     internal sealed class Bildirim : Form
     {
         const float En = 292, Yazi_ = 40, YaziEn = 226;
@@ -16,7 +19,7 @@ namespace Modelist
         string uzerinde;
         Mesaj mesaj;
         DateTime bitis;
-        bool fareUstunde;
+        bool fareUstunde, kalici;
 
         public Bildirim(Pencere sahip)
         {
@@ -52,32 +55,43 @@ namespace Modelist
             try { int v = 2; DwmSetWindowAttribute(Handle, 33, ref v, 4); } catch { }     // Windows 11: yuvarlak köşe
         }
 
-        /// <summary>Farenin bulunduğu ekranın sağ alt köşesi.</summary>
-        public Rectangle Yeri(Mesaj m)
+        /// <summary>Farenin bulunduğu ekranın sağ alt köşesi. Orada Modelist'in penceresi ya da başka haber varsa onun üstü, sığmazsa solu.</summary>
+        Rectangle Yeri(Mesaj m, Rectangle[] engel)
         {
             float boy;
             using (Graphics g = CreateGraphics()) boy = Boyu(new Tuval(g, p.K, alanlar, null, null), m);
             Rectangle a = Screen.FromPoint(Cursor.Position).WorkingArea;
             int w = (int)Math.Round(En * p.K), h = (int)Math.Round(boy * p.K), bosluk = (int)(12 * p.K);
-            return new Rectangle(a.Right - w - bosluk, a.Bottom - h - bosluk, w, h);
+            var r = new Rectangle(a.Right - w - bosluk, a.Bottom - h - bosluk, w, h);
+            for (int tur = 0; tur < 2; tur++)
+                foreach (Rectangle e in engel)
+                    if (r.IntersectsWith(e))
+                        r = e.Top - h - bosluk >= a.Top ? new Rectangle(r.X, e.Top - h - bosluk, w, h) : new Rectangle(Math.Max(a.Left, e.Left - w - bosluk), a.Bottom - h - bosluk, w, h);
+            return r;
         }
 
-        public void Goster(Mesaj m, int saniye)
+        /// <param name="saniye">0: çarpıya basılana kadar durur</param>
+        /// <param name="engel">Üstüne binilmeyecek yerler</param>
+        public void Goster(Mesaj m, int saniye, params Rectangle[] engel)
         {
             mesaj = m;
+            kalici = saniye == 0;
             bitis = Saat.Simdi.AddSeconds(saniye);
             fareUstunde = false;
             uzerinde = null;
-            Bounds = Yeri(m);
+            Bounds = Yeri(m, engel);
             if (!Visible) Show();
             try { SetWindowPos(Handle, (IntPtr)(-1), 0, 0, 0, 0, 0x0013); } catch { }
             Invalidate();
         }
 
-        /// <summary>Süresi dolunca gider; fare üstündeyken bekler.</summary>
+        /// <summary>Açık duran haber yeni açılan pencerenin altında kalmasın.</summary>
+        public void Cekil(params Rectangle[] engel) { if (Visible && mesaj != null) Bounds = Yeri(mesaj, engel); }
+
+        /// <summary>Süresi dolunca gider; fare üstündeyken bekler. Kalıcı olan beklemeyle gitmez.</summary>
         public void Bak(DateTime simdi)
         {
-            if (Visible && !fareUstunde && simdi >= bitis) Hide();
+            if (Visible && !kalici && !fareUstunde && simdi >= bitis) Hide();
         }
 
         static float Boyu(Tuval t, Mesaj m)
@@ -126,7 +140,7 @@ namespace Modelist
             fareUstunde = true;
             Alan a = Bul(e.Location);
             string id = a == null ? null : a.Id;
-            Cursor = Cursors.Hand;
+            Cursor = kalici && a == null ? Cursors.Default : Cursors.Hand;
             if (id != uzerinde) { uzerinde = id; Invalidate(); }
             base.OnMouseMove(e);
         }
@@ -146,9 +160,9 @@ namespace Modelist
             {
                 Alan a = Bul(e.Location);
                 if (a != null && a.Tik != null) a.Tik();
-                else { Hide(); p.BugunAc(); p.Goster(); }
+                else if (!kalici) { Hide(); p.BugunAc(); p.Goster(); }
             }
-            else if (e.Button == MouseButtons.Right) Hide();
+            else if (e.Button == MouseButtons.Right && !kalici) Hide();
             base.OnMouseUp(e);
         }
     }

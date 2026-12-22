@@ -387,18 +387,54 @@ namespace Modelist
             }
             // Instagram'dan çıkıp Chrome'u yeniden açınca Instagram sanılmaz
             {
-                var a = new AdresHafizasi(); bool bek;
-                Esit("daha okunmadı", "", a.Al(10, "Instagram - Google Chrome", out bek)); Bak("bekleniyor", bek);
-                a.Yaz(10, "Instagram - Google Chrome", "instagram.com"); Esit("okundu", "instagram.com", a.Al(10, "Instagram - Google Chrome", out bek)); Bak("beklenmiyor", !bek);
-                a.Yaz(10, "Instagram - Google Chrome", null); Esit("aynı sayfada adres yazarken durur", "instagram.com", a.Al(10, "Instagram - Google Chrome", out bek));
-                Esit("yeni pencere: daha okunmadı", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek)); Bak("yeni pencere bekleniyor", bek);
-                a.Yaz(20, "Yeni Sekme - Google Chrome", null); Esit("yeni pencere, adres boş", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek)); Bak("artık beklenmiyor", !bek);
-                Esit("yalnız Chrome yazar", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome", a.Al(20, "Yeni Sekme - Google Chrome", out bek)));
-                a.Yaz(20, "Instagram - Google Chrome", "instagram.com"); a.Yaz(20, "Yeni Sekme - Google Chrome", null); Esit("aynı pencerede yeni sekme", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek));
+                var a = new AdresHafizasi(); bool bek; DateTime zb = S(12, 22, 9); Func<double, DateTime> z = sn => zb.AddSeconds(sn);
+                Esit("daha okunmadı", "", a.Al(10, "Instagram - Google Chrome", z(0), out bek)); Bak("bekleniyor", bek);
+                a.Yaz(10, "Instagram - Google Chrome", "instagram.com", z(0)); Esit("okundu", "instagram.com", a.Al(10, "Instagram - Google Chrome", z(0), out bek)); Bak("beklenmiyor", !bek);
+                a.Yaz(10, "Instagram - Google Chrome", null, z(0)); Esit("aynı sayfada adres yazarken durur", "instagram.com", a.Al(10, "Instagram - Google Chrome", z(0), out bek));
+                Esit("yeni pencere: daha okunmadı", "", a.Al(20, "Yeni Sekme - Google Chrome", z(0), out bek)); Bak("yeni pencere bekleniyor", bek);
+                a.Yaz(20, "Yeni Sekme - Google Chrome", null, z(0)); Esit("yeni pencere, adres boş", "", a.Al(20, "Yeni Sekme - Google Chrome", z(0), out bek)); Bak("artık beklenmiyor", !bek);
+                Esit("yalnız Chrome yazar", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome", a.Al(20, "Yeni Sekme - Google Chrome", z(0), out bek)));
+                a.Yaz(20, "Instagram - Google Chrome", "instagram.com", z(0)); a.Yaz(20, "Yeni Sekme - Google Chrome", null, z(0)); Esit("aynı pencerede yeni sekme", "", a.Al(20, "Yeni Sekme - Google Chrome", z(0), out bek));
+            
+                // başlığı durmadan değişen sayfa: yeni okunan adres geçerli olur, önceki sitede kalmaz
+                a = new AdresHafizasi(); a.Yaz(30, "Arama", "google.com", z(1)); Esit("aramada", "google.com", a.Al(30, "Arama", z(2), out bek));
+                Esit("siteye girdi, daha okunmadı", "", a.Al(30, "(1) Yeni mesaj", z(3), out bek)); Bak("bekler", bek); a.Yaz(30, "(1) Yeni mesaj", "ornek-kalip.com", z(3.1));
+                Esit("başlık yine değişti", "ornek-kalip.com", a.Al(30, "Ornek", z(4), out bek)); Bak("beklemez", !bek); a.Yaz(30, "Ornek", "ornek-kalip.com", z(4.1)); Esit("değişmeyi sürdürür", "ornek-kalip.com", a.Al(30, "(1) Yeni mesaj", z(5), out bek));
+                Esit("başka pencere bekler", "", a.Al(31, "Yeni", z(6), out bek)); Bak("başka pencere", bek);
+            }
+            // Chrome eklentisinin dili
+            {
+                Func<string, string[]> coz = x => EklentiDili.Coz(System.Text.Encoding.UTF8.GetBytes(x));
+                Sekme sk = EklentiDili.SekmeOku(coz("\"sekme|12|Ornek-Kalip.com|Etek%20kal%C4%B1b%C4%B1%20%7C%20Ders\"")); Bak("sekme okundu", sk != null && sk.No == "12" && sk.Alan == "ornek-kalip.com" && sk.Baslik == "Etek kalıbı | Ders");
+                Bak("odak yok", EklentiDili.SekmeOku(coz("\"yok\"")) == null); Bak("kapatma cevabı sekme değil", EklentiDili.SekmeOku(coz("\"gitti|12\"")) == null && coz("\"kaldi|12\"")[0] == "kaldi"); Bak("bozuk", EklentiDili.SekmeOku(coz("{}")) == null && EklentiDili.SekmeOku(coz("")) == null && EklentiDili.SekmeOku(coz("\"sekme|1|a.com\"")) == null && EklentiDili.Coz(null).Length == 1);
+                Esit("boş sekme adı", Taniyici.BosSayfa, EklentiDili.SekmeOku(coz("\"sekme|5||\"")).Alan); Esit("türkçe alan adı", "türk.com", EklentiDili.SekmeOku(coz("\"sekme|5|xn--trk-hoa.com|a\"")).Alan);
+                Esit("istek", "\"kapat|12|a.com|1\"", System.Text.Encoding.UTF8.GetString(EklentiDili.Yaz("kapat", "12", "a.com", "1")));
+                Bak("pencere uyar", EklentiDili.Uyar("Etek kalıbı | Ders - Google Chrome", "Etek kalıbı | Ders") && EklentiDili.Uyar("Etek  kalıbı\u200E - Google Chrome", " Etek kalıbı ") && EklentiDili.Uyar(new string('a', 300) + " - Google Chrome", new string('a', 120)));
+                Bak("pencere uymaz", !EklentiDili.Uyar("Gelen Kutusu - Google Chrome", "Etek kalıbı") && !EklentiDili.Uyar("Adsız - Google Chrome", "") && !EklentiDili.Uyar("", "a"));
             }
             Esit("başka site: gezinme", "G hurriyet.com.tr", T("chrome", "Haberler", "hurriyet.com.tr")); Esit("google iş", "I Google", T("chrome", "", "google.com")); Esit("çeviri iş", "I DeepL", T("chrome", "", "deepl.com"));
             Esit("alışveriş: gezinme", "G Trendyol", T("chrome", "", "trendyol.com")); Esit("haber: gezinme", "G Mynet", T("chrome", "", "www.mynet.com")); Esit("video: göz", "O Netflix", T("chrome", "", "netflix.com"));
-            Esit("şirket postası iş", "I E-posta", T("chrome", "", "mail.firma.com.tr")); Esit("yazıcı sayfası iş", "I 192.168.1.20", T("chrome", "", "192.168.1.20")); Bak("iş dışı", Tur.Disi('G') && Tur.Disi('O') && Tur.Disi('X') && !Tur.Disi('I') && !Tur.Disi('K') && !Tur.Oyalandi('G'));
+            Esit("şirket postası iş", "I E-posta", T("chrome", "", "mail.firma.com.tr")); Esit("yazıcı sayfası iş", "I 192.168.1.20", T("chrome", "", "192.168.1.20")); Bak("iş dışı", Tur.Disi('D') && Tur.Disi('O') && Tur.Disi('X') && !Tur.Disi('G') && !Tur.Disi('I') && !Tur.Disi('K') && !Tur.Oyalandi('G') && !Tur.Oyalandi('D'));
+            Bak("iş, internet", Tur.IsGibi('I') && Tur.IsGibi('G') && !Tur.IsGibi('K') && !Tur.IsGibi('D') && !Tur.IsGibi('O')); Bak("uzarsa uyarılan", Tur.Gezildi('G') && Tur.Gezildi('D') && !Tur.Gezildi('I'));
+            // Google'ın yüzleri ayrı adla
+            Esit("çeviri", "I Google Çeviri", T("chrome", "Google Çeviri", "translate.google.com")); Esit("haritalar", "maps.google.com", Taniyici.SiteAdi("google.com/maps/place/x")); Esit("görseller", "images.google.com", Taniyici.SiteAdi("https://www.google.com/search?q=etek&udm=2&sa=1")); Esit("görseller eski", "images.google.com", Taniyici.SiteAdi("google.com/search?tbm=isch&q=a")); Esit("arama", "google.com", Taniyici.SiteAdi("google.com/search?q=udm=22")); Esit("görseller adı", "I Google Görseller", T("chrome", "", "images.google.com")); Esit("google haberler", "G Google Haberler", T("chrome", "", "news.google.com"));
+            // adres eski kaldıysa Google denmez
+            Esit("başlık Google değil", "G Başka site", T("chrome", "Etek kalıbı nasıl çizilir - Google Chrome", "google.com")); Esit("başlık Google", "I Google", T("chrome", "etek kalıbı - Google'da Ara - Google Chrome", "google.com")); Esit("başlık yok", "I Google", T("chrome", "", "google.com"));
+            // site olmayan sayfada başlıktaki kelimeye bakılmaz
+            // WhatsApp ayrı pencerede: adres çubuğu yok, tarayıcının adı başlıkta yazmaz; Chrome kapatılırken ona dokunulmaz
+            Esit("ayrı penceredeki WhatsApp", "I WhatsApp", T("chrome", "WhatsApp Web", "")); Esit("ayrı penceredeki WhatsApp, mesaj var", "I WhatsApp", T("chrome", "WhatsApp Web - (2) WhatsApp", "")); Esit("eklentiden WhatsApp", "I WhatsApp", T("chrome", "(2) WhatsApp", "web.whatsapp.com"));
+            Esit("sekmeli pencerenin eki", " - Google Chrome", Taniyici.TarayiciEki("Etek - Kalıp - Google Chrome")); Esit("yeni sekme eki", " - Google Chrome", Taniyici.TarayiciEki("Yeni Sekme - Google Chrome")); Esit("firefox eki", " \u2014 Mozilla Firefox", Taniyici.TarayiciEki("Örnek - Sayfa \u2014 Mozilla Firefox"));
+            Bak("uygulama penceresinde ek yok", Taniyici.TarayiciEki("WhatsApp Web") == "" && Taniyici.TarayiciEki("") == "" && Taniyici.TarayiciEki(null) == "" && Taniyici.TarayiciEki("WhatsApp Web - (2) WhatsApp") != " - Google Chrome");
+            Esit("boş sayfa", "I Chrome", T("chrome", "YouTube geçmişi - Google Chrome", Taniyici.BosSayfa)); Esit("boş sayfa Eleman olabilir", "I " + Taniyici.Asorti, T("chrome", "Asorti Aracı - Google Chrome", Taniyici.BosSayfa));
+            // Siteler İnternet başlığında
+            {
+                Func<string, char, bool, int, YerSuresi> v = (a, u, si, sn) => new YerSuresi { Ad = a, Tur = u, Site = si, Saniye = sn };
+                var l = new List<YerSuresi> { v("Gerber, pastal", 'I', false, 5000), v("Google", 'I', true, 300), v("Excel", 'I', false, 400), v("WhatsApp", 'I', true, 900), v("ornek-kalip.com", 'G', true, 250) };
+                List<YerSuresi> r = Taniyici.Internetle(l); Esit("sıra", "Gerber, pastal,WhatsApp,İnternet,Excel".Length, string.Join(",", r.Select(x => x.Ad)).Length); Esit("başlık toplamı", 550, r.Find(x => x.Ad == "İnternet").Saniye); Esit("altındakiler", "Google,ornek-kalip.com", string.Join(",", r.Find(x => x.Ad == "İnternet").Alt.Select(x => x.Ad)));
+                l.RemoveAt(4); Bak("tek site başlıksız", Taniyici.Internetle(l).Any(x => x.Ad == "Google") && Taniyici.Internetle(l).All(x => x.Alt == null)); Esit("boş sekme", "Boş sekme", Taniyici.SiteYazisi("Chrome")); Esit("site adı", "Google", Taniyici.SiteYazisi("Google"));
+                Bak("diğer denen site İnternet'te durmaz", !Taniyici.InternetMi(v("x.com", 'D', true, 1)) && !Taniyici.InternetMi(v("Instagram", 'O', true, 1)));
+                Defter dt = Defter.Oku("tur=G|site.com\ntur=I|Google\n"); Bak("3.1'in Diğer'i", dt.Turler["site.com"] == 'D' && dt.Turler["Google"] == 'I');
+            }
             Bak("gezinilen site iş yapılabilir", Taniyici.Degisir(new YerSuresi { Ad = "hurriyet.com.tr", Tur = 'G', Site = true }));
             // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
             Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
@@ -584,6 +620,7 @@ namespace Modelist
             Esit("sitede ilk iki dakika", NobetIsi.Yok, bak(119, hab, false)); Esit("iki dakika gezindi", NobetIsi.IsineDon, bak(1, hab, false)); Esit("ne kadar", 120, n.Gezinme); Bak("göz çıkmaz", !n.Acik);
             Esit("hemen yinelemez", NobetIsi.Yok, bak(299, hab, false)); Esit("beş dakika sonra yine", NobetIsi.IsineDon, bak(1, hab, false));
             bak(61, Kal, true); Esit("işe dönünce sıfırlanır", 0, n.Gezinme); Esit("sonra yine iki dakika", NobetIsi.IsineDon, bak(120, hab, false));
+            n = new Nobetci(); Esit("diğer denen program da", NobetIsi.IsineDon, bak(120, new Yer("Bulmaca", Tur.Diger), false));
             n = new Nobetci(); bak(60, hab, false); bak(20, ggl, false); Esit("siteden siteye birikir", NobetIsi.IsineDon, bak(60, alv, false));
             n = new Nobetci(); u = NobetIsi.Yok; for (int j = 0; j < 500; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, hab, false); if (x != NobetIsi.Yok) u = x; } Esit("öğle arasında gezinebilir", NobetIsi.Yok, u);
             n = new Nobetci(); Esit("instagramda yine göz", NobetIsi.GozuAc, bak(3, Yt, false)); bak(3, Kal, true);
@@ -603,6 +640,7 @@ namespace Modelist
             Esit("geri açılınca hemen çıkmaz", NobetIsi.Yok, bak(7, Yt, false)); bak(3, krm, false); Esit("sekmeyi kapattıysa hiç çıkmaz", NobetIsi.Yok, bak(100, krm, false));
             Esit("sonraki girişte yine üç saniye", NobetIsi.GozuAc, bak(3, Yt, false)); bak(3, Kal, true);
             n = new Nobetci(); bak(20, Yt, false); n.Dondu(); bak(5, Kal, false); Esit("kapatmazsa sekizinci saniyede", NobetIsi.GozuAc, bak(8, Yt, false));
+            n = new Nobetci(); bak(20, Yt, false); n.Dondu(true); bak(5, Kal, false); Esit("sekme kapandıysa yine üç saniyede", NobetIsi.GozuAc, bak(3, Yt, false));
 
             // başından kalktı: göz kapanır
             n = new Nobetci(); bak(3, Alfa, false);

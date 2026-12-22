@@ -51,7 +51,7 @@ namespace Modelist
             }
 
             // Gezinme: Chrome'u açmak, Google'da aramak sayılmaz; başka sitelerde geçen süre birikir.
-            bool gezinme = yer != null && yer.Tur == Tur.Gezinme;
+            bool gezinme = yer != null && Tur.Gezildi(yer.Tur);
             if (!uyarabilir) gezinmeSn = 0;
             else if (gezinme) { gezinmeSn += sn; gezinmeDisiSn = 0; }
             else if ((gezinmeDisiSn += sn) >= 60) { gezinmeSn = 0; gezinmeSessiz = DateTime.MinValue; }
@@ -115,12 +115,13 @@ namespace Modelist
         }
 
         /// <summary>
-        /// Site indirildi ya da "Kalıba dön"e basıldı: göz kapanır. O pencere simge durumunda durduğu için Chrome'a
-        /// basınca aynı sayfa geri gelir; bir sonraki seferde göz çıkmadan önce kapatmaya yetecek kadar beklenir.
+        /// Site indirildi ya da "Kalıba dön"e basıldı: göz kapanır. İndirilen pencere Chrome'a basınca aynı sayfayla geri
+        /// gelir; bir sonraki seferde göz çıkmadan önce onu kapatmaya yetecek kadar beklenir.
         /// </summary>
-        public void Dondu()
+        /// <param name="sekmeKapandi">Eklenti sekmeyi kapattı: geri gelecek bir sayfa yok, beklenmez</param>
+        public void Dondu(bool sekmeKapandi = false)
         {
-            gozSn = IndirildiSn;
+            gozSn = sekmeKapandi ? GozSn : IndirildiSn;
             Acik = KasCatik = indirildi = false;
             oyalanmaSn = 0;
             sessiz = DateTime.MinValue;

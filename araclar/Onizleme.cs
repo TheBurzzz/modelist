@@ -42,30 +42,31 @@ namespace Modelist
         }
 
         static readonly Yer Kal = new Yer("Gerber, kalıp", Tur.Kalip), Pas = new Yer("Gerber, pastal", Tur.Is), Ele = new Yer(Taniyici.Asorti, Tur.Is), Olc = new Yer(Taniyici.Olcu, Tur.Is), Exc = new Yer("Excel", Tur.Is), Yt = new Yer("YouTube", Tur.Oyalanma, true),
-            Ins = new Yer("Instagram", Tur.Oyalanma, true), Alf = new Yer("Alfa2", Tur.Oyun, true), Goo = new Yer("Google", Tur.Is, true), Win = new Yer("Windows", Tur.Is), Cla = new Yer("Claude", Tur.Is), Wha = new Yer("WhatsApp", Tur.Is);
+            Ins = new Yer("Instagram", Tur.Oyalanma, true), Alf = new Yer("Alfa2", Tur.Oyun, true), Goo = new Yer("Google", Tur.Is, true), Win = new Yer("Windows", Tur.Is), Cla = new Yer("Claude", Tur.Is), Wha = new Yer("WhatsApp", Tur.Is),
+            Kals = new Yer("ornek-kalip.com", Tur.Gezinme, true), Cev = new Yer("Google Çeviri", Tur.Is, true), Kums = new Yer("ornek-kumas.net", Tur.Gezinme, true), Gor = new Yer("Google Görseller", Tur.Is, true);
 
-        /// <summary>"8:02 K70 P12 Y6 -10 K55": saat, sonra yer harfi ve dakika; "-" boş</summary>
+        /// <summary>"8:02 K70 P12 Y6 -10 K55 B40s": saat, sonra yer harfi ve dakika ("s" varsa saniye); "-" boş</summary>
         static void Gorulen(GozDefteri g, int gun, string s)
         {
             string[] p = s.Split(' '), b = p[0].Split(':');
             DateTime t = new DateTime(2026, 12, gun, int.Parse(b[0]), int.Parse(b[1]), 0);
             for (int i = 1; i < p.Length; i++)
             {
-                int dk = int.Parse(p[i].Substring(1));
+                int sn = p[i].EndsWith("s") ? int.Parse(p[i].Substring(1).TrimEnd('s')) : int.Parse(p[i].Substring(1)) * 60;
                 Yer y = null;
-                switch (p[i][0]) { case 'K': y = Kal; break; case 'P': y = Pas; break; case 'E': y = Ele; break; case 'X': y = Exc; break; case 'Y': y = Yt; break; case 'I': y = Ins; break; case 'A': y = Alf; break; case 'G': y = Goo; break; case 'W': y = Win; break; case 'C': y = Cla; break; case 'H': y = Wha; break; case 'O': y = Olc; break; }
-                for (int k = 0; k < dk * 60; k++) { t = t.AddSeconds(1); if (y != null) g.Isle(t.AddSeconds(-1), 1, y); }
+                switch (p[i][0]) { case 'K': y = Kal; break; case 'P': y = Pas; break; case 'E': y = Ele; break; case 'X': y = Exc; break; case 'Y': y = Yt; break; case 'I': y = Ins; break; case 'A': y = Alf; break; case 'G': y = Goo; break; case 'W': y = Win; break; case 'C': y = Cla; break; case 'H': y = Wha; break; case 'O': y = Olc; break; case 'B': y = Kals; break; case 'D': y = Cev; break; case 'N': y = Kums; break; case 'R': y = Gor; break; }
+                for (int k = 0; k < sn; k++) { t = t.AddSeconds(1); if (y != null) g.Isle(t.AddSeconds(-1), 1, y); }
             }
         }
 
         static void OrnekGoz(GozDefteri g)
         {
-            Gorulen(g, 14, "8:41 K40 Y12 K45 I9 K43 P20 E15 -45 P95 E40 X25 Y10 -12 P40 G8 E25 O20 P45");
+            Gorulen(g, 14, "8:41 K40 Y12 K45 I9 K43 P20 E15 -45 P95 E40 X25 Y10 -12 P40 G4 B7 D2 E20 O20 P45");
             Gorulen(g, 15, "8:52 K25 A18 K35 I14 E40 K20 H7 P20 -39 P110 Y16 O45 -10 P60 X30 H6 I12 P30");
             Gorulen(g, 16, "8:36 K72 W1 K40 Y8 K33 E35 -45 E75 P120 -15 P35 X20 I10 P25");
             Gorulen(g, 17, "8:48 K65 I6 K62 G3 K5 P30 -49 P130 E50 -10 X35 P40 Y9 P20");
             Gorulen(g, 18, "8:39 K70 W2 K30 Y5 K23 H8 E40 -52 P90 O60 -12 P75 X20 P30");
-            Gorulen(g, 21, "8:44 K75 W2 K50 I4 K21 P20 -52 P100 O55 -10 P60 X30 G6 P20");
+            Gorulen(g, 21, "8:44 K75 W2 K50 I4 K21 P20 -52 P100 O55 -10 P60 X30 G6 N3 R2 P15");
         }
 
         static void Ciz(string ad, Defter d, DateTime saat, Action<Pencere> hazirla, float s = 0)
@@ -112,7 +113,7 @@ namespace Modelist
             Ciz("06-uzak", d, b.AddMinutes(624), p => { Gorulen(p.Gd, 22, "8:43 K55 P35 H11"); ana(p).Hatirlat("uzak", 2760); });
             d = Ornek(); bugun(d, 7204);
             Ciz("07-halka-kapandi", d, b.AddMinutes(650), p => { Gorulen(p.Gd, 22, Sabah + " P6 K36"); p.SonKalip = simdi; ana(p).HalkaKapandi(); });
-            const string Gun22 = "8:43 K52 W1 K32 P6 I4 K45 E30 -48 P105 O40 -12 P55 X25 Y6 H9 P42";
+            const string Gun22 = "8:43 K52 W1 K32 P6 I4 K45 E30 -48 P105 O40 -12 P32 G3 B9 D2 N3 R40s G1 P5 X25 Y6 H9 P41";
             d = Ornek(); bugun(d, 7740);
             Ciz("08-tamam", d, b.AddMinutes(1055), p => Gorulen(p.Gd, 22, Gun22));
             Ciz("09-is-bitti", d, b.AddMinutes(1085), p => { Gorulen(p.Gd, 22, Gun22); Yaz(ana(p), "sifirSor", true); });
@@ -162,6 +163,7 @@ namespace Modelist
             kucuk("59-haber-sabah", Ornek(), x => x.Hatirlat("sabah"));
             kucuk("60-haber-isine-don", d, x => x.IsineDon());
             kucuk("61-haber-indirdi", d, x => x.Soyle("Pencereyi indirdim.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
+            kucuk("69-haber-sekme", d, x => x.Soyle("Sekmeyi kapattım.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
             kucuk("68-haber-kapatti", d, x => x.Soyle("Chrome'u kapattım.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
             kucuk("62-haber-uzak", d, x => x.Hatirlat("uzak", 2760));
             kucuk("63-haber-mola", d, x => x.Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300));
@@ -176,6 +178,8 @@ namespace Modelist
             Ciz("25-gun-diger", d, b.AddMinutes(1065), p => { p.GunRaporuAc(new DateTime(2026, 12, 15)); diger(p); Yaz(Oku(p, "raporSayfa"), "kaydir", 130f); });
             Ciz("26-gun-iyi", d, b.AddMinutes(1065), p => { p.GunRaporuAc(new DateTime(2026, 12, 18)); Yaz(Oku(p, "raporSayfa"), "acikYer", "pExcel"); });
             Ciz("27-gun-bugun", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); });
+            Ciz("28-gun-internet", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); Yaz(Oku(p, "raporSayfa"), "acikYer", "sornek-kalip.com"); Yaz(Oku(p, "raporSayfa"), "kaydir", 150f); });
+            Ciz("29-gun-siteler", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); Yaz(Oku(p, "raporSayfa"), "kaydir", 136f); });
             Ciz("20-takvim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 18)));
             Ciz("22-takvim-kasim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 11, 12)));
             Ciz("23-yil", d, b.AddMinutes(1065), p => { p.TakvimAc(b); Yaz(Oku(p, "takvimSayfa"), "yil", true); uzeri(p, "ay10"); });
@@ -210,6 +214,19 @@ namespace Modelist
             hedef("42-hedef-indi", 135, 120);
             d = Ornek(); bugun(d, 7740);
             Ciz("44-ayarlar", d, b.AddMinutes(1065), p => p.AyarAc());
+
+            // Chrome eklentisi: sayfa açılırken dosya yazmasın diye doğrudan gösterilir
+            Action<Pencere> bagla = p =>
+            {
+                Type bag = typeof(Eklenti).GetNestedType("Bag", BindingFlags.NonPublic);
+                ((System.Collections.IList)Oku(p.Ek, "baglar")).Add(Activator.CreateInstance(bag, true));
+            };
+            EklentiSayfa.Yol = @"C:\Users\kullanici\AppData\Local\Modelist\eklenti";
+            Ciz("70-eklenti-adimlar", d, b.AddMinutes(1065), p => Yaz(p, "sayfa", Oku(p, "eklentiSayfa")));
+            Ciz("71-eklenti-bagli", d, b.AddMinutes(1065), p => { bagla(p); Yaz(p, "sayfa", Oku(p, "eklentiSayfa")); });
+            Ciz("72-ayarlar-bagli", d, b.AddMinutes(1065), p => { bagla(p); p.AyarAc(); });
+            Ciz("73-goz-sekme", d, b.AddMinutes(609).AddSeconds(1), p => { gozac(p, 8, false, -300, -120); Yaz(Oku(p, "goz"), "oyalananSekme", new Sekme()); });
+            Ciz("74-kara-bagli", d, b.AddMinutes(609), p => { bagla(p); p.KaraAc(); });
 
             // Kara liste
             Ciz("45-kara-bos", d, b.AddMinutes(609), p => p.KaraAc());

@@ -167,8 +167,8 @@ namespace Modelist
                 GozCizim.Serit(t, g, b, s, 16, y, 288, 28, "serit", digerAcik ? Gorunum.Acik : Gorunum.Sade);
                 GozCizim.Saatler(t, b, s, 16, y + 30, 288);
                 y += 52;
-                int isSn = g.Toplam(x => x == Tur.Is), oy = g.Toplam(Tur.Disi);
-                y = Sayilar(t, y, Sure.Uzun(sn), "kalıp", Sure.Uzun(isSn), "başka iş", Sure.Uzun(oy), "diğer", true);
+                int isSn = g.Toplam(Tur.IsGibi), oy = g.Toplam(Tur.Disi);
+                y = Sayilar(t, y, Sure.Uzun(sn), "kalıp", Sure.Uzun(isSn), "iş, internet", Sure.Uzun(oy), "diğer", true);
                 int uzun = g.EnUzunKalip();
                 if (uzun > 0) { t.Yaz("En uzun kesintisiz çizim " + Sure.Uzun(uzun * 60), 12f, Kalinlik.Duz, Renk.Soluk, 16, y - 6, 288, 18, Hiza.Orta); y += 22; }
                 y = Yerler(t, null, bas, bas, y, 12);
@@ -297,13 +297,13 @@ namespace Modelist
 
         static string Onceki(Rapor r) { return (r.Suruyor ? "geçen " : "önceki ") + (r.Ay ? "ay" : "hafta"); }
 
-        /// <summary>Gözün gördükleri. İş dışındaki her şey "Diğer"de toplanır, basınca açılır.</summary>
+        /// <summary>Gözün gördükleri. Siteler "İnternet"in altında adıyla durur; sosyal medya ve oyun "Diğer"de toplanır, basınca açılır.</summary>
         float Yerler(Tuval t, Rapor r, DateTime b, DateTime s, float y, int enCok)
         {
             List<YerSuresi> l = P.Gd.Topla(b, s);
             if (!l.Any(v => v.Saniye >= 60)) return y;
-            List<YerSuresi> isler = l.Where(v => !Tur.Disi(v.Tur)).ToList(), diger = l.Where(v => Tur.Disi(v.Tur)).ToList();
-            float en = l.Max(v => v.Saniye);
+            List<YerSuresi> isler = Taniyici.Internetle(l.Where(v => !Tur.Disi(v.Tur)).ToList()), diger = l.Where(v => Tur.Disi(v.Tur)).ToList();
+            float en = Math.Max(1, Math.Max(isler.Count == 0 ? 0 : isler.Max(v => v.Saniye), diger.Sum(v => v.Saniye)));
             t.Yaz("Bilgisayarda", 13f, Kalinlik.Yari, Renk.Murekkep, 16, y, 160, 18);
             t.Yaz(Sure.Uzun(l.Sum(v => v.Saniye)), 12f, Kalinlik.Duz, Renk.Soluk, 184, y, 120, 18, Hiza.Sag);
             y = GozCizim.Liste(t, isler, y + 23, en, acikYer, delegate (string k) { acikYer = k; }, P.TurSec, enCok);
