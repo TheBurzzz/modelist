@@ -15,18 +15,15 @@ namespace Modelist
         const int En = 320, Boy = 460;
 
         public readonly Defter D;
-        public readonly Kronometre Kr;
+        public readonly Sayac Sy;
         public readonly GozDefteri Gd = new GozDefteri();
         readonly Goz goz = new Goz();
         readonly Nobetci nobetci = new Nobetci();
+        readonly GelisBakici gelis = new GelisBakici();
 
-        /// <summary>Gözün gördüğü son yer (Modelist'in kendisi sayılmaz).</summary>
-        public Yer Simdiki;
-        /// <summary>Gözü açtıran site ya da oyun.</summary>
-        public Yer OyalanmaYeri;
-        /// <summary>Kronometre açık ama kalıptan başka yerde; bu andan beri süre durdu.</summary>
-        public DateTime? Disarida;
-        /// <summary>Oyalanırken ekrana çıkan göz.</summary>
+        /// <summary>Bugün kalıpta olunan son an.</summary>
+        public DateTime? SonKalip;
+        /// <summary>Kalıptan uzaklaşınca ekrana çıkan göz. Ne açıldığı ekranda yazmaz, yalnız raporda görünür.</summary>
         public bool GozAcik;
         public float K = 1f;
         public GuncellemeBilgisi YeniSurum;
@@ -40,26 +37,29 @@ namespace Modelist
         readonly TakvimSayfa takvimSayfa;
         readonly RaporSayfa raporSayfa;
         readonly AyarSayfa ayarSayfa;
+        readonly KaraSayfa karaSayfa;
         Sayfa sayfa, oncekiSayfa;
 
         readonly System.Windows.Forms.Timer saat;
         readonly NotifyIcon tepsi;
+        readonly Bildirim bildirim;
         readonly ToolTip ipucu = new ToolTip { InitialDelay = 500, ReshowDelay = 100 };
-        ToolStripItem tepsiDugme;
 
         public Pencere(Defter d, bool arka, bool guncellendi)
         {
             D = d;
-            Kr = new Kronometre(d);
-            Kr.Devral(Saat.Simdi);
+            Sy = new Sayac(d);
             arkadaBasla = arka;
             Depo.GozYukle(Gd, Saat.Bugun);
+            SonKalip = Gd.SonKalip(Saat.Bugun);
 
             bugunSayfa = new BugunSayfa(this);
             takvimSayfa = new TakvimSayfa(this);
             raporSayfa = new RaporSayfa(this);
             ayarSayfa = new AyarSayfa(this);
+            karaSayfa = new KaraSayfa(this);
             sayfa = bugunSayfa;
+            bildirim = new Bildirim(this);
 
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
             AutoScaleMode = AutoScaleMode.None;
@@ -80,10 +80,7 @@ namespace Modelist
 
             var menu = new ContextMenuStrip();
             menu.Items.Add("Aç", null, delegate { Goster(); });
-            tepsiDugme = menu.Items.Add("Başlat", null, delegate { BaslatBitir(); });
-            menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add("Çıkış", null, delegate { cikiliyor = true; Close(); });
-            menu.Opening += delegate { tepsiDugme.Text = D.Calisiyor ? "Bitir" : D.Saniye(Saat.Bugun) > 0 ? "Devam et" : "Başlat"; };
             tepsi = new NotifyIcon { Text = Program.Ad, Icon = Resim.SimgeBoy(SystemInformation.SmallIconSize), ContextMenuStrip = menu, Visible = true };
             tepsi.MouseClick += delegate (object s, MouseEventArgs e) { if (e.Button == MouseButtons.Left) Goster(); };
 
@@ -111,6 +108,11 @@ namespace Modelist
             {
                 t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(oncekiSayfa ?? bugunSayfa); }, "Geri");
                 t.Yaz("Ayarlar", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
+            }
+            else if (sayfa == karaSayfa)
+            {
+                t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(ayarSayfa); }, "Geri");
+                t.Yaz("Kara liste", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
             }
             else Sekmeler(t);
             sayfa.Ciz(t);
@@ -162,7 +164,7 @@ namespace Modelist
         public void SayfaAc(Sayfa s)
         {
             YazimBitir(true, false);
-            if (s == ayarSayfa && sayfa != ayarSayfa) oncekiSayfa = sayfa;
+            if (s == ayarSayfa && sayfa != ayarSayfa && sayfa != karaSayfa) oncekiSayfa = sayfa;
             sayfa = s;
             uzerinde = basili = null;
             s.Acildi();
@@ -170,6 +172,7 @@ namespace Modelist
         }
 
         public void AyarAc() { SayfaAc(ayarSayfa); }
+        public void KaraAc() { SayfaAc(karaSayfa); }
         public void RaporAc() { SayfaAc(raporSayfa); raporSayfa.DonemSec(Donem.Hafta); Invalidate(); }
         public void GunRaporuAc(DateTime g) { SayfaAc(raporSayfa); raporSayfa.GunSec(g); Invalidate(); }
         public void BugunAc() { if (sayfa != bugunSayfa) SayfaAc(bugunSayfa); }
@@ -203,7 +206,6 @@ namespace Modelist
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            gizlenecek = null;      // dokunuldu: kendiliğinden gizlenmesin
             YazimBitir(true, false);
             if (e.Button == MouseButtons.Left)
             {
@@ -284,7 +286,7 @@ namespace Modelist
             else if (e.KeyCode == Keys.Escape) { e.Handled = e.SuppressKeyPress = true; YazimBitir(false, false); }
         }
 
-        // ================================================================ kronometre
+        // ================================================================ zaman
         [StructLayout(LayoutKind.Sequential)]
         struct SonGiris { public uint Boy; public uint Zaman; }
         [DllImport("user32.dll")]
@@ -302,19 +304,8 @@ namespace Modelist
             catch { return TimeSpan.Zero; }
         }
 
-        public void BaslatBitir()
-        {
-            DateTime simdi = Saat.Simdi;
-            if (D.Calisiyor) { Kr.Bitir(simdi, Bosta(), !D.Goz); nobetci.ElleBitti(); bugunSayfa.Durdu(); }
-            else { Kr.Baslat(simdi); nobetci.Basladi(); bugunSayfa.Basladi(); }
-            Disarida = null;
-            Depo.Kaydet(D);
-            BaslikYaz();
-            Invalidate();
-        }
-
         DateTime sonKayit, sonGun, sonDakika;
-        bool donusteGoster;
+        bool kayitGerek;
 
         void Tik()
         {
@@ -323,102 +314,111 @@ namespace Modelist
             {
                 bool ilk = sonGun == default(DateTime);
                 sonGun = simdi.Date;
-                if (!ilk) { GozKaydet(simdi.AddDays(-1)); nobetci.YeniGun(); bugunSayfa.YeniGun(); donusteGoster = false; Invalidate(); }
+                if (!ilk) { GozKaydet(simdi.AddDays(-1)); nobetci.YeniGun(); bugunSayfa.YeniGun(); SonKalip = null; uzakSn = 0; }
+                if (GelisBakici.GunAc(D, simdi.Date) | KaraListe.GunAc(D, simdi.Date)) Depo.Kaydet(D);
+                Invalidate();
             }
-            bool sayilir = GozTik(simdi);
+            GozTik(simdi);
+            if (kayitGerek && ((simdi - sonKayit).TotalSeconds >= 30 || simdi < sonKayit)) { kayitGerek = false; sonKayit = simdi; Depo.Kaydet(D); }
 
-            if (D.Calisiyor)
-            {
-                bool kapaliydi = Zincir.Halka(D, simdi), aradaydi = Kr.Arada;
-                if (sayilir || Kr.Arada) { if (Disarida != null) { Disarida = null; Invalidate(); } }
-                else if (Disarida == null) { Disarida = simdi; disaridaYazildi = false; }
-                else if (!disaridaYazildi && (simdi - Disarida.Value).TotalSeconds >= 5) { disaridaYazildi = true; BaslikYaz(); Invalidate(); }
-                if (Disarida == null) disaridaYazildi = false;
-                if (Kr.Tik(simdi, Bosta(), sayilir))
-                {
-                    if (!kapaliydi && Zincir.Halka(D, simdi)) { Depo.Kaydet(D); bugunSayfa.HalkaKapandi(); }
-                    if (Kr.KendiDurdu != null)
-                    {
-                        Depo.Kaydet(D);
-                        Disarida = null;
-                        // Göz açıkken kalıba dönünce kronometre kendiliğinden başlar; ayrıca haber vermeye gerek yok.
-                        if (!D.Goz)
-                        {
-                            bugunSayfa.KendiDurdu(Kr.KendiDurdu.Value);
-                            donusteGoster = !Zincir.Halka(D, simdi);
-                        }
-                    }
-                    else if (aradaydi && !Kr.Arada && D.Calisiyor && Kr.SayilmayanAra > 0) bugunSayfa.AradanDondu();
-                    BaslikYaz();
-                    if (Visible) Invalidate();
-                }
-                if ((simdi - sonKayit).TotalSeconds >= 30 || simdi < sonKayit) { sonKayit = simdi; Depo.Kaydet(D); }
-            }
             bugunSayfa.Tik(simdi);
             if (Deneme != null)
             {
                 if (simdi >= Deneme.Value || simdi.Date != denemeGunu) DenemeBitir();
                 else if (Visible) Invalidate();
             }
-            if (gizlenecek != null && simdi >= gizlenecek.Value)
-            {
-                gizlenecek = null;
-                if (!GozAcik && !goz.Kendisi && Deneme == null) Hide();
-            }
-            if (donusteGoster && Bosta().TotalSeconds < 3)
-            {
-                // Aradan döndü: kronometrenin durduğunu görsün, saymıyorken çizmesin.
-                donusteGoster = false;
-                if (!D.Calisiyor) { BugunAc(); SessizGoster(); }
-            }
+            bildirim.Bak(simdi);
 
             if ((simdi - sonDakika).TotalSeconds >= 10 || simdi < sonDakika)
             {
                 sonDakika = simdi;
-                if (Deneme == null && HedefPlani.Ayarla(D, simdi.Date)) Degisti();
-                string kod = Yazilan != null ? null : Hatirlatici.Bak(D, simdi);     // yazı yazarken araya girme
-                if (kod != null)
-                {
-                    BugunAc();
-                    if (kod == Hatirlatici.Sabah && D.HedefHaber.Length > 0) bugunSayfa.HedefSoyle();
-                    else bugunSayfa.Hatirlat(kod);
-                    Depo.Kaydet(D);
-                    SessizGoster();
-                }
-                else if (D.HedefHaber.Length > 0 && Yazilan == null && !GozAcik && Deneme == null
-                    && (D.HedefHaber == "ilk" || (Zincir.Zorunlu(D, simdi) && simdi.TimeOfDay >= D.IsBasi)))
-                {
-                    BugunAc();
-                    bugunSayfa.HedefSoyle();
-                    Depo.Kaydet(D);
-                    GeciciGoster(60);
-                }
+                // Yazı yazarken, göz açıkken ve denemede araya girilmez.
+                if (Deneme == null && Yazilan == null && !GozAcik) Uyarilar(simdi);
                 BaslikYaz();
+                if (Visible) Invalidate();
             }
+        }
+
+        void Uyarilar(DateTime simdi)
+        {
+            if (HedefPlani.Ayarla(D, simdi.Date)) Degisti();
+            bool basinda = Bosta().TotalSeconds < 60;
+            string kod = Hatirlatici.Bak(D, simdi, basinda, uzakSn);
+            Gun g = D.Al(simdi);
+            bool haber = D.HedefHaber.Length > 0 && basinda && (D.HedefHaber == "ilk" || (g != null && g.Gelis > 0 && Zincir.Zorunlu(D, simdi)));
+            if (kod == null && !haber) return;
+            BugunAc();
+            if (haber && (kod == null || kod == Hatirlatici.Sabah)) bugunSayfa.HedefSoyle();
+            else bugunSayfa.Hatirlat(kod, uzakSn);
+            Depo.Kaydet(D);
+            // Sabah, gün sonu ve yeni hedef pencereyle; ötekiler sağ altta küçük haberle.
+            if (haber && kod == null || kod == Hatirlatici.Sabah || kod == Hatirlatici.Aksam) SessizGoster();
+            else HaberVer(15);
+        }
+
+        /// <summary>Ana sayfadaki haberi duyurur: sağ altta küçük bildirim çıkar. Pencere zaten oradaysa onun içinde görünür.</summary>
+        void HaberVer(int saniye)
+        {
+            BugunAc();
+            if (bugunSayfa.Haber == null) return;
+            if (Visible && WindowState != FormWindowState.Minimized && bildirim.Yeri(bugunSayfa.Haber).IntersectsWith(Bounds)) SessizGoster();
+            else { bildirim.Goster(bugunSayfa.Haber, saniye); Invalidate(); }
         }
 
         // ================================================================ göz
         DateTime gozSaati, gozKaydi;
-        bool basinda, gozDegisti, disaridaYazildi, gizliydi;
+        bool basinda, gozDegisti, gizliydi;
+        int uzakSn;         // kalıptan sonra bilgisayarda başka yerde geçen süre
         static readonly TimeSpan OgleSuresi = TimeSpan.FromMinutes(30);
 
         bool OgleArasi(DateTime t) { return t.TimeOfDay >= D.Ogle && t.TimeOfDay < D.Ogle + OgleSuresi; }
 
-        /// <summary>Öndeki yere bakar, günlüğe işler, gerekirse kronometreyi başlatır ya da gözü açar. Şu an kalıptaysa true.</summary>
-        bool GozTik(DateTime simdi)
+        /// <summary>İşte ve çalışma saatinde: geldi, öğle arası değil, iş sonu olmadı.</summary>
+        bool Mesai(DateTime t)
         {
-            if (!D.Goz) { Simdiki = null; return true; }
+            Gun g = D.Al(t);
+            return g != null && g.Gelis > 0 && Zincir.Zorunlu(D, t) && t.TimeOfDay < D.IsSonu && !OgleArasi(t);
+        }
+
+        /// <summary>Kalıpta (iki dakikaya kadar başka yere bakmak çıkmak sayılmaz).</summary>
+        public bool Kalipta { get { return SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalMinutes < 2; } }
+
+        /// <summary>Her saniye öndeki yere bakar: süreyi sayar, günlüğe işler, gerekirse gözü açar.</summary>
+        void GozTik(DateTime simdi)
+        {
             int sn = (int)(simdi - gozSaati).TotalSeconds;
-            if (sn == 0) return kalipta;
-            if (sn < 0 || sn > 90) { gozSaati = simdi; basinda = false; return kalipta = false; }
+            if (sn == 0) return;
+            if (sn < 0 || sn > 90) { gozSaati = simdi; basinda = false; return; }
             gozSaati = gozSaati.AddSeconds(sn);
 
-            Yer y = goz.Bak();
-            if (goz.Kendisi) return kalipta = false;
-            char t;
-            if (y != null && D.Turler.TryGetValue(y.Ad, out t)) y = new Yer(y.Ad, t, y.Site);
-            bool oyalanma = y != null && Tur.Oyalandi(y.Tur);
             TimeSpan bosta = Bosta();
+            if (gelis.Bak(D, simdi, bosta, Gd.IlkGorulen(simdi))) { sonDakika = default(DateTime); kayitGerek = true; }
+            Gun bugun = D.Al(simdi);
+            if (Deneme == null && (bugun == null || bugun.Gelis == 0)) { basinda = false; return; }     // bilgisayar açık ama daha gelmedi
+
+            Yer y = goz.Bak();
+            if (goz.Kendisi) return;
+            char t;
+            if (y != null && D.Turler.TryGetValue(y.Ad, out t)) y = new Yer(y.Ad, t, y.Site, y.Alan);
+            if (y != null && KaraListe.Var(D, y.Alan)) y = new Yer(y.Ad, Tur.Oyun, true, y.Alan);
+            bool oyalanma = y != null && Tur.Oyalandi(y.Tur), kalip = y != null && y.Tur == Tur.Kalip;
+            bool mesai = Deneme != null || (simdi >= hosgoru && Mesai(simdi));
+
+            // Kalıpta geçen süre
+            bool kapaliydi = Zincir.Halka(D, simdi);
+            SayacIsi s = Sy.Tik(simdi, sn, kalip, bosta);
+            if (s != SayacIsi.Yok) { kayitGerek = true; if (Visible) Invalidate(); }
+            if (kalip && bosta < Sayac.AraSiniri) { SonKalip = simdi; uzakSn = 0; }
+            else if (y != null && bosta.TotalSeconds < 60) uzakSn += sn;
+            if (!kapaliydi && Zincir.Halka(D, simdi))
+            {
+                Depo.Kaydet(D);
+                bugunSayfa.HalkaKapandi();
+                HaberVer(12);
+            }
+            else if (s == SayacIsi.AradanDondu) { bugunSayfa.AradanDondu(); HaberVer(30); }
+
+            // Günün kaydı
             if (y == null || bosta >= Taniyici.BosSiniri(y))
             {
                 if (basinda && y != null) Gd.GeriAl(simdi - bosta);
@@ -428,49 +428,46 @@ namespace Modelist
             else
             {
                 basinda = true;
-                // Öğle arası onundur: orada oyalanma yazılmaz. Denemede açtığı siteyi kapatırken geçen süre de yazılmaz.
-                if (!(oyalanma && (OgleArasi(simdi) || simdi < hosgoru))) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
+                // Öğle arası, iş sonrası ve tatil onundur: orada iş dışı yazılmaz.
+                if (!Tur.Disi(y.Tur) || mesai) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
+                if (oyalanma) goz.Oyalaniyor();
                 // Eleman hangi araçta olduğunu ilk değişiklikte yazar; o ana kadarki süre de o işindir.
                 if (y.Ad == Taniyici.Asorti || y.Ad == Taniyici.Olcu) Gd.Birlestir(simdi, Taniyici.AsortiOlcu, y);
-                if (oyalanma) { OyalanmaYeri = y; goz.Oyalaniyor(); }
-                if (Simdiki == null || Simdiki.Ad != y.Ad) Invalidate();
-                Simdiki = y;
             }
-            kalipta = y != null && y.Tur == Tur.Kalip;
 
-            bool mesai = Deneme != null || (simdi >= hosgoru && Zincir.Zorunlu(D, simdi) && simdi.TimeOfDay >= D.IsBasi && !OgleArasi(simdi));
-            switch (nobetci.Bak(simdi, sn, y, D.Calisiyor, mesai && Yazilan == null, (int)Math.Min(86400, bosta.TotalSeconds)))
+            switch (nobetci.Bak(simdi, sn, y, mesai && Yazilan == null, (int)Math.Min(86400, bosta.TotalSeconds)))
             {
                 case NobetIsi.Indir:
-                    if (!D.Indir) break;
                     goz.SiteyiIndir();
-                    nobetci.Dondu();
-                    GozuKapat(15);
-                    bugunSayfa.Soyle("Süre doldu, siteyi indirdim.", goz.KalibaDon() ? "Kalıba dön, kaldığın yerden sür." : "Gerber'de kalıbı aç, gerisi gelir.", Renk.Uyari, 60);
-                    // Göz elle kapatılmışsa sitenin neden gittiği görünsün.
-                    if (!Visible || WindowState == FormWindowState.Minimized) { BugunAc(); GeciciGoster(15); }
+                    IndirdiKapatti("Pencereyi indirdim.");
+                    break;
+                case NobetIsi.Kapat:
+                    string ne = goz.Kapanacak;
+                    goz.Kapat();
+                    IndirdiKapatti(char.ToUpper(ne[0], Defter.Tr) + ne.Substring(1) + " kapattım.");
+                    break;
+                case NobetIsi.IsineDon:
+                    bugunSayfa.IsineDon();
+                    HaberVer(10);
                     break;
                 case NobetIsi.Mola:
                     bugunSayfa.Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300);
-                    BugunAc();
-                    GeciciGoster(40);
-                    break;
-                case NobetIsi.Baslat:
-                    Kr.Baslat(simdi, nobetci.Alacak);
-                    nobetci.Basladi();
-                    Disarida = null;
-                    bugunSayfa.Basladi();
-                    bugunSayfa.Soyle("Kalıba geçtin, kronometre başladı.", "", Renk.Vurgu, 20);
-                    Degisti();
+                    HaberVer(20);
                     break;
                 case NobetIsi.GozuAc: GozuAc(); break;
                 case NobetIsi.KasCat: Ortala(); break;
                 case NobetIsi.GozuKapat: GozuKapat(); break;
             }
             if (gozDegisti && ((simdi - gozKaydi).TotalSeconds >= 60 || simdi < gozKaydi)) GozKaydet(simdi);
-            return kalipta;
         }
-        bool kalipta;
+
+        void IndirdiKapatti(string baslik)
+        {
+            nobetci.Dondu();
+            GozuKapat();
+            bugunSayfa.Soyle(baslik, goz.KalibaDon() ? "Kalıba dön, kaldığın yerden sür." : "Gerber'de kalıbı aç, gerisi gelir.", Renk.Uyari, 60);
+            HaberVer(8);
+        }
 
         void GozKaydet(DateTime simdi)
         {
@@ -480,7 +477,7 @@ namespace Modelist
             Depo.GozKaydet(Gd, simdi);
         }
 
-        /// <summary>On saniyedir oyalanıyor: göz baktığı ekranın ortasına geçer.</summary>
+        /// <summary>On saniyedir uzakta: göz baktığı ekranın ortasına geçer.</summary>
         void Ortala()
         {
             oncekiYer = Location;
@@ -489,9 +486,11 @@ namespace Modelist
         }
         Point? oncekiYer;
 
-        /// <summary>Oyalanmadaki kaş ve bu gidişte geçen süre (göz ekranı için).</summary>
+        /// <summary>Kaş ve bu gidişte geçen süre (göz ekranı için).</summary>
         public bool KasCatik { get { return nobetci.KasCatik; } }
         public int BuGidis { get { return nobetci.BuGidis; } }
+        /// <summary>Geri sayımın sonunda kapanacak program ("Chrome'u"); yalnız pencere inecekse null.</summary>
+        public string Kapanacak { get { return nobetci.Kapatacak ? goz.Kapanacak : null; } }
 
         void GozuAc()
         {
@@ -528,7 +527,7 @@ namespace Modelist
             Deneme = simdi.AddMinutes(10);
             nobetci.YeniGun();
             BugunAc();
-            bugunSayfa.Soyle("Deneme başladı.", "Şimdi Instagram, YouTube ya da Alfa2'yi aç.", Renk.Vurgu, 600);
+            bugunSayfa.Soyle("Deneme başladı.", "Şimdi bir sosyal medya sitesi aç.", Renk.Vurgu, 600);
             Invalidate();
         }
 
@@ -537,18 +536,16 @@ namespace Modelist
             if (Deneme == null) return;
             DateTime simdi = Saat.Simdi;
             Deneme = null;
-            GozuKapat(0);
+            GozuKapat();
             D.KayitlariAl(Defter.Oku(denemeDefteri));
-            if (D.Calisiyor && simdi.Date == denemeGunu) { D.Nabiz = simdi; Kr.Devral(simdi); }
-            else D.Calisiyor = false;
             Gd.Koy(denemeGunu, denemeGozu);
             denemeDefteri = null;
             denemeGozu = null;
             Depo.Dondur = false;
             nobetci.YeniGun();
+            Sy.Unut();
+            SonKalip = Gd.SonKalip(simdi);
             hosgoru = simdi.AddSeconds(30);
-            Simdiki = null;
-            Disarida = null;
             Depo.Kaydet(D);
             Depo.GozKaydet(Gd, denemeGunu);
             BugunAc();
@@ -557,27 +554,16 @@ namespace Modelist
             Invalidate();
         }
 
-        /// <summary>Kapalıysa bir süreliğine görünür, dokunulmazsa kendisi gizlenir.</summary>
-        void GeciciGoster(int saniye)
-        {
-            bool gizli = !Visible || WindowState == FormWindowState.Minimized;
-            SessizGoster();
-            if (gizli) gizlenecek = Saat.Simdi.AddSeconds(saniye);
-        }
-        DateTime? gizlenecek;
-
-        /// <param name="bekle">Göz çıkmadan önce pencere kapalıysa kaç saniye sonra gizlensin</param>
-        void GozuKapat(int bekle = 0)
+        void GozuKapat()
         {
             if (!GozAcik) return;
             GozAcik = false;
             saat.Interval = 200;
             if (oncekiYer != null) { Location = oncekiYer.Value; oncekiYer = null; }
             try { SetWindowPos(Handle, (IntPtr)(-2), 0, 0, 0, 0, 0x0013); } catch { }
+            if (gizliydi) Hide();
             // Kalıba döndüyse bir söz: azar değil, dönüş kutlanır.
-            if (kalipta) bugunSayfa.Soyle("Döndün.", "Kalıp kaldığı yerden sürüyor.", Renk.Vurgu, 20);
-            if (gizliydi && bekle == 0) Hide();
-            else if (gizliydi) gizlenecek = Saat.Simdi.AddSeconds(bekle);
+            if (SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalSeconds < 5) { bugunSayfa.Soyle("Döndün.", "Kalıp kaldığı yerden sürüyor.", Renk.Vurgu, 20); if (gizliydi) HaberVer(4); }
             Invalidate();
         }
 
@@ -591,8 +577,8 @@ namespace Modelist
             }
             if (goz.KalibaDon())
             {
-                GozuKapat(1);
-                bugunSayfa.Basladi();
+                GozuKapat();
+                bugunSayfa.MesajSil();
                 return;
             }
             gizliydi = false;
@@ -600,26 +586,17 @@ namespace Modelist
             bugunSayfa.Soyle("Gerber'de kalıp açık değil.", "Önce Gerber'de kalıbı aç.", Renk.Murekkep, 30);
         }
 
-        /// <summary>Bugünün süresi, notları ve gözün bugünkü günlüğü silinir.</summary>
+        /// <summary>Bugünün süresi, notları ve gözün bugünkü günlüğü silinir. İşe geliş durur.</summary>
         public void GunuSifirla()
         {
-            Kr.GunuSifirla(Saat.Simdi);
+            Gun g = D.Al(Saat.Bugun);
+            int gelisDk = g == null ? 0 : g.Gelis;
+            Sy.GunuSifirla(Saat.Simdi);
+            if (gelisDk > 0) D.AlYadaAc(Saat.Bugun).Gelis = gelisDk;
             Gd.GunuSil(Saat.Bugun);
+            SonKalip = null;
             gozDegisti = true;
             GozKaydet(Saat.Simdi);
-            nobetci.ElleBitti();
-            Disarida = null;
-        }
-
-        /// <summary>Ayarlardaki "Göz beni izlesin" düğmesi.</summary>
-        public void GozDegistir()
-        {
-            D.Goz = !D.Goz;
-            Simdiki = null;
-            Disarida = null;
-            gozSaati = Saat.Simdi;
-            nobetci.YeniGun();
-            if (!D.Goz) GozuKapat();
         }
 
         public void TurSec(YerSuresi y, char tur)
@@ -633,9 +610,10 @@ namespace Modelist
 
         void BaslikYaz()
         {
-            string s = D.Calisiyor ? Sure.Kisa(D.Saniye(Saat.Bugun)) + (disaridaYazildi ? " (durdu)" : "") + " · " + Program.Ad : Program.Ad;
+            int sn = D.Saniye(Saat.Bugun);
+            string s = sn >= 60 ? Sure.Kisa(sn) + " · " + Program.Ad : Program.Ad;
             if (Text != s) Text = s;
-            string z = Program.Ad + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün" + (D.Calisiyor ? " · " + Sure.Uzun(D.Saniye(Saat.Bugun)) : "");
+            string z = Program.Ad + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün" + (sn >= 60 ? " · " + Sure.Uzun(sn) : "");
             if (tepsi.Text != z) tepsi.Text = z;
         }
 
@@ -718,6 +696,7 @@ namespace Modelist
 
         public void Goster()
         {
+            bildirim.Hide();
             if (!Visible) { Konumla(); Show(); }
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             TopMost = true;
@@ -761,16 +740,15 @@ namespace Modelist
                 {
                     D.TepsiBilgisi = true;
                     Depo.Kaydet(D);
-                    try { tepsi.ShowBalloonTip(6000, "Modelist saatin yanında", "Kronometre ve hatırlatmalar çalışmaya devam eder. Kapatmak için simgeye sağ tıkla, Çıkış.", ToolTipIcon.None); } catch { }
+                    try { tepsi.ShowBalloonTip(6000, "Modelist saatin yanında", "Günü izlemeye ve hatırlatmaya devam eder. Kapatmak için simgeye sağ tıkla, Çıkış.", ToolTipIcon.None); } catch { }
                 }
                 return;
             }
             saat.Stop();
             DenemeBitir();
-            // Çıkış'a basıldıysa kronometre de biter; Windows kapanıyorsa ya da güncelleniyorsa açılınca kaldığı yerden sürebilir.
-            if (cikiliyor && !guncelleniyor) Kr.Bitir(Saat.Simdi, Bosta(), !D.Goz);
             Depo.Kaydet(D);
             GozKaydet(Saat.Simdi);
+            bildirim.Dispose();
             tepsi.Visible = false;
             tepsi.Dispose();
             base.OnFormClosing(e);

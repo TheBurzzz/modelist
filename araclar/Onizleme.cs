@@ -33,9 +33,11 @@ namespace Modelist
 
         static Defter Ornek()
         {
-            var d = new Defter { Model = "ÖRNEK-24", ModelSaniye = 4 * 3600 + 1500, HedefDk = 180, HedefHaftasi = new DateTime(2026, 12, 21) };
-            Gunler(d, "11-02:95 11-03:120 11-04:60 11-05:185 11-06:190 11-09:181 11-10:40 11-13:182 11-16:195 11-17:200 11-18:181 11-19:90 11-20:185 11-23:210 11-24:188 11-25:183 11-26:i 11-27:190 11-30:182");
-            Gunler(d, "12-01:195 12-02:201 12-03:185 12-04:60 12-07:190 12-08:184 12-09:200 12-10:186 12-11:215 12-12:75 12-14:188 12-15:120 12-16:205 12-17:192 12-18:183 12-21:206");
+            var d = new Defter { Model = "ÖRNEK-24", ModelSaniye = 4 * 3600 + 1500, HedefHaftasi = new DateTime(2026, 12, 21), GelisBasi = new DateTime(2026, 12, 14), SonGun = new DateTime(2026, 12, 22) };
+            Gunler(d, "11-02:45 11-03:70 11-04:30 11-05:125 11-06:130 11-09:121 11-10:20 11-13:122 11-16:135 11-17:140 11-18:121 11-19:50 11-20:125 11-23:150 11-24:128 11-25:123 11-26:i 11-27:130 11-30:122");
+            Gunler(d, "12-01:135 12-02:141 12-03:125 12-04:30 12-07:130 12-08:124 12-09:140 12-10:126 12-11:155 12-12:45 12-14:128 12-15:80 12-16:145 12-17:132 12-18:123 12-21:146");
+            int[] gun = { 14, 15, 16, 17, 18, 21, 22 }, gelis = { 521, 532, 516, 528, 519, 524, 523 };
+            for (int i = 0; i < gun.Length; i++) d.AlYadaAc(new DateTime(2026, 12, gun[i])).Gelis = gelis[i];
             Action<int, string, string> n = (g, a, b) => { Gun k = d.AlYadaAc(new DateTime(2026, 12, g)); k.Ogrendim = a; k.Nereden = b; };
             n(21, "Kol takımında esneme payını ön koldan aldım.", "Yaka ve pat, sonra serileme.");
             n(18, "Pens kapatınca yan dikişi düzeltmeyi unutma.", "Kol evi");
@@ -65,12 +67,12 @@ namespace Modelist
 
         static void OrnekGoz(GozDefteri g)
         {
-            Gorulen(g, 14, "8:05 K40 Y12 K45 I9 K50 W2 E12 K53 -30 P95 O60 X25 Y20 -12 P70 G8 E40");
-            Gorulen(g, 15, "8:10 K25 A18 K35 I14 O40 K38 H7 K22 -34 P110 Y16 E45 -10 P60 X30 H6 I12");
-            Gorulen(g, 16, "8:02 K72 W1 K40 Y8 K53 E10 K40 -30 E75 P120 -15 P55 X20 I10");
-            Gorulen(g, 17, "8:04 K65 I6 K62 G3 K65 -30 P130 E50 -10 X35 P40 Y9");
-            Gorulen(g, 18, "8:03 K80 W2 K50 Y5 K53 H8 -30 P90 O60 -12 P75 X20");
-            Gorulen(g, 21, "8:01 K75 W2 K60 I4 K71 -32 P100 O55 -10 P60 X30 G6");
+            Gorulen(g, 14, "8:41 K40 Y12 K45 I9 K43 P20 E15 -45 P95 E40 X25 Y10 -12 P40 G8 E25 O20 P45");
+            Gorulen(g, 15, "8:52 K25 A18 K35 I14 E40 K20 H7 P20 -39 P110 Y16 O45 -10 P60 X30 H6 I12 P30");
+            Gorulen(g, 16, "8:36 K72 W1 K40 Y8 K33 E35 -45 E75 P120 -15 P35 X20 I10 P25");
+            Gorulen(g, 17, "8:48 K65 I6 K62 G3 K5 P30 -49 P130 E50 -10 X35 P40 Y9 P20");
+            Gorulen(g, 18, "8:39 K70 W2 K30 Y5 K23 H8 E40 -52 P90 O60 -12 P75 X20 P30");
+            Gorulen(g, 21, "8:44 K75 W2 K50 I4 K21 P20 -52 P100 O55 -10 P60 X30 G6 P20");
         }
 
         static void Ciz(string ad, Defter d, DateTime saat, Action<Pencere> hazirla, float s = 0)
@@ -104,96 +106,133 @@ namespace Modelist
             Action<Pencere, string> uzeri = (p, id) => Yaz(p, "uzerinde", id);
             Action<Defter, int> bugun = (x, sn) => x.AlYadaAc(b).Saniye = sn;
 
-            Ciz("01-baslamadi", Ornek(), b.AddHours(8.05), null);
-            Defter d = new Defter();
-            Ciz("02-ilk-acilis", d, b.AddHours(8.05), null);
-            d = Ornek(); bugun(d, 5077); d.Calisiyor = true; d.Nabiz = b.AddHours(9.6);
-            Ciz("03-suruyor", d, b.AddHours(9.6), null);
-            d = Ornek(); bugun(d, 5077); d.Al(new DateTime(2026, 12, 21)).Nereden = "";
-            d.Calisiyor = true; d.Nabiz = b.AddHours(9.6); d.Model = "";
-            Ciz("04-suruyor-notsuz", d, b.AddHours(9.6), null);
-            d = Ornek(); bugun(d, 11404); d.Calisiyor = true; d.Nabiz = b.AddHours(11.4);
-            Ciz("05-halka-kapandi", d, b.AddHours(11.4), p => { ((BugunSayfa)Oku(p, "bugunSayfa")).HalkaKapandi(); });
-            d = Ornek(); bugun(d, 11404);
-            Ciz("06-durdu", d, b.AddHours(12), null);
-            d = Ornek(); bugun(d, 11404); d.Al(b).Ogrendim = "Kol evinde 2 cm esneme bırakınca oturdu, bunu her modelde dene."; d.Al(b).Nereden = "Yaka serisi";
-            Ciz("07-notlar", d, b.AddHours(12), p => Yaz(Oku(p, "bugunSayfa"), "sifirSor", true));
+            Func<Pencere, BugunSayfa> ana = p => (BugunSayfa)Oku(p, "bugunSayfa");
+            const string Sabah = "8:43 K52 W1 K32";
+            Defter d = Ornek();
+            Ciz("01-geldi", d, b.AddMinutes(524), p => ana(p).Hatirlat("sabah"));
+            Ciz("02-ilk-acilis", new Defter(), b.AddMinutes(524), null);
+            d = Ornek(); bugun(d, 5077);
+            Ciz("03-kalipta", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); p.SonKalip = simdi; });
+            d.Al(new DateTime(2026, 12, 21)).Nereden = "";
+            Ciz("04-kalipta-notsuz", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); p.SonKalip = simdi; });
+            d = Ornek(); bugun(d, 5077);
+            Ciz("05-baska-is", d, b.AddMinutes(640), p => Gorulen(p.Gd, 22, Sabah + " P31"));
+            d = Ornek(); bugun(d, 3300);
+            Ciz("06-uzak", d, b.AddMinutes(624), p => { Gorulen(p.Gd, 22, "8:43 K55 P35 H11"); ana(p).Hatirlat("uzak", 2760); });
+            d = Ornek(); bugun(d, 7204);
+            Ciz("07-halka-kapandi", d, b.AddMinutes(650), p => { Gorulen(p.Gd, 22, Sabah + " P6 K36"); p.SonKalip = simdi; ana(p).HalkaKapandi(); });
+            const string Gun22 = "8:43 K52 W1 K32 P6 I4 K45 E30 -48 P105 O40 -12 P55 X25 Y6 H9 P42";
+            d = Ornek(); bugun(d, 7740);
+            Ciz("08-gun-sonu", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); ana(p).Hatirlat("aksam"); });
+            d = Ornek(); bugun(d, 7740); d.Al(b).Ogrendim = "Kol evinde 2 cm esneme bırakınca oturdu, bunu her modelde dene."; d.Al(b).Nereden = "Yaka serisi";
+            Ciz("09-notlar", d, b.AddMinutes(1070), p => { Gorulen(p.Gd, 22, Gun22); Yaz(ana(p), "sifirSor", true); });
             d = Ornek(); d.Al(new DateTime(2026, 12, 21)).Saniye = 1800; d.Al(new DateTime(2026, 12, 21)).Nereden = "";
-            Ciz("08-tehlike", d, b.AddHours(8), p => ((BugunSayfa)Oku(p, "bugunSayfa")).Hatirlat("sabah"));
-            d = Ornek(); d.Gunler.Remove(new DateTime(2026, 12, 21)); d.Gunler.Remove(new DateTime(2026, 12, 18));
-            Ciz("09-kirildi", d, b.AddHours(8), null);
+            Ciz("10-tehlike", d, b.AddMinutes(524), p => ana(p).Hatirlat("sabah"));
+            d = Ornek(); d.Al(new DateTime(2026, 12, 21)).Saniye = 0; d.Al(new DateTime(2026, 12, 21)).Nereden = ""; d.Al(new DateTime(2026, 12, 18)).Saniye = 0; d.Al(new DateTime(2026, 12, 18)).Nereden = "";
+            Ciz("11-kirildi", d, b.AddMinutes(524), null);
             d = Ornek(); bugun(d, 4000);
-            Ciz("10-model-bitti", d, b.AddHours(10), p => typeof(BugunSayfa).GetMethod("ModelBitti", Ozel).Invoke(Oku(p, "bugunSayfa"), null));
-            d = Ornek(); bugun(d, 4000);
-            Ciz("11-kendi-durdu", d, b.AddHours(13), p => ((BugunSayfa)Oku(p, "bugunSayfa")).KendiDurdu(b.AddHours(11).AddMinutes(58)));
+            Ciz("12-ogle", d, b.AddMinutes(721), p => { Gorulen(p.Gd, 22, "8:43 K66 P132"); ana(p).Hatirlat("ogle"); });
+            Ciz("12-devam", d, b.AddMinutes(812), p => { Gorulen(p.Gd, 22, "8:43 K66 P90 -40 P93"); ana(p).Hatirlat("devam"); });
+            Ciz("12-model-bitti", d, b.AddMinutes(600), p => { Gorulen(p.Gd, 22, "8:43 K66"); typeof(BugunSayfa).GetMethod("ModelBitti", Ozel).Invoke(ana(p), null); });
             // Göz
-            Action<Pencere, Yer, int, bool, float, float> gozac = (p, y, sn, catik, fx, fy) =>
+            Action<Pencere, int, bool, float, float> gozac = (p, sn, catik, fx, fy) =>
             {
-                p.GozAcik = true; p.OyalanmaYeri = y;
+                p.GozAcik = true;
                 object n = Oku(p, "nobetci"); Yaz(n, "oyalanmaSn", sn);
                 typeof(Nobetci).GetProperty("KasCatik").SetValue(n, catik, null);
-                ((BugunSayfa)Oku(p, "bugunSayfa")).Fare = () => new PointF(fx, fy);
+                ana(p).Fare = () => new PointF(fx, fy);
             };
-            d = Ornek(); bugun(d, 5077); d.Al(b).GozSayisi = 1;
-            Ciz("13-goz", d, b.AddHours(9.6).AddSeconds(1), p => { Gorulen(p.Gd, 22, "8:03 K85"); gozac(p, Ins, 8, false, -300, -120); });
-            d = Ornek(); bugun(d, 5077); d.Al(b).GozSayisi = 3;
-            Ciz("14-goz-catik", d, b.AddHours(9.6).AddSeconds(1), p => { Gorulen(p.Gd, 22, "8:03 K70 Y4 K11"); gozac(p, Yt, 13, true, 260, 90); });
-            d = Ornek(); bugun(d, 5077); d.Calisiyor = true; d.Nabiz = b.AddHours(9.6);
-            Ciz("15-cizerken-goz", d, b.AddHours(9.6), p => p.Simdiki = Kal);
-            Ciz("28-whatsapp", d, b.AddHours(9.6), p => { p.Simdiki = Wha; p.Disarida = b.AddHours(9.5); });
-            Ciz("16-disarida", d, b.AddHours(9.6), p => { p.Simdiki = Pas; p.Disarida = b.AddHours(9.5); });
-            Ciz("17-mola", d, b.AddHours(9.6), p => ((BugunSayfa)Oku(p, "bugunSayfa")).Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300));
-            Ciz("18-indirdi", d, b.AddHours(9.6), p => ((BugunSayfa)Oku(p, "bugunSayfa")).Soyle("Süre doldu, siteyi indirdim.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
-            d = Ornek();
-            Ciz("19-deneme", d, b.AddHours(10.5), p => { p.Deneme = b.AddHours(10.5).AddSeconds(561); ((BugunSayfa)Oku(p, "bugunSayfa")).Soyle("Deneme başladı.", "Şimdi Instagram, YouTube ya da Alfa2'yi aç.", Renk.Vurgu, 600); });
+            d = Ornek(); bugun(d, 5077);
+            Ciz("13-goz", d, b.AddMinutes(609).AddSeconds(1), p => gozac(p, 8, false, -300, -120));
+            Ciz("14-goz-catik", d, b.AddMinutes(609).AddSeconds(1), p => gozac(p, 13, true, 260, 90));
+            Ciz("15-goz-kapatacak", d, b.AddMinutes(609).AddSeconds(1), p => { gozac(p, 8, false, -120, -260); typeof(Nobetci).GetProperty("Kapatacak").SetValue(Oku(p, "nobetci"), true, null); Yaz(Oku(p, "goz"), "oyalananExe", "chrome"); });
+            Ciz("17-mola", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); ana(p).Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300); });
+            Ciz("18-indirdi", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); ana(p).Soyle("Pencereyi indirdim.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60); });
+            Ciz("19-deneme", Ornek(), b.AddMinutes(630), p => { p.Deneme = simdi.AddSeconds(561); ana(p).Soyle("Deneme başladı.", "Şimdi bir sosyal medya sitesi aç.", Renk.Vurgu, 600); });
 
-            d = Ornek(); bugun(d, 9000);
-            Ciz("12-ogle", d, b.AddHours(12), p => ((BugunSayfa)Oku(p, "bugunSayfa")).Hatirlat("ogle"));
+            // Sağ alttaki küçük haberler
+            Action<string, Defter, Action<BugunSayfa>> kucuk = (ad, x, ne) =>
+            {
+                using (var p = new Pencere(x, true, false))
+                {
+                    ne(ana(p));
+                    float h;
+                    using (var im = new Bitmap(10, 10)) using (Graphics g = Graphics.FromImage(im)) h = Bildirim.Ciz(new Tuval(g, olcek, new List<Alan>(), null, null), ana(p).Haber, 0, null);
+                    using (var im = new Bitmap((int)Math.Round(292 * olcek), (int)Math.Round(h * olcek), PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(im)) { g.Clear(Renk.Kart); Bildirim.Ciz(new Tuval(g, olcek, new List<Alan>(), null, null), ana(p).Haber, h, null); }
+                        im.Save(Path.Combine(klasor, ad + ".png"), ImageFormat.Png);
+                    }
+                    ((System.Windows.Forms.NotifyIcon)Oku(p, "tepsi")).Visible = false;
+                    ((System.Windows.Forms.Timer)Oku(p, "saat")).Stop();
+                }
+            };
+            simdi = b.AddMinutes(609);
+            d = Ornek(); bugun(d, 5077);
+            kucuk("60-haber-isine-don", d, x => x.IsineDon());
+            kucuk("61-haber-indirdi", d, x => x.Soyle("Pencereyi indirdim.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
+            kucuk("68-haber-kapatti", d, x => x.Soyle("Chrome'u kapattım.", "Kalıba dön, kaldığın yerden sür.", Renk.Uyari, 60));
+            kucuk("62-haber-uzak", d, x => x.Hatirlat("uzak", 2760));
+            kucuk("63-haber-mola", d, x => x.Soyle("1 saattir çiziyorsun, güzel.", "5 dakika kalk: su iç, esne, uzağa bak. Telefon dinlendirmiyor.", Renk.Vurgu, 300));
+            kucuk("64-haber-ara", d, x => x.Soyle("35 dk ara sayılmadı.", "Bilgisayara dokunmadın. Kâğıtta çalıştıysan say.", Renk.Murekkep, 180, "Say", null));
+            kucuk("65-haber-dondun", d, x => x.Soyle("Döndün.", "Kalıp kaldığı yerden sürüyor.", Renk.Vurgu, 20));
+            d = Ornek(); bugun(d, 7204);
+            kucuk("66-haber-halka", d, x => x.HalkaKapandi());
+            kucuk("67-haber-isine-don-kapali", d, x => x.IsineDon());
 
-            d = Ornek(); bugun(d, 11404); foreach (int g in new[] { 14, 15, 16, 17, 18, 21 }) d.Al(new DateTime(2026, 12, g)).GozSayisi = 22 - g;
-            Ciz("24-gun", d, b.AddHours(12), p => p.GunRaporuAc(new DateTime(2026, 12, 15)));
-            Ciz("25-gun-iyi", d, b.AddHours(12), p => p.GunRaporuAc(new DateTime(2026, 12, 18)));
-            Ciz("26-gun-tur", d, b.AddHours(12), p => { p.GunRaporuAc(new DateTime(2026, 12, 15)); Yaz(Oku(p, "raporSayfa"), "acikYer", "sYouTube"); Yaz(Oku(p, "raporSayfa"), "kaydir", 150f); });
-            Ciz("27-gun-bugun", d, b.AddHours(12), p => { Gorulen(p.Gd, 22, "8:03 K60 I4 K45 P12 K85"); p.GunRaporuAc(b); });
-            Ciz("20-takvim", d, b.AddHours(12), p => p.TakvimAc(new DateTime(2026, 12, 18)));
-            Ciz("21-takvim-duzelt", d, b.AddHours(12), p => { p.TakvimAc(new DateTime(2026, 12, 15)); Yaz(Oku(p, "takvimSayfa"), "duzelt", true); });
-            Ciz("22-takvim-kasim", d, b.AddHours(12), p => p.TakvimAc(new DateTime(2026, 11, 12)));
-            Ciz("23-yil", d, b.AddHours(12), p => { p.TakvimAc(b); Yaz(Oku(p, "takvimSayfa"), "yil", true); uzeri(p, "ay10"); });
+            d = Ornek(); bugun(d, 7740); foreach (int g in new[] { 14, 15, 16, 17, 18, 21 }) d.Al(new DateTime(2026, 12, g)).GozSayisi = 22 - g;
+            Action<Pencere> diger = p => Yaz(Oku(p, "raporSayfa"), "digerAcik", true);
+            Ciz("24-gun", d, b.AddMinutes(1065), p => p.GunRaporuAc(new DateTime(2026, 12, 15)));
+            Ciz("25-gun-diger", d, b.AddMinutes(1065), p => { p.GunRaporuAc(new DateTime(2026, 12, 15)); diger(p); Yaz(Oku(p, "raporSayfa"), "kaydir", 130f); });
+            Ciz("26-gun-iyi", d, b.AddMinutes(1065), p => { p.GunRaporuAc(new DateTime(2026, 12, 18)); Yaz(Oku(p, "raporSayfa"), "acikYer", "pExcel"); });
+            Ciz("27-gun-bugun", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); });
+            Ciz("20-takvim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 18)));
+            Ciz("21-takvim-duzelt", d, b.AddMinutes(1065), p => { p.TakvimAc(new DateTime(2026, 12, 15)); Yaz(Oku(p, "takvimSayfa"), "duzelt", true); });
+            Ciz("22-takvim-kasim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 11, 12)));
+            Ciz("23-yil", d, b.AddMinutes(1065), p => { p.TakvimAc(b); Yaz(Oku(p, "takvimSayfa"), "yil", true); uzeri(p, "ay10"); });
 
-            Ciz("30-hafta", d, b.AddHours(12), p => p.RaporAc());
-            Ciz("31-gecen-hafta", d, b.AddHours(12), p => { p.RaporAc(); Yaz(Oku(p, "raporSayfa"), "bas", new DateTime(2026, 12, 14)); });
-            Ciz("32-ay", d, b.AddHours(12), p => { p.RaporAc(); ((RaporSayfa)Oku(p, "raporSayfa")).DonemSec(Donem.Ay); });
-            Ciz("33-ay-alt", d, b.AddHours(12), p =>
+            Ciz("30-hafta", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.RaporAc(); });
+            Ciz("31-gecen-hafta", d, b.AddMinutes(1065), p => { p.RaporAc(); Yaz(Oku(p, "raporSayfa"), "bas", new DateTime(2026, 12, 14)); });
+            Ciz("32-ay", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.RaporAc(); ((RaporSayfa)Oku(p, "raporSayfa")).DonemSec(Donem.Ay); });
+            Ciz("33-ay-diger", d, b.AddMinutes(1065), p =>
             {
                 p.RaporAc();
                 ((RaporSayfa)Oku(p, "raporSayfa")).DonemSec(Donem.Ay);
+                diger(p);
                 using (var im = new Bitmap(320, 460)) using (Graphics g = Graphics.FromImage(im)) p.Boya(g);
-                Yaz(Oku(p, "raporSayfa"), "kaydir", 190f); uzeri(p, "c9");
+                Yaz(Oku(p, "raporSayfa"), "kaydir", 330f);
             });
-            Defter k = Ornek(); k.Al(new DateTime(2026, 12, 21)).Saniye = 70 * 60; k.AlYadaAc(b).Saniye = 100 * 60; k.AlYadaAc(b.AddDays(1)).Saniye = 0;
-            Ciz("34-kotuye", k, b.AddDays(1).AddHours(8), p => p.RaporAc());
-            Ciz("36-kotuye-ana", k, b.AddDays(1).AddHours(8), null);
-            k = Ornek(); foreach (int g in new[] { 14, 15, 16, 17, 18 }) k.Al(new DateTime(2026, 12, g)).Saniye = 95 * 60; k.Al(new DateTime(2026, 12, 21)).Saniye = 130 * 60; k.AlYadaAc(b).Saniye = 125 * 60;
-            Ciz("37-iyiye", k, b.AddDays(1).AddHours(8), p => p.RaporAc());
-            Ciz("35-bos-rapor", new Defter(), b.AddHours(8), p => p.RaporAc());
-            Ciz("40-ayarlar", d, b.AddHours(12), p => { p.YeniSurum = new GuncellemeBilgisi { Surum = "2.2.1" }; p.SayfaAc((Sayfa)Oku(p, "ayarSayfa")); });
+            Defter k = Ornek(); k.Al(new DateTime(2026, 12, 21)).Saniye = 50 * 60; k.AlYadaAc(b).Saniye = 70 * 60; k.AlYadaAc(b.AddDays(1)).Saniye = 0;
+            Ciz("34-kotuye", k, b.AddDays(1).AddHours(9), p => p.RaporAc());
+            k = Ornek(); foreach (int g in new[] { 14, 15, 16, 17, 18 }) k.Al(new DateTime(2026, 12, g)).Saniye = 65 * 60; k.Al(new DateTime(2026, 12, 21)).Saniye = 90 * 60; k.AlYadaAc(b).Saniye = 85 * 60;
+            Ciz("37-iyiye", k, b.AddDays(1).AddHours(9), p => p.RaporAc());
+            Ciz("35-bos-rapor", new Defter(), b.AddHours(9), p => p.RaporAc());
+            Ciz("40-ayarlar", d, b.AddMinutes(1065), p => { p.YeniSurum = new GuncellemeBilgisi { Surum = "3.0.1" }; p.AyarAc(); });
 
             // Kendini ayarlayan hedef
             Action<string, int, int, string, DateTime> hedef = (ad, once, yeni, haber, gun) =>
             {
                 Defter h = Ornek(); h.Gunler.Remove(new DateTime(2026, 12, 21)); h.HedefDk = yeni; h.HedefOnceki = once; h.HedefHaber = haber;
-                if (yeni < once) foreach (int g in new[] { 14, 16, 17 }) h.Al(new DateTime(2026, 12, g)).Saniye = 70 * 60;
+                if (yeni < once) foreach (int g in new[] { 14, 16, 17 }) h.Al(new DateTime(2026, 12, g)).Saniye = 50 * 60;
                 Ciz(ad, h, gun, p => ((BugunSayfa)Oku(p, "bugunSayfa")).HedefSoyle());
             };
-            hedef("41-hedef-artti", 180, 195, "hafta", new DateTime(2026, 12, 21, 8, 1, 0));
-            hedef("42-hedef-indi", 180, 165, "hafta", new DateTime(2026, 12, 21, 8, 1, 0));
-            d = new Defter { HedefHaber = "ilk", HedefOnceki = 180 };
-            Ciz("43-hedef-ilk", d, b.AddHours(11.3), p => ((BugunSayfa)Oku(p, "bugunSayfa")).HedefSoyle());
-            d = Ornek(); bugun(d, 11404);
-            Ciz("44-ayarlar", d, b.AddHours(12), p => p.AyarAc());
+            hedef("41-hedef-artti", 120, 135, "hafta", new DateTime(2026, 12, 21, 8, 44, 0));
+            hedef("42-hedef-indi", 135, 120, "hafta", new DateTime(2026, 12, 21, 8, 44, 0));
+            d = Ornek(); bugun(d, 7740);
+            Ciz("44-ayarlar", d, b.AddMinutes(1065), p => p.AyarAc());
+
+            // Kara liste
+            Ciz("45-kara-bos", d, b.AddMinutes(609), p => p.KaraAc());
+            string st;
+            foreach (string l in new[] { "https://www.ornek-haber.com/spor", "ornek-video.net", "https://ornek-alisveris.com/" }) KaraListe.Ekle(d, l, b.AddDays(-3), out st);
+            KaraListe.Cikar(d, d.Kara[1], b);
+            Ciz("46-kara", d, b.AddMinutes(609), p => { p.KaraAc(); object ks = Oku(p, "karaSayfa"); Yaz(ks, "soz", "ornek-alisveris.com eklendi."); });
+            for (int i = 1; i < 8; i++) KaraListe.Ekle(d, "ornek-site-" + i + ".com", b, out st);
+            Ciz("47-kara-uzun", d, b.AddMinutes(609), p => { p.KaraAc(); Yaz(Oku(p, "karaSayfa"), "kaydir", 1000f); });
+            Ciz("48-ayarlar-kara", d, b.AddMinutes(609), p => p.AyarAc());
 
             // Yazdırma sayfası
-            simdi = b.AddHours(12);
+            simdi = b.AddMinutes(1065);
             var gz = new GozDefteri(); OrnekGoz(gz);
             for (int i = 0; i < 3; i++)
                 using (var im = new Bitmap(827, 1169))

@@ -5,7 +5,7 @@ namespace Modelist
 {
     /// <summary>
     /// Zincir kuralı: hedefi dolduran her gün bir halkadır. Bir iş günü açık kalırsa zincir kopmaz, ertesi iş günü
-    /// kapatınca onarılır. İki iş günü üst üste açık kalırsa kırılır. Hafta sonu, resmî tatil ve izinli gün sayılmaz;
+    /// kapatınca onarılır. İki iş günü üst üste açık kalırsa kırılır. Hafta sonu, resmî tatil, izinli gün ve işe gelinmeyen gün sayılmaz;
     /// o günlerde de hedef dolarsa halka eklenir.
     /// </summary>
     internal static class Zincir
@@ -26,7 +26,10 @@ namespace Modelist
             if (g.DayOfWeek == DayOfWeek.Saturday && !d.Cumartesi) return false;
             if (ResmiTatil(g)) return false;
             Gun k = d.Al(g);
-            return k == null || !k.Izinli;
+            if (k != null && k.Izinli) return false;
+            // Bilgisayara hiç dokunulmayan geçmiş gün: işte değildi.
+            if (d.GelisBasi != default(DateTime) && g >= d.GelisBasi && g < d.SonGun) return k != null && (k.Gelis > 0 || k.Saniye > 0);
+            return true;
         }
 
         public static bool Halka(Defter d, DateTime g)

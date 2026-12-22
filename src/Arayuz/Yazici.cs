@@ -8,8 +8,8 @@ using System.Windows.Forms;
 
 namespace Modelist
 {
-    /// <summary>Günlük, haftalık ve aylık dökümü A4'e basar. Kâğıtta site adları yazmaz; siteler "İnternet",
-    /// WhatsApp ve e-posta "Haberleşme" diye toplanır.</summary>
+    /// <summary>Günlük, haftalık ve aylık dökümü A4'e basar. Kâğıtta site adları yazmaz; iş siteleri "İnternet",
+    /// WhatsApp ve e-posta "Haberleşme", iş dışı her şey "Diğer" diye toplanır.</summary>
     internal static class Yazici
     {
         public static void Yazdir(IWin32Window sahip, Defter d, GozDefteri g, Rapor r) { Bas(sahip, new Belge(d, g, r)); }
@@ -111,7 +111,7 @@ namespace Modelist
 
             static string Sr(int sn) { return sn < 60 ? "–" : Sure.Uzun(sn); }
             int Is(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(v => v == Tur.Is); }
-            int Oy(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(Tur.Oyalandi); }
+            int Oy(DateTime t) { GozGunu g = goz.Al(t); return g == null ? 0 : g.Toplam(Tur.Disi); }
 
             float DonemBasligi(Graphics g, float x, float y, float w)
             {
@@ -143,20 +143,21 @@ namespace Modelist
                 if (gz != null && gz.Dakikalar.Count > 0)
                 {
                     int b, so;
-                    GozCizim.Aralik(d, gz, out b, out so);
+                    GozCizim.Aralik(d, tek, gz, out b, out so);
                     using (var z = new SolidBrush(Renk.Oluk)) g.FillRectangle(z, x, y, w, 26);
                     foreach (GozGunu.Parca p in gz.Parcalar())
                         using (var c = new SolidBrush(GozCizim.TurRengi(gz.Yerler[p.Sira].Tur)))
                             g.FillRectangle(c, x + (p.Bas - b) * w / (so - b), y, (p.Son - p.Bas) * w / (so - b) + 0.3f, 26);
-                    int saat = (so - b) / 60;
-                    for (int i = 0; i <= saat; i++)
+                    int adim = so - b > 10 * 60 ? 2 : 1;
+                    for (int i = (b + 59) / 60; i * 60 <= so; i++)
                     {
-                        string yz = (b / 60 + i).ToString("00");
-                        float tw = g.MeasureString(yz, fs).Width, sx = x + w * i / saat;
-                        g.DrawString(yz, fs, s, i == 0 ? sx - 2 : i == saat ? sx - tw + 2 : sx - tw / 2, y + 28);
+                        if (i % adim != 0) continue;
+                        string yz = i.ToString("00");
+                        float tw = g.MeasureString(yz, fs).Width, sx = x + w * (i * 60 - b) / (so - b);
+                        g.DrawString(yz, fs, s, Math.Max(x - 2, Math.Min(x + w - tw + 2, sx - tw / 2)), y + 28);
                     }
                     y += 56;
-                    Kutular(g, x, y, w, "Kalıp", Sure.Uzun(sn), "Başka iş", Sr(Is(tek)), "Oyalanma", Sr(Oy(tek)));
+                    Kutular(g, x, y, w, "Kalıp", Sure.Uzun(sn), "Başka iş", Sr(Is(tek)), "Diğer", Sr(Oy(tek)));
                     y += 52;
                 }
                 foreach (var n in new[] { new[] { "Ne öğrendin", k == null ? "" : k.Ogrendim }, new[] { "Sıradaki", k == null ? "" : k.Nereden } })
@@ -183,7 +184,7 @@ namespace Modelist
                 float kIs = x + 330, kOy = x + 410, kNot = gozVar ? x + 490 : x + 340;
                 g.DrawString("Gün", fs, s, x, y);
                 g.DrawString("Kalıp", fs, s, x + 140, y);
-                if (gozVar) { g.DrawString("Başka iş", fs, s, kIs, y); g.DrawString("Oyalanma", fs, s, kOy, y); }
+                if (gozVar) { g.DrawString("Başka iş", fs, s, kIs, y); g.DrawString("Diğer", fs, s, kOy, y); }
                 g.DrawString("Öğrendiklerin", fs, s, kNot, y);
                 y += 18;
                 int enCok = 1;
@@ -211,17 +212,17 @@ namespace Modelist
 
             static readonly HashSet<string> Haberlesme = new HashSet<string> { "WhatsApp", "E-posta", "Gmail" };
 
-            /// <summary>Programlar. Siteler tek tek değil, "İnternet" (iş) ve "İnternet, oyalanma" olarak yazılır.</summary>
+            /// <summary>Programlar. İş siteleri "İnternet", iş dışı her şey "Diğer" olarak toplanır.</summary>
             void Yerler(Graphics g, float x, ref float y, float w, float alt)
             {
                 List<YerSuresi> hepsi = r != null ? goz.Topla(r.Bas, r.Son) : goz.Topla(tek, tek);
                 var l = new List<YerSuresi>();
                 foreach (YerSuresi v in hepsi)
                 {
-                    bool oy = Tur.Oyalandi(v.Tur);
-                    string ad = !oy && Haberlesme.Contains(v.Ad) ? "Haberleşme" : !v.Site ? v.Ad : oy ? "İnternet, oyalanma" : "İnternet";
+                    bool oy = Tur.Disi(v.Tur);
+                    string ad = oy ? "Diğer" : Haberlesme.Contains(v.Ad) ? "Haberleşme" : v.Site ? "İnternet" : v.Ad;
                     YerSuresi e = l.Find(z => z.Ad == ad);
-                    if (e == null) l.Add(e = new YerSuresi { Ad = ad, Tur = v.Site && oy ? Tur.Oyalanma : v.Tur });
+                    if (e == null) l.Add(e = new YerSuresi { Ad = ad, Tur = v.Tur });
                     e.Saniye += v.Saniye;
                 }
                 l = l.Where(v => v.Saniye >= 60).OrderByDescending(v => v.Saniye).Take(14).ToList();

@@ -10,8 +10,8 @@ namespace Modelist
 
         public override void Acildi() { P.GuncellemeSor(); }
 
-        const float Bas = 50, Sat = 32;
-        const int Satirlar = 7;
+        const float Bas = 50, Sat = 36;
+        const int Satirlar = 6;
 
         public override void Ciz(Tuval t)
         {
@@ -20,37 +20,31 @@ namespace Modelist
             Satir(t, 0, "Günlük hedef", Sure.Uzun(D.HedefSn), delegate (int yon) { HedefPlani.Sec(D, D.HedefDk + yon * HedefPlani.Adim, Saat.Bugun); });
             Anahtar(t, 1, "otohedef", "Hedefi program ayarlasın", D.OtoHedef, delegate { D.OtoHedef = !D.OtoHedef; },
                 "Her hafta başı geçen haftaya bakar: 5 günün 4'ünde halka kapandıysa hedef 15 dk artar, 3'ünde aynı kalır, daha azsa iner. 1 ile 4 saat arasında tutar. Elle değiştirince oradan devam eder.");
-            Satir(t, 2, "İş başı", D.IsBasi.ToString(@"hh\:mm"), delegate (int yon) { D.IsBasi = Kaydir(D.IsBasi, yon, 5, 11); });
-            Satir(t, 3, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int yon) { D.Ogle = Kaydir(D.Ogle, yon, 11, 15); });
+            Satir(t, 2, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int yon) { D.Ogle = Kaydir(D.Ogle, yon, 11, 15); });
+            Satir(t, 3, "İş sonu", D.IsSonu.ToString(@"hh\:mm"), delegate (int yon) { D.IsSonu = Kaydir(D.IsSonu, yon, 15, 22); });
             Anahtar(t, 4, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
-            Anahtar(t, 5, "goz", "Göz beni izlesin", D.Goz, P.GozDegistir);
-            Anahtar(t, 6, "indir", "Oyalanınca siteyi indirsin", D.Goz && D.Indir, delegate { if (D.Goz) D.Indir = !D.Indir; });
+            Baglanti(t, 5, "karaliste", "Kara liste", D.Kara.Count == 0 ? "site ekle" : D.Kara.Count + " site", P.KaraAc);
 
             float y = Bas + Satirlar * Sat + 8;
-            if (D.Goz)
+            // Göz çıkınca gösterilen plan
+            bool yaziliyor = P.Yazilan == "soz", uz = t.Uzerinde("soz");
+            float ky = y;
+            t.Kutu(16, y, 288, 29, 8, Renk.Kart);
+            t.Cerceve(16, y, 288, 29, 8, yaziliyor ? Renk.Vurgu : uz ? Renk.Orta : Renk.Kenar, yaziliyor ? 1.4f : 1f);
+            if (!yaziliyor)
             {
-                // Göz çıkınca gösterilen plan
-                bool yaziliyor = P.Yazilan == "soz", u = t.Uzerinde("soz");
-                float ky = y;
-                t.Kutu(16, y, 288, 29, 8, Renk.Kart);
-                t.Cerceve(16, y, 288, 29, 8, yaziliyor ? Renk.Vurgu : u ? Renk.Orta : Renk.Kenar, yaziliyor ? 1.4f : 1f);
-                if (!yaziliyor)
+                bool bos = D.Soz.Length == 0;
+                t.Yaz(bos ? "Göz çıkınca sana ne desin?" : "“" + D.Soz + "”", 13f, Kalinlik.Duz, bos ? Renk.Soluk : Renk.Murekkep, 27, y, 266, 29);
+                t.Alan("soz", 16, y, 288, 29, delegate
                 {
-                    bool bos = D.Soz.Length == 0;
-                    t.Yaz(bos ? "Göz çıkınca sana ne desin?" : "“" + D.Soz + "”", 13f, Kalinlik.Duz, bos ? Renk.Soluk : Renk.Murekkep, 27, y, 266, 29);
-                    t.Alan("soz", 16, y, 288, 29, delegate
-                    {
-                        P.Yazdir("soz", 27, ky, 266, 29, D.Soz, "ör. Instagram'ı açarsam hemen kalıba dönerim.", 80, HorizontalAlignment.Left, Renk.Kart, delegate (string s) { D.Soz = s; }, null);
-                    }, "Göz çıkınca gösterilir. “Olursa, yaparım” diye yazılan plan daha çok işe yarıyor.");
-                }
-                y += 36;
-                float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
-                t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
-                y += 25;
+                    P.Yazdir("soz", 27, ky, 266, 29, D.Soz, "ör. Kalıptan çıkarsam hemen dönerim.", 80, HorizontalAlignment.Left, Renk.Kart, delegate (string s) { D.Soz = s; }, null);
+                }, "Göz çıkınca gösterilir. “Olursa, yaparım” diye yazılan plan daha çok işe yarıyor.");
             }
-            t.Paragraf(D.Goz
-                ? "Göz yalnız öndeki programın ve sitenin adına, süresine bakar. Sayfaların içine bakmaz. Kayıt bu bilgisayarda kalır."
-                : "Göz kapalı: kronometre Başlat ile Bitir arasını sayar, nerede olduğuna bakmaz.",
+            y += 36;
+            float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
+            t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
+            y += 25;
+            t.Paragraf("Gün, bilgisayara ilk dokunduğun an başlar. Göz yalnız öndeki programın ve sitenin adına, süresine bakar. Kayıt bu bilgisayarda kalır.",
                 12f, Kalinlik.Duz, Renk.Soluk, 18, y, 284, 50);
 
             float vw = t.En("Modelist " + Program.Surum, 12.5f, Kalinlik.Yari) + 3, vx = 160 - (vw + 28) / 2;
@@ -77,6 +71,17 @@ namespace Modelist
             t.Kutu(254, y + Sat / 2 - 10, 36, 20, 10, acik ? Renk.Vurgu : Renk.Silik);
             t.Daire(acik ? 280 : 264, y + Sat / 2, 7.4f, Color.White);
             t.Alan(id, 16, y + 1, 288, Sat - 2, delegate { isi(); P.Degisti(); }, ipucu);
+        }
+
+        void Baglanti(Tuval t, int i, string id, string ad, string deger, Action ac)
+        {
+            float y = Bas + i * Sat;
+            Ayrac(t, i);
+            Color c = t.Uzerinde(id) ? Renk.Vurgu : Renk.Soluk;
+            t.Yaz(ad, 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, y, 120, Sat);
+            t.Yaz(deger, 13f, Kalinlik.Duz, c, 150, y, 118, Sat, Hiza.Sag);
+            t.OkBasi(280, y + Sat / 2, 9, true, c, 1.7f);
+            t.Alan(id, 16, y + 1, 288, Sat - 2, ac);
         }
 
         void Satir(Tuval t, int i, string ad, string deger, Action<int> degistir)

@@ -2,40 +2,43 @@ using System;
 
 namespace Modelist
 {
-    internal enum NobetIsi { Yok, Baslat, GozuAc, KasCat, Indir, GozuKapat, Mola }
+    internal enum NobetIsi { Yok, GozuAc, KasCat, Indir, Kapat, GozuKapat, IsineDon, Mola }
 
     /// <summary>
-    /// Gözün kararları. Kalıba geçilince kronometreyi başlatır. Sosyal medyada ve oyunda üç saniyede göz çıkar, onuncu
-    /// saniyede ekranın ortasına geçip kaşını çatar, yirminci saniyede site simge durumuna iner. İşe dönülünce göz kapanır.
-    /// Bir saat kesintisiz çizince mola hatırlatır.
+    /// Gözün kararları. Sosyal medyada ve oyunda üç saniyede göz çıkar, onuncu saniyede ekranın ortasına geçip kaşını
+    /// çatar, yirminci saniyede pencere simge durumuna iner. Oyun ya da kara listedeki bir siteyse aynı gün ikinci geri
+    /// sayımın sonunda program kapatılır. İşe dönülünce göz kapanır. Başka sitelerde önce ne yapıldığına bakılır; iki dakika
+    /// gezinilirse sağ altta "İşine dön" denir. Bir saat kesintisiz çizince mola hatırlatır.
     /// </summary>
     internal sealed class Nobetci
     {
-        public const int BaslatSn = 30, GozSn = 3, KasSn = 10, IndirSn = 20, MolaSn = 3600;
-        static readonly TimeSpan Erteleme = TimeSpan.FromMinutes(1), BitirAcikligi = TimeSpan.FromMinutes(2);
-        const int DonusSn = 3, KisaAyrilisSn = 120, DinlenmeSn = 180;
+        public const int GozSn = 3, KasSn = 10, IndirSn = 20, GezinmeSn = 120, MolaSn = 3600;
+        static readonly TimeSpan Erteleme = TimeSpan.FromMinutes(1), GezinmeArasi = TimeSpan.FromMinutes(5);
+        const int DonusSn = 3, KisaAyrilisSn = 120, DinlenmeSn = 180, IndirildiSn = 8;
 
-        DateTime? kalipDisi;        // kalıptan çıkılan an
-        bool bitirdi;               // Bitir'e elle basıldı: kalıptan bir çıkıp dönene kadar kendiliğinden başlamaz
-        int kalipSn, oyalanmaSn, donusSn;
+        int oyalanmaSn, donusSn;
         int kesintisizSn, ayrilisSn;
+        int gezinmeSn, gezinmeDisiSn;
+        int gozSn = GozSn;      // indirilen pencere geri açılınca orada kalmış sekmeyi kapatacak kadar bekler
         bool molaSoylendi, indirildi;
-        DateTime sessiz = DateTime.MinValue;
+        bool karaIndi;          // kara listedeki bir yer bugün bir kez indirildi: bundan sonrası kapatılır
+        DateTime sessiz = DateTime.MinValue, gezinmeSessiz = DateTime.MinValue;
 
         /// <summary>Göz açık mı.</summary>
         public bool Acik { get; private set; }
         /// <summary>On saniyedir hâlâ orada.</summary>
         public bool KasCatik { get; private set; }
+        /// <summary>Bu geri sayımın sonunda pencere inmeyecek, program kapanacak.</summary>
+        public bool Kapatacak { get; private set; }
         /// <summary>Bu gidişte oyalanılan süre (sn).</summary>
         public int BuGidis { get { return oyalanmaSn; } }
-
-        /// <summary>Kendiliğinden başlarken kronometreye yazılacak süre: başlamadan önce kalıpta geçen saniyeler.</summary>
-        public int Alacak { get { return kalipSn; } }
+        /// <summary>İnternette gezinilen süre (sn); bir dakika başka işe dönülünce sıfırlanır.</summary>
+        public int Gezinme { get { return gezinmeSn; } }
 
         /// <param name="yer">Öndeki yer; bilgisayar başında kimse yoksa null</param>
         /// <param name="uyarabilir">İş günü ve mesai içinde (öğle arası değil)</param>
         /// <param name="bostaSn">Klavye ve fareye ne kadardır dokunulmadı</param>
-        public NobetIsi Bak(DateTime simdi, int sn, Yer yer, bool calisiyor, bool uyarabilir, int bostaSn = 0)
+        public NobetIsi Bak(DateTime simdi, int sn, Yer yer, bool uyarabilir, int bostaSn = 0)
         {
             bool kalip = yer != null && yer.Tur == Tur.Kalip, oyalanma = yer != null && Tur.Oyalandi(yer.Tur);
 
@@ -47,13 +50,11 @@ namespace Modelist
                 if (oyalanma || bostaSn >= DinlenmeSn || ayrilisSn > KisaAyrilisSn) { kesintisizSn = 0; molaSoylendi = false; }
             }
 
-            if (kalip) kalipDisi = null;
-            else
-            {
-                if (kalipDisi == null) kalipDisi = simdi;
-                if (bitirdi && simdi - kalipDisi.Value >= BitirAcikligi) bitirdi = false;
-                if (simdi - kalipDisi.Value > TimeSpan.FromSeconds(60)) kalipSn = 0;
-            }
+            // Gezinme: Chrome'u açmak, Google'da aramak sayılmaz; başka sitelerde geçen süre birikir.
+            bool gezinme = yer != null && yer.Tur == Tur.Gezinme;
+            if (!uyarabilir) gezinmeSn = 0;
+            else if (gezinme) { gezinmeSn += sn; gezinmeDisiSn = 0; }
+            else if ((gezinmeDisiSn += sn) >= 60) { gezinmeSn = 0; gezinmeSessiz = DateTime.MinValue; }
 
             if (oyalanma)
             {
@@ -68,11 +69,20 @@ namespace Modelist
                     return NobetIsi.GozuKapat;
                 }
                 oyalanmaSn += sn;
-                // Göz elle kapatılmış olsa da süre dolunca site iner.
-                if (!indirildi && oyalanmaSn >= IndirSn) { indirildi = true; return NobetIsi.Indir; }
-                if (!Acik && simdi >= sessiz && oyalanmaSn >= GozSn)
+                bool kara = yer.Tur == Tur.Oyun;
+                Kapatacak = kara && karaIndi;
+                // Göz elle kapatılmış olsa da süre dolunca site iner; kara listedeyse ikincide kapanır.
+                if (!indirildi && oyalanmaSn >= IndirSn)
+                {
+                    indirildi = true;
+                    if (Kapatacak) return NobetIsi.Kapat;
+                    if (kara) karaIndi = true;
+                    return NobetIsi.Indir;
+                }
+                if (!Acik && simdi >= sessiz && oyalanmaSn >= (kara ? GozSn : gozSn))
                 {
                     Acik = true;
+                    gozSn = GozSn;
                     KasCatik = false;
                     return NobetIsi.GozuAc;
                 }
@@ -83,34 +93,34 @@ namespace Modelist
             donusSn += sn;
             if (donusSn >= DonusSn)
             {
+                if (oyalanmaSn > 0) gozSn = GozSn;
                 oyalanmaSn = 0;
                 KasCatik = indirildi = false;
                 sessiz = DateTime.MinValue;     // gidip geldiyse göz yine hemen çıkar
                 if (Acik) { Acik = false; return NobetIsi.GozuKapat; }
             }
 
-            if (kalip && !calisiyor && !bitirdi)
-            {
-                kalipSn += sn;
-                if (kalipSn >= BaslatSn) return NobetIsi.Baslat;
-            }
-            if (kalip && calisiyor && uyarabilir && !molaSoylendi && kesintisizSn >= MolaSn) { molaSoylendi = true; return NobetIsi.Mola; }
+            if (gezinme && uyarabilir && gezinmeSn >= GezinmeSn && simdi >= gezinmeSessiz) { gezinmeSessiz = simdi + GezinmeArasi; return NobetIsi.IsineDon; }
+            if (kalip && uyarabilir && !molaSoylendi && kesintisizSn >= MolaSn) { molaSoylendi = true; return NobetIsi.Mola; }
             return NobetIsi.Yok;
         }
 
-        public void Basladi() { kalipSn = 0; bitirdi = false; }
-        public void ElleBitti() { kalipSn = 0; bitirdi = true; }
-
         public void YeniGun()
         {
-            kalipSn = oyalanmaSn = donusSn = kesintisizSn = ayrilisSn = 0;
-            bitirdi = molaSoylendi = indirildi = KasCatik = false;
-            sessiz = DateTime.MinValue;
+            oyalanmaSn = donusSn = kesintisizSn = ayrilisSn = 0;
+            gozSn = GozSn;
+            molaSoylendi = indirildi = KasCatik = karaIndi = Kapatacak = false;
+            gezinmeSn = gezinmeDisiSn = 0;
+            sessiz = gezinmeSessiz = DateTime.MinValue;
         }
 
-        /// <summary>Site indirildi ya da "Kalıba dön"e basıldı: göz kapanır, yeniden girerse hemen çıkar.</summary>
+        /// <summary>
+        /// Site indirildi ya da "Kalıba dön"e basıldı: göz kapanır. O pencere simge durumunda durduğu için Chrome'a
+        /// basınca aynı sayfa geri gelir; bir sonraki seferde göz çıkmadan önce kapatmaya yetecek kadar beklenir.
+        /// </summary>
         public void Dondu()
         {
+            gozSn = IndirildiSn;
             Acik = KasCatik = indirildi = false;
             oyalanmaSn = 0;
             sessiz = DateTime.MinValue;

@@ -25,6 +25,8 @@ namespace Modelist
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
         [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int n);
+        [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr h, bool altTab);
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint hak, bool miras, uint pid);
@@ -42,9 +44,41 @@ namespace Modelist
 
         /// <summary>En son bakılan pencere (Modelist'in kendisi değil) ve oyalanılan pencere.</summary>
         IntPtr sonPencere, oyalanan;
+        string sonExe = "", oyalananExe = "";
 
         /// <summary>Son bakılan pencerede oyalanılıyor: indirilecek olan odur (sonradan tıklanan masaüstü ya da görev çubuğu değil).</summary>
-        public void Oyalaniyor() { oyalanan = sonPencere; }
+        public void Oyalaniyor() { oyalanan = sonPencere; oyalananExe = sonExe; }
+
+        /// <summary>Kapatılacak programın adı, cümledeki hâliyle: "Chrome'u".</summary>
+        public string Kapanacak { get { return Taniyici.Belirt(oyalananExe); } }
+
+        /// <summary>
+        /// Kara listedeki yerin penceresini kapatır, içindeki bütün sekmelerle. Önce düzgünce; "çıkmak istiyor musunuz"
+        /// diye sorup üç saniye sonra hâlâ açıksa programı durdurur.
+        /// </summary>
+        public void Kapat()
+        {
+            IntPtr h = oyalanan;
+            string exe = oyalananExe;
+            oyalanan = IntPtr.Zero;
+            uint pid;
+            if (h == IntPtr.Zero || GetWindowThreadProcessId(h, out pid) == 0 || pid == ben) return;
+            PostMessageW(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+            if (exe == "applicationframehost" || exe == "explorer") return;      // Windows'un ortak çerçevesi: durdurulmaz
+            var t = new Thread(delegate ()
+            {
+                Thread.Sleep(3000);
+                try
+                {
+                    uint p2;
+                    if (!IsWindow(h) || !IsWindowVisible(h) || GetWindowThreadProcessId(h, out p2) == 0 || p2 != pid) return;
+                    using (Process p = Process.GetProcessById((int)pid)) p.Kill();
+                }
+                catch (Exception ex) { Kayit.Yaz("Kapatılamadı: " + ex.Message); }
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
 
         /// <summary>Oyalanılan pencereyi simge durumuna indirir. Kapatmaz, bir şey silinmez.</summary>
         public void SiteyiIndir()
@@ -67,12 +101,13 @@ namespace Modelist
             if (pid == ben) { Kendisi = true; return null; }
             sonPencere = h;
             Surec s = SurecAl(pid);
+            sonExe = s.Exe;
             if (s.Exe == "applicationframehost")
             {
                 // Mağaza uygulamaları ortak bir çerçevede açılır; asıl program içindeki penceredir.
                 IntPtr ic = FindWindowExW(h, IntPtr.Zero, "Windows.UI.Core.CoreWindow", null);
                 uint p2;
-                if (ic != IntPtr.Zero && GetWindowThreadProcessId(ic, out p2) != 0 && p2 != pid) s = SurecAl(p2);
+                if (ic != IntPtr.Zero && GetWindowThreadProcessId(ic, out p2) != 0 && p2 != pid) { s = SurecAl(p2); sonExe = "applicationframehost"; }
             }
             if (s.Exe.Length == 0 || s.Exe == "lockapp" || s.Exe == "logonui" || s.Exe.EndsWith(".scr", StringComparison.Ordinal)) return null;
 
@@ -88,8 +123,9 @@ namespace Modelist
             Yer y = Taniyici.Bul(s.Exe, s.Yol, s.Aciklama, baslik, site, sonKalip);
             if (internet)
             {
-                // Yeni sayfanın adresi bir an sonra okunacak: o ana kadar "Chrome" diye yazılmasın.
-                if (okunuyor && sonInternet != null && y.Tur == Tur.Is && y.Site) return sonInternet;
+                // Yeni sayfanın adresi bir an sonra okunacak: o ana kadar "Chrome" diye yazılmasın. Ama önceki yer
+                // sosyal medya ya da oyunsa ona yakıştırılmaz: yalnız Chrome açılmış olabilir.
+                if (okunuyor && sonInternet != null && !Tur.Oyalandi(sonInternet.Tur) && y.Tur == Tur.Is && y.Site) return sonInternet;
                 sonInternet = y;
             }
             else sonInternet = null;
@@ -198,10 +234,11 @@ namespace Modelist
         readonly object kilit = new object();
         readonly AutoResetEvent uyan = new AutoResetEvent(false);
         Thread is_;
-        IntPtr istenen, okunan;
-        string istenenBaslik = "", okunanBaslik = "", okunanSite = "";
-        DateTime istek, okuma;
-        bool kapali;
+        IntPtr istenen;
+        string istenenBaslik = "";
+        DateTime istek;
+        readonly AdresHafizasi hafiza = new AdresHafizasi();
+        bool kapali, okundu;
 
         public string Site(IntPtr pencere, string baslik, out bool okunuyor)
         {
@@ -225,9 +262,10 @@ namespace Modelist
                     uyan.Set();
                 }
                 // Sayfa yeni değiştiyse eski siteyi yeni sayfaya yazma: önce okunsun (o arada başlığa bakılır).
-                if (pencere == okunan && baslik == okunanBaslik) return okunanSite;
-                okunuyor = okuma != default(DateTime);
-                return "";
+                bool bekleniyor;
+                string site = hafiza.Al(pencere.ToInt64(), baslik, out bekleniyor);
+                okunuyor = bekleniyor && okundu;
+                return site;
             }
         }
 
@@ -254,10 +292,8 @@ namespace Modelist
                 }
                 lock (kilit)
                 {
-                    okunan = h;
-                    okunanBaslik = b;
-                    okuma = DateTime.UtcNow;
-                    if (s != null) okunanSite = s;
+                    hafiza.Yaz(h.ToInt64(), b, s);
+                    okundu = true;
                 }
             }
         }
@@ -274,7 +310,7 @@ namespace Modelist
         static DateTime arandi;
         static bool ilkYazildi;
 
-        /// <summary>Alan adı; adres çubuğu bulunamadıysa ya da o an yazı yazılıyorsa null (eski bilgi kalsın).</summary>
+        /// <summary>Alan adı; adres çubuğu bulunamadıysa ya da imleç oradaysa (yeni sekme, adres yazılırken) null.</summary>
         public static string Oku(IntPtr h)
         {
             if (h != pencere) { pencere = h; cubuk = null; arandi = DateTime.MinValue; }

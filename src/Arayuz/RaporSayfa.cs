@@ -14,13 +14,14 @@ namespace Modelist
         DateTime bas;
         float kaydir, boy;
         string acikYer;     // türü değiştirilmekte olan satır
+        bool digerAcik;     // "Diğer" açılmadıkça iş dışında ne yapıldığı görünmez; sayfadan çıkınca kapanır
 
         public RaporSayfa(Pencere p) : base(p) { }
 
         public static Color GidisRengi(Rapor r) { return r.Yon > 0 ? Renk.Iyi : r.Yon < 0 ? Renk.Uyari : Renk.Soluk; }
         static Color GidisZemini(Rapor r) { return r.Yon > 0 ? Renk.IyiAcik : r.Yon < 0 ? Renk.UyariAcik : Renk.Oluk; }
 
-        public override void Acildi() { DonemSec(donem); }
+        public override void Acildi() { digerAcik = false; DonemSec(donem); }
 
         public void DonemSec(Donem d)
         {
@@ -87,10 +88,10 @@ namespace Modelist
                 y = Durum(t, r, y);
                 y = Cubuklar(t, r, bugun, y);
                 y = Sayilar(t, y, r.Toplam < 60 ? "0 sa" : Sure.Uzun(r.Toplam), "toplam", r.GunSayisi == 0 ? "–" : Sure.Uzun(r.Ortalama), "günde", r.IsGunu == 0 ? "–" : r.HalkaSayisi + " / " + r.IsGunu, "halka");
-                float once = y, plan = Plan(t, r, bugun, y);
-                y = Oyalanma(t, r, plan);
-                if (y == plan && plan > once) y += 10;
-                y = Yerler(t, r.Bas, r.Son, y, 8);
+                float once = y;
+                y = Kesintisiz(t, r, Plan(t, r, bugun, y));
+                if (y > once) y += 10;
+                y = Yerler(t, r, r.Bas, r.Son, y, 10);
                 y = Listeler(t, r, y);
                 if (r.Toplam > 0) y = YazdirBagi(t, y, delegate { Yazici.Yazdir(P, D, P.Gd, r); });
             }
@@ -163,18 +164,17 @@ namespace Modelist
             if (g != null && g.Dakikalar.Count > 0)
             {
                 int b, s;
-                GozCizim.Aralik(D, g, out b, out s);
-                GozCizim.Serit(t, g, b, s, 16, y, 288, 28, "serit");
+                GozCizim.Aralik(D, bas, g, out b, out s);
+                GozCizim.Serit(t, g, b, s, 16, y, 288, 28, "serit", digerAcik ? Gorunum.Acik : Gorunum.Sade);
                 GozCizim.Saatler(t, b, s, 16, y + 30, 288);
                 y += 52;
-                int isSn = g.Toplam(x => x == Tur.Is), oy = g.Toplam(Tur.Oyalandi);
-                y = Sayilar(t, y, Sure.Uzun(sn), "kalıp", Sure.Uzun(isSn), "başka iş", Sure.Uzun(oy), "oyalanma", oy >= 60, true);
-                int uzun = g.EnUzunKalip(), kez = k == null ? 0 : k.GozSayisi;
-                string ozet = (uzun > 0 ? "En uzun kesintisiz çizim " + Sure.Uzun(uzun * 60) : "") + (kez > 0 ? (uzun > 0 ? "  ·  göz " : "Göz ") + kez + " kez çıktı" : "");
-                if (ozet.Length > 0) { t.Yaz(ozet, 12f, Kalinlik.Duz, Renk.Soluk, 16, y - 6, 288, 18, Hiza.Orta); y += 22; }
-                y = Yerler(t, bas, bas, y, 12);
+                int isSn = g.Toplam(x => x == Tur.Is), oy = g.Toplam(Tur.Disi);
+                y = Sayilar(t, y, Sure.Uzun(sn), "kalıp", Sure.Uzun(isSn), "başka iş", Sure.Uzun(oy), "diğer", true);
+                int uzun = g.EnUzunKalip();
+                if (uzun > 0) { t.Yaz("En uzun kesintisiz çizim " + Sure.Uzun(uzun * 60), 12f, Kalinlik.Duz, Renk.Soluk, 16, y - 6, 288, 18, Hiza.Orta); y += 22; }
+                y = Yerler(t, null, bas, bas, y, 12);
             }
-            else if (D.Goz && bas == bugun) { t.Yaz("Göz yeni açıldı, birazdan dolmaya başlar.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
+            else if (bas == bugun) { t.Yaz("Göz yeni açıldı, birazdan dolmaya başlar.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
             else if (sn == 0) { t.Yaz("Kayıt yok.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
 
             if (k != null && k.Ogrendim.Length > 0) y = Not(t, "Ne öğrendin", k.Ogrendim, y);
@@ -256,7 +256,7 @@ namespace Modelist
         }
 
         /// <param name="renkli">Gün sayfasında: şeritteki renklerin açıklaması olsun diye adların yanına nokta konur</param>
-        static float Sayilar(Tuval t, float y, string a, string an, string b, string bn, string c, string cn, bool cUyari = false, bool renkli = false)
+        static float Sayilar(Tuval t, float y, string a, string an, string b, string bn, string c, string cn, bool renkli = false)
         {
             char[] tur = { Tur.Kalip, Tur.Is, Tur.Oyalanma };
             string[] ust = { a, b, c }, alt = { an, bn, cn };
@@ -264,7 +264,7 @@ namespace Modelist
             t.Cerceve(16, y, 288, 50, 11, Renk.Kenar);
             for (int i = 0; i < 3; i++)
             {
-                t.Yaz(ust[i], 14f, Kalinlik.Yari, i == 2 && cUyari ? Renk.Uyari : Renk.Murekkep, 16 + i * 96, y + 7, 96, 20, Hiza.Orta);
+                t.Yaz(ust[i], 14f, Kalinlik.Yari, Renk.Murekkep, 16 + i * 96, y + 7, 96, 20, Hiza.Orta);
                 if (renkli)
                 {
                     float w = t.En(alt[i], 11.5f) + 2, x = 16 + i * 96 + (96 - w - 11) / 2;
@@ -295,65 +295,74 @@ namespace Modelist
             return l.Count == 0 ? -1 : (int)l.Average();
         }
 
-        /// <summary>Kesintisiz çizim uzuyor mu, oyalanma azalıyor mu, oyun açıldı mı.</summary>
-        float Oyalanma(Tuval t, Rapor r, float y)
+        /// <summary>Kesintisiz çizim uzuyor mu.</summary>
+        float Kesintisiz(Tuval t, Rapor r, float y)
         {
-            int gun = P.Gd.GunSayisi(r.Bas, r.Son);
-            if (gun == 0) return y;
-            DateTime ob = Rapor.Onceki(r.Bas, r.Ay), os = r.Bas.AddDays(-1);
-            Func<DateTime, DateTime, Func<char, bool>, int> top = (a, b, f) => P.Gd.Topla(a, b).Where(v => f(v.Tur)).Sum(v => v.Saniye);
-            int oGun = P.Gd.GunSayisi(ob, os), simdi = top(r.Bas, r.Son, Tur.Oyalandi) / gun, once = oGun == 0 ? -1 : top(ob, os, Tur.Oyalandi) / oGun;
-            string donemAd = r.Ay ? "ay" : "hafta";
-            int o1 = Odak(r.Bas, r.Son), o0 = Odak(ob, os);
-            if (o1 > 0)
-            {
-                Color oc = o0 < 0 ? Renk.Soluk : o1 >= o0 * 1.1 ? Renk.Iyi : o1 <= o0 * 0.9 ? Renk.Uyari : Renk.Soluk;
-                t.Gidis(24, y + 9, 10, oc == Renk.Iyi ? 1 : oc == Renk.Uyari ? -1 : 0, oc, 1.8f);
-                string ks = Sure.Uzun(o1 * 60) + (o0 > 0 ? ", " + (r.Suruyor ? "geçen " : "önceki ") + donemAd + " " + Sure.Uzun(o0 * 60) : "");
-                t.Yaz((t.En("Kesintisiz çizim " + ks, 12.5f, Kalinlik.Yari) < 264 ? "Kesintisiz çizim " : "Kesintisiz ") + ks, 12.5f, Kalinlik.Yari, oc == Renk.Soluk ? Renk.Murekkep : oc, 38, y, 266, 19);
-                y += 22;
-            }
-            Color c = simdi < 60 || (once >= 0 && simdi <= once * 0.9) ? Renk.Iyi : once >= 0 && simdi >= once * 1.1 ? Renk.Uyari : Renk.Soluk;
-            string s = simdi < 60 ? "Oyalanma yok" : "Oyalanma günde " + Sure.Uzun(simdi) + (once >= 60 ? ", " + (r.Suruyor ? "geçen " : "önceki ") + donemAd + " " + Sure.Uzun(once) : "");
-            if (simdi < 60) t.Tik(24, y + 9, 10, c, 2f);
-            else t.Gidis(24, y + 9, 10, once < 0 || c == Renk.Soluk ? 0 : simdi < once ? -1 : 1, c, 1.8f);
-            t.Yaz(s, 12.5f, Kalinlik.Yari, c == Renk.Soluk ? Renk.Murekkep : c, 38, y, 266, 19);
-            y += 22;
-
-            int oyun = top(r.Bas, r.Son, x => x == Tur.Oyun);
-            int oyunGun = P.Gd.Gunler.Count(x => x.Key >= r.Bas && x.Key <= r.Son && x.Value.Toplam(v => v == Tur.Oyun) >= 60);
-            if (oyunGun == 0) { t.Tik(24, y + 9, 10, Renk.Iyi, 2f); t.Yaz("Oyun açılmadı", 12.5f, Kalinlik.Yari, Renk.Iyi, 38, y, 266, 19); }
-            else
-            {
-                t.Cizgi(Renk.Uyari, 1.9f, 20, y + 5, 28, y + 13);
-                t.Cizgi(Renk.Uyari, 1.9f, 28, y + 5, 20, y + 13);
-                t.Yaz("Oyun: " + oyunGun + " gün, " + Sure.Uzun(oyun), 12.5f, Kalinlik.Yari, Renk.Uyari, 38, y, 266, 19);
-            }
-            y += 22;
-
-            // Göz kaç kez çıkmak zorunda kaldı
-            Func<DateTime, DateTime, int> say = (a, b) => D.Gunler.Where(v => v.Key >= a && v.Key <= b).Sum(v => v.Value.GozSayisi);
-            int kez = say(r.Bas, r.Son), onceKez = oGun == 0 ? -1 : say(ob, os);
-            if (kez > 0 || onceKez > 0)
-            {
-                // Dönem sürerken toplam değil, gün başına karşılaştırılır.
-                double g1 = kez / (double)gun, g2 = onceKez < 0 ? -1 : onceKez / (double)oGun;
-                Color kc = g2 < 0 ? Renk.Soluk : g1 <= g2 * 0.9 ? Renk.Iyi : g1 >= g2 * 1.1 ? Renk.Uyari : Renk.Soluk;
-                GozCizim.Kucuk(t, 24, y + 9, 15, kc);
-                t.Yaz("Göz " + kez + " kez çıktı" + (onceKez >= 0 ? ", " + (r.Suruyor ? "geçen " : "önceki ") + donemAd + " " + onceKez : ""), 12.5f, Kalinlik.Yari, kc == Renk.Soluk ? Renk.Murekkep : kc, 38, y, 266, 19);
-                y += 22;
-            }
-            return y + 10;
+            DateTime ob = Rapor.Onceki(r.Bas, r.Ay);
+            int o1 = Odak(r.Bas, r.Son), o0 = Odak(ob, r.Bas.AddDays(-1));
+            if (o1 <= 0) return y;
+            Color c = o0 < 0 ? Renk.Soluk : o1 >= o0 * 1.1 ? Renk.Iyi : o1 <= o0 * 0.9 ? Renk.Uyari : Renk.Soluk;
+            t.Gidis(24, y + 9, 10, c == Renk.Iyi ? 1 : c == Renk.Uyari ? -1 : 0, c, 1.8f);
+            string ks = Sure.Uzun(o1 * 60) + (o0 > 0 ? ", " + Onceki(r) + " " + Sure.Uzun(o0 * 60) : "");
+            t.Yaz((t.En("Kesintisiz çizim " + ks, 12.5f, Kalinlik.Yari) < 264 ? "Kesintisiz çizim " : "Kesintisiz ") + ks, 12.5f, Kalinlik.Yari, c == Renk.Soluk ? Renk.Murekkep : c, 38, y, 266, 19);
+            return y + 22;
         }
 
-        /// <summary>Gözün gördükleri: hangi programda, hangi sitede ne kadar.</summary>
-        float Yerler(Tuval t, DateTime b, DateTime s, float y, int enCok)
+        static string Onceki(Rapor r) { return (r.Suruyor ? "geçen " : "önceki ") + (r.Ay ? "ay" : "hafta"); }
+
+        /// <summary>Gözün gördükleri. İş dışındaki her şey "Diğer"de toplanır, basınca açılır.</summary>
+        float Yerler(Tuval t, Rapor r, DateTime b, DateTime s, float y, int enCok)
         {
             List<YerSuresi> l = P.Gd.Topla(b, s);
             if (!l.Any(v => v.Saniye >= 60)) return y;
+            List<YerSuresi> isler = l.Where(v => !Tur.Disi(v.Tur)).ToList(), diger = l.Where(v => Tur.Disi(v.Tur)).ToList();
+            float en = l.Max(v => v.Saniye);
             t.Yaz("Bilgisayarda", 13f, Kalinlik.Yari, Renk.Murekkep, 16, y, 160, 18);
             t.Yaz(Sure.Uzun(l.Sum(v => v.Saniye)), 12f, Kalinlik.Duz, Renk.Soluk, 184, y, 120, 18, Hiza.Sag);
-            return GozCizim.Liste(t, l, y + 23, acikYer, delegate (string k) { acikYer = k; }, P.TurSec, enCok) + 12;
+            y = GozCizim.Liste(t, isler, y + 23, en, acikYer, delegate (string k) { acikYer = k; }, P.TurSec, enCok);
+
+            int ds = diger.Sum(v => v.Saniye);
+            if (ds >= 60)
+            {
+                bool u = t.Uzerinde("diger");
+                t.Kutu(16, y, Math.Max(8, Math.Min(288, 288 * ds / en)), 23, 6, Renk.Karistir(Renk.Oluk, Renk.Zemin, u ? 0f : 0.45f));
+                t.Daire(28, y + 11.5f, 3.6f, Renk.DigerRengi);
+                t.Yaz("Diğer", 12.5f, Kalinlik.Duz, u ? Renk.Vurgu : Renk.Murekkep, 39, y, 60, 23);
+                float ox = 39 + t.En("Diğer", 12.5f) + 11;
+                if (digerAcik) t.Cizgi(Renk.Soluk, 1.6f, ox - 3.4f, y + 10, ox, y + 13.5f, ox + 3.4f, y + 10);
+                else t.OkBasi(ox, y + 11.5f, 7, true, u ? Renk.Vurgu : Renk.Soluk, 1.6f);
+                t.Yaz(Sure.Uzun(ds), 12.5f, Kalinlik.Yari, Renk.Murekkep, 206, y, 90, 23, Hiza.Sag);
+                t.Alan("diger", 16, y, 288, 23, delegate { digerAcik = !digerAcik; acikYer = null; }, null);
+                y += 28;
+                if (digerAcik) y = DigerAyrinti(t, r, diger, ds, y);
+            }
+            return y + 12;
+        }
+
+        /// <summary>Yalnız "Diğer" açılınca görünen kısım: nerede ne kadar, göz kaç kez çıktı, öncekine göre nasıl.</summary>
+        float DigerAyrinti(Tuval t, Rapor r, List<YerSuresi> diger, int ds, float y)
+        {
+            y = GozCizim.Liste(t, diger, y, diger[0].Saniye * 2, acikYer, delegate (string k) { acikYer = k; }, P.TurSec, 12) + 2;
+            Func<DateTime, DateTime, int> say = (a, b) => D.Gunler.Where(v => v.Key >= a && v.Key <= b).Sum(v => v.Value.GozSayisi);
+            DateTime bas1 = r == null ? bas : r.Bas, son1 = r == null ? bas : r.Son;
+            int kez = say(bas1, son1);
+            if (r != null)
+            {
+                DateTime ob = Rapor.Onceki(r.Bas, r.Ay), os = r.Bas.AddDays(-1);
+                int gun = Math.Max(1, P.Gd.GunSayisi(r.Bas, r.Son)), oGun = P.Gd.GunSayisi(ob, os), simdi = ds / gun;
+                int once = oGun == 0 ? -1 : P.Gd.Topla(ob, os).Where(v => Tur.Disi(v.Tur)).Sum(v => v.Saniye) / oGun;
+                Color c = once >= 0 && simdi <= once * 0.9 ? Renk.Iyi : once >= 0 && simdi >= once * 1.1 ? Renk.Uyari : Renk.Soluk;
+                t.Gidis(28, y + 9, 10, c == Renk.Iyi ? -1 : c == Renk.Uyari ? 1 : 0, c, 1.8f);
+                t.Yaz("Günde " + Sure.Uzun(simdi) + (once >= 60 ? ", " + Onceki(r) + " " + Sure.Uzun(once) : ""), 12.5f, Kalinlik.Yari, c == Renk.Soluk ? Renk.Murekkep : c, 43, y, 260, 19);
+                y += 22;
+            }
+            if (kez > 0)
+            {
+                GozCizim.Kucuk(t, 28, y + 9, 15, Renk.Soluk);
+                t.Yaz("Göz " + kez + " kez çıktı", 12.5f, Kalinlik.Duz, Renk.Murekkep, 43, y, 260, 19);
+                y += 22;
+            }
+            return y;
         }
 
         static float BaslikSatiri(Tuval t, string ad, int sayi, float y)

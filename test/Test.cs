@@ -32,7 +32,7 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); KronometreT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); GozKronometre(); NobetciT(); HedefT();
+            Sureler(); Zincirler(); SayacT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
         }
@@ -146,105 +146,69 @@ namespace Modelist
             Esit("bugün yazıldıysa o", "etek", Zincir.KaldiginYer(d, G(12, 9)));
         }
 
-        static void KronometreT()
+        static void SayacT()
         {
-            var d = new Defter(); var k = new Kronometre(d);
-            DateTime t = S(12, 22, 8);
-            k.Baslat(t);
-            for (int i = 1; i <= 600; i++) k.Tik(t.AddSeconds(i), Yok);
-            Esit("600 sn", 600, d.Saniye(t));
-            // yarım saniyelik kaymalar kaybolmasın
-            for (int i = 1; i <= 1000; i++) k.Tik(t.AddSeconds(600).AddMilliseconds(i * 1015), Yok);
-            Bak("kayma birikmez", Math.Abs(d.Saniye(t) - 1615) <= 1);
-            k.Bitir(t.AddSeconds(1616), Yok);
-            int s1 = d.Saniye(t);
-            k.Tik(t.AddSeconds(1700), Yok);
-            Esit("durunca artmaz", s1, d.Saniye(t));
-            k.Baslat(t.AddSeconds(3000)); k.Tik(t.AddSeconds(3010), Yok);
-            Esit("devam eder", s1 + 10, d.Saniye(t));
+            var d = new Defter { Model = "A" }; var k = new Sayac(d);
+            DateTime t = S(12, 22, 9);
+            Func<int, int, bool, int, SayacIsi> say = (bas, son, kalip, dokunma) => { SayacIsi r = SayacIsi.Yok; for (int i = bas; i <= son; i++) { SayacIsi x = k.Tik(t.AddSeconds(i), 1, kalip, TimeSpan.FromSeconds(dokunma < 0 ? 0 : i - dokunma)); if (x == SayacIsi.AradanDondu) r = x; } return r; };
+            say(1, 600, true, -1); Esit("kalıpta kendisi sayar", 600, d.Saniye(t)); Esit("model de", 600, d.ModelSaniye);
+            say(601, 900, false, -1); Esit("başka yerde saymaz", 600, d.Saniye(t));
+            say(901, 1000, true, -1); Esit("dönünce sürer", 700, d.Saniye(t));
+            k.Tik(t.AddSeconds(1010), 10, true, Yok); Esit("gecikmeli saniyeler", 710, d.Saniye(t));
 
-            // uyku: 90 sn'den büyük boşluk sayılmaz
-            int s2 = d.Saniye(t);
-            k.Tik(t.AddSeconds(3010 + 1200), Yok);
-            Esit("uyku sayılmaz", s2, d.Saniye(t));
-            k.Tik(t.AddSeconds(3010 + 1201), Yok);
-            Esit("uykudan sonra sürer", s2 + 1, d.Saniye(t));
-            // saat geri alınırsa eksilmez
-            k.Tik(t.AddSeconds(3010 + 300), Yok);
-            Esit("saat geri", s2 + 1, d.Saniye(t));
-            Bak("saat geri, sürüyor", d.Calisiyor);
-            // uzun uyku: bırakılan saatte durur
-            k.Tik(t.AddSeconds(3010 + 300 + 7200), Yok);
-            Bak("uzun uykuda durur", !d.Calisiyor && k.KendiDurdu == t.AddSeconds(3010 + 300));
-            Esit("uzun uyku sayılmaz", s2 + 1, d.Saniye(t));
-
-            // öğle arasına Bitir'e basmadan çıkmak: kalktığı saatte durur, öğleden sonra sayılmaz
-            d = new Defter(); k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 3600; i++) k.Tik(t.AddSeconds(i), Yok);
-            for (int i = 3601; i <= 7200; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 3600));
-            Bak("uzun arada durdu", !d.Calisiyor && !k.Arada);
-            Esit("bırakılan saat", t.AddSeconds(3600), k.KendiDurdu.Value);
-            for (int i = 7201; i <= 7300; i++) k.Tik(t.AddSeconds(i), Yok);
-            Esit("öğleden sonra sayılmadı", 3600, d.Saniye(t));
-            k.Baslat(t.AddSeconds(7300));
-            Bak("başlayınca bilgi silinir", k.KendiDurdu == null);
-
-            // 10 dk dokunmama: baştan sayılmaz, dönünce sürer
-            d = new Defter { Model = "A" }; k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 300; i++) k.Tik(t.AddSeconds(i), Yok);
-            for (int i = 301; i <= 1500; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 300));
-            Bak("arada", k.Arada);
-            Esit("ara geri alındı", 300, d.Saniye(t));
-            Esit("model de geri alındı", 300, d.ModelSaniye);
-            k.Tik(t.AddSeconds(1501), Yok);
-            Bak("döndü", !k.Arada);
-            Esit("ara süresi", 1201, k.SayilmayanAra);
-            k.Tik(t.AddSeconds(1502), Yok);
-            Esit("dönünce sürer", 301, d.Saniye(t));
-            k.ArayiSay(t.AddSeconds(1502));
-            Esit("ara sayıldı", 1502, d.Saniye(t));
-            k.ArayiSay(t.AddSeconds(1502));
-            Esit("iki kez sayılmaz", 1502, d.Saniye(t));
-
-            // Başlamadan önceki dokunmama geri alınmaz
-            d = new Defter(); d.AlYadaAc(t).Saniye = 5000; k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 5; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromMinutes(30));
-            Esit("önceki süre korunur", 5000, d.Saniye(t));
-
-            // Arada iken Bitir
-            d = new Defter(); k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 1200; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(Math.Max(0, i - 60)));
-            k.Bitir(t.AddSeconds(1201), Yok);
-            Esit("arada bitir", 60, d.Saniye(t));
-            Bak("durdu", !d.Calisiyor && !k.Arada);
-
-            // Gece yarısı
-            d = new Defter(); k = new Kronometre(d); DateTime gece = S(12, 22, 23, 59, 50); k.Baslat(gece);
-            for (int i = 1; i <= 20; i++) k.Tik(gece.AddSeconds(i), Yok);
-            Bak("gece durur", !d.Calisiyor);
-            Esit("o gün", 9, d.Saniye(gece));
-            Esit("ertesi gün boş", 0, d.Saniye(gece.AddDays(1)));
-
-            // Yeniden açılış
-            d = new Defter(); k = new Kronometre(d); k.Baslat(t); k.Tik(t.AddSeconds(30), Yok);
-            k = new Kronometre(d); k.Devral(t.AddSeconds(60));
-            Bak("az önce kapandı, sürer", d.Calisiyor);
-            k.Tik(t.AddSeconds(61), Yok);
-            Esit("kapalıyken geçen sayılmaz", 31, d.Saniye(t));
-            k = new Kronometre(d); k.Devral(t.AddMinutes(20));
-            Bak("çok önce kapandı, durur", !d.Calisiyor);
+            // 9 dakika bakmak (dokunmadan) sayılır, 10 dakikayı geçince baştan geri alınır
+            d = new Defter { Model = "A" }; k = new Sayac(d); say(1, 300, true, -1); say(301, 840, true, 300); Esit("9 dk düşünmek sayılır", 840, d.Saniye(t));
+            say(841, 1500, true, 300); Esit("ara geri alındı", 300, d.Saniye(t)); Esit("model de geri alındı", 300, d.ModelSaniye);
+            Esit("dönünce sorar", SayacIsi.AradanDondu, say(1501, 1501, true, -1)); Esit("ara süresi", 1201, k.SayilmayanAra);
+            say(1502, 1502, true, -1); Esit("dönünce sürer", 301, d.Saniye(t));
+            k.ArayiSay(t.AddSeconds(1502)); Esit("ara sayıldı", 1502, d.Saniye(t)); k.ArayiSay(t.AddSeconds(1502)); Esit("iki kez sayılmaz", 1502, d.Saniye(t));
+            // başka programdayken verilen ara sorulmaz
+            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 1500, false, 100); Esit("başka yerdeki ara sorulmaz", SayacIsi.Yok, say(1501, 1510, false, -1)); Esit("eksilmedi", 100, d.Saniye(t));
+            // çok uzun ara ve öğle arası sorulmaz
+            d = new Defter(); k = new Sayac(d); say(1, 100, true, -1); say(101, 7500, true, 100); Esit("iki saatten uzun ara sorulmaz", SayacIsi.Yok, say(7501, 7501, true, -1)); Esit("yine de geri alındı", 101, d.Saniye(t));
+            d = new Defter(); k = new Sayac(d); t = S(12, 22, 11, 50); say(1, 60, true, -1); say(61, 2400, true, 60); Esit("öğle arası sorulmaz", SayacIsi.Yok, say(2401, 2401, true, -1));
+            // önceki süre korunur
+            t = S(12, 22, 9); d = new Defter(); d.AlYadaAc(t).Saniye = 5000; k = new Sayac(d); k.Tik(t, 1, true, TimeSpan.FromMinutes(30)); k.Tik(t.AddSeconds(1), 1, true, TimeSpan.FromMinutes(30)); Esit("önceki süre korunur", 5000, d.Saniye(t));
+            // gece yarısı: yeni gün yeni kayıt, eskisinden düşmez
+            d = new Defter(); k = new Sayac(d); t = S(12, 22, 23, 59, 50); say(1, 30, true, -1); Esit("o gün", 9, d.Saniye(t)); Esit("ertesi gün", 21, d.Saniye(t.AddDays(1)));
 
             // Günü sıfırla
-            d = new Defter { Model = "B", ModelSaniye = 4000 }; k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 100; i++) k.Tik(t.AddSeconds(i), Yok);
+            t = S(12, 22, 9); d = new Defter { Model = "B", ModelSaniye = 4000 }; k = new Sayac(d); say(1, 100, true, -1);
             d.Al(t).Ogrendim = "x"; k.GunuSifirla(t.AddSeconds(100));
-            Bak("sıfırlandı", d.Al(t) == null && !d.Calisiyor);
-            Esit("modelin önceki süresi kaldı", 4000, d.ModelSaniye);
-
+            Bak("sıfırlandı", d.Al(t) == null); Esit("modelin önceki süresi kaldı", 4000, d.ModelSaniye);
             // Model bitti
             BitenModel b = k.ModelBitti(t);
             Bak("model bitti", b.Ad == "B" && b.Saniye == 4000 && d.Model == "" && d.ModelSaniye == 0 && d.Bitenler.Count == 1);
             Bak("model yokken bitmez", k.ModelBitti(t) == null);
+        }
+
+        static void GelisT()
+        {
+            // Bilgisayar 07:30'da kendisi açılır, 08:41'de masaya gelir
+            var d = new Defter(); var g = new GelisBakici(); DateTime acilis = S(12, 22, 7, 30), geldi = S(12, 22, 8, 41);
+            GelisBakici.GunAc(d, G(12, 22)); bool oldu = false;
+            for (DateTime t = acilis; t < geldi; t = t.AddSeconds(1)) oldu |= g.Bak(d, t, t - acilis, null);
+            Bak("kimse yokken iş başı yok", !oldu && d.Al(G(12, 22)) == null);
+            // masaya çarpma: iki saniye kıpırdadı
+            g.Bak(d, geldi, Yok, null); g.Bak(d, geldi.AddSeconds(1), Yok, null);
+            for (int i = 2; i < 300; i++) oldu |= g.Bak(d, geldi.AddSeconds(i), TimeSpan.FromSeconds(i - 1), null);
+            Bak("kıpırtı sayılmaz", !oldu);
+            int n = 0; for (int i = 300; i < 330 && !oldu; i++) { n++; oldu = g.Bak(d, geldi.AddSeconds(i), Yok, null); }
+            Bak("on saniye dokununca", oldu && n == 10); Esit("geliş saati", 8 * 60 + 46, d.Al(G(12, 22)).Gelis);
+            Bak("günde bir kez", !g.Bak(d, geldi.AddHours(1), Yok, null));
+            // gün ortasında yeniden açılırsa gözün ilk gördüğü an
+            d = new Defter(); g = new GelisBakici(); for (int i = 0; i < 10; i++) g.Bak(d, S(12, 22, 11, 0, i), Yok, S(12, 22, 8, 44)); Esit("ilk görülen", 8 * 60 + 44, d.Al(G(12, 22)).Gelis);
+            Defter e = Defter.Oku(d.Yaz()); Esit("dosyadan geliş", 8 * 60 + 44, e.Al(G(12, 22)).Gelis);
+
+            // Hiç dokunulmayan gün işte sayılmaz, zinciri bozmaz; gelip çizmediği gün kaçar
+            d = Kur("12-14:180 12-15:180"); GelisBakici.GunAc(d, G(12, 15)); d.Al(G(12, 15)).Gelis = 520;
+            GelisBakici.GunAc(d, G(12, 18)); Bak("gelmediği gün zorunlu değil", !Zincir.Zorunlu(d, G(12, 16)) && !Zincir.Zorunlu(d, G(12, 17)) && Zincir.Zorunlu(d, G(12, 18)) && Zincir.Zorunlu(d, G(12, 21)));
+            Esit("zincir durur", 2, Zincir.Say(d, G(12, 18))); Bak("tehlikede değil", !Zincir.Tehlikede(d, G(12, 18)));
+            d.AlYadaAc(G(12, 16)).Gelis = 530; d.AlYadaAc(G(12, 17)).Gelis = 515; Esit("gelip çizmedi: kırılır", 0, Zincir.Say(d, G(12, 18)));
+            Bak("geçiş gününden öncesi eski kural", Zincir.Kacan(Kur("12-07:180"), G(12, 8), G(12, 10)));
+            e = Defter.Oku(d.Yaz()); Bak("dosyadan günler", e.GelisBasi == G(12, 15) && e.SonGun == G(12, 18) && e.Al(G(12, 17)).Gelis == 515); Bak("aynı gün bir kez", !GelisBakici.GunAc(e, G(12, 18)) && GelisBakici.GunAc(e, G(12, 21)));
+            // hedef planı da gelinmeyen günü saymaz
+            d = Kur("12-14:120 12-15:120 12-16:120", 120); GelisBakici.GunAc(d, G(12, 14)); foreach (int gn in new[] { 14, 15, 16 }) d.Al(G(12, gn)).Gelis = 520; GelisBakici.GunAc(d, G(12, 21)); Esit("3 gün geldi, 3 halka: artar", 135, HedefPlani.Yeni(d, G(12, 14)));
         }
 
         static void Raporlar()
@@ -320,32 +284,37 @@ namespace Modelist
 
         static void Hatirlatmalar()
         {
+            // geldi: günün geliş dakikası; uzak: kalıptan beri başka yerde (dk)
+            Func<Defter, DateTime, int, string> bak = (x, z, uzak) => Hatirlatici.Bak(x, z, true, uzak * 60);
             Defter d = Kur("12-21:180");
-            Esit("erken", null, Hatirlatici.Bak(d, S(12, 22, 7, 59)));
-            Esit("sabah", Hatirlatici.Sabah, Hatirlatici.Bak(d, S(12, 22, 8, 0)));
-            Esit("tekrar yok", null, Hatirlatici.Bak(d, S(12, 22, 8, 1)));
-            Esit("yarım saat", Hatirlatici.Hala, Hatirlatici.Bak(d, S(12, 22, 8, 30)));
-            Esit("bir daha yok", null, Hatirlatici.Bak(d, S(12, 22, 9, 30)));
-            d.AlYadaAc(G(12, 22)).Saniye = 600;
-            Esit("öğle, yarım", Hatirlatici.Ogle, Hatirlatici.Bak(d, S(12, 22, 12, 0)));
-            Esit("ikindi: dün kapalı, gerek yok", null, Hatirlatici.Bak(d, S(12, 22, 15, 0)));
-            // dün açık kaldıysa ikindi hatırlatması
-            d = Kur("12-18:180 12-21:20");
-            Esit("ikindi", Hatirlatici.Ikindi, Hatirlatici.Bak(d, S(12, 22, 15, 0)));
-            // kapandıysa öğle yok
-            d = Kur("12-22:180");
-            Esit("kapandı, öğle yok", null, Hatirlatici.Bak(d, S(12, 22, 12, 0)));
-            d.Calisiyor = true;
-            Esit("açık unutulmuş olabilir", Hatirlatici.Ogle, Hatirlatici.Bak(d, S(12, 22, 12, 0)));
+            Esit("bilgisayar açık, gelen yok", null, bak(d, S(12, 22, 8, 0), 0));
+            d.AlYadaAc(G(12, 22)).Gelis = 8 * 60 + 41;
+            Esit("gelir gelmez", Hatirlatici.Sabah, bak(d, S(12, 22, 8, 41), 0));
+            Esit("tekrar yok", null, bak(d, S(12, 22, 8, 42), 1));
+            Esit("masada değilken susar", null, Hatirlatici.Bak(d, S(12, 22, 9, 15), false, 1800));
+            Esit("yarım saat", Hatirlatici.Hala, bak(d, S(12, 22, 9, 11), 30));
+            Esit("hemen ardından yok", null, bak(d, S(12, 22, 9, 40), 59));
+            Esit("45 dk sonra uzak", Hatirlatici.Uzak, bak(d, S(12, 22, 9, 56), 75)); Esit("ardından yok", null, bak(d, S(12, 22, 10, 30), 100));
+            Esit("ikinci uzak", Hatirlatici.Uzak, bak(d, S(12, 22, 10, 41), 120)); Esit("üçüncü uzak", Hatirlatici.Uzak, bak(d, S(12, 22, 11, 26), 160)); Esit("en çok üç", null, bak(d, S(12, 22, 11, 44), 180));
+            // çizdi, sonra pastala geçti
+            d = Kur("12-21:180"); d.AlYadaAc(G(12, 22)).Gelis = 520; d.Al(G(12, 22)).Saniye = 2400;
+            Esit("20 dk uzak: daha değil", null, bak(d, S(12, 22, 10, 0), 20)); Esit("30 dk uzak", Hatirlatici.Uzak, bak(d, S(12, 22, 10, 10), 30));
+            Esit("kalıba döndü", null, bak(d, S(12, 22, 11, 0), 0));
+            Esit("öğle, yarım", Hatirlatici.Ogle, bak(d, S(12, 22, 12, 0), 5)); Esit("öğle bir kez", null, bak(d, S(12, 22, 12, 30), 5));
+            Esit("öğleden sonra", Hatirlatici.Devam, bak(d, S(12, 22, 13, 31), 25)); Esit("ikindi: dün kapalı, gerek yok", null, bak(d, S(12, 22, 15, 0), 60));
+            Esit("gün sonu", Hatirlatici.Aksam, bak(d, S(12, 22, 17, 45), 0)); Esit("gün sonu bir kez", null, bak(d, S(12, 22, 17, 50), 0));
+            // dün açık kaldıysa ikindi uyarısı
+            d = Kur("12-18:180 12-21:20"); d.AlYadaAc(G(12, 22)).Gelis = 520; Esit("ikindi", Hatirlatici.Ikindi, bak(d, S(12, 22, 15, 0), 10));
+            // halka kapandıysa gün sonuna kadar susar
+            d = Kur("12-22:180"); d.Al(G(12, 22)).Gelis = 520; Esit("kapandı, öğle yok", null, bak(d, S(12, 22, 12, 0), 60)); Esit("kapandı, öğleden sonra yok", null, bak(d, S(12, 22, 14, 0), 60)); Esit("kapandı, gün sonu var", Hatirlatici.Aksam, bak(d, S(12, 22, 17, 46), 0));
             // hafta sonu, izin
-            Esit("cumartesi yok", null, Hatirlatici.Bak(new Defter(), S(12, 26, 9)));
-            Esit("izinli yok", null, Hatirlatici.Bak(Kur("12-22:i"), S(12, 22, 9)));
-            // bilgisayar geç açıldıysa sabah hatırlatması yine gelir, öğleye yakınsa gelmez
-            Esit("geç açılış", Hatirlatici.Sabah, Hatirlatici.Bak(new Defter(), S(12, 22, 10, 12)));
-            Esit("öğleye yakın", null, Hatirlatici.Bak(new Defter(), S(12, 22, 11, 50)));
+            d = new Defter(); d.AlYadaAc(G(12, 26)).Gelis = 540; Esit("cumartesi yok", null, bak(d, S(12, 26, 9), 60));
+            d = Kur("12-22:i"); d.Al(G(12, 22)).Gelis = 540; Esit("izinli yok", null, bak(d, S(12, 22, 9), 60));
+            // geç geldiyse yine gelir, öğleye yakınsa gelmez
+            d = new Defter(); d.AlYadaAc(G(12, 22)).Gelis = 612; Esit("geç geliş", Hatirlatici.Sabah, bak(d, S(12, 22, 10, 12), 0));
+            d = new Defter(); d.AlYadaAc(G(12, 22)).Gelis = 710; Esit("öğleye yakın", null, bak(d, S(12, 22, 11, 50), 0));
             // ertesi gün sıfırlanır
-            d = new Defter(); Hatirlatici.Bak(d, S(12, 21, 8)); 
-            Esit("ertesi gün", Hatirlatici.Sabah, Hatirlatici.Bak(d, S(12, 22, 8)));
+            d = new Defter(); d.AlYadaAc(G(12, 21)).Gelis = 520; d.AlYadaAc(G(12, 22)).Gelis = 525; bak(d, S(12, 21, 8, 40), 0); Esit("ertesi gün", Hatirlatici.Sabah, bak(d, S(12, 22, 8, 45), 0));
         }
 
         static void Dosya()
@@ -354,18 +323,19 @@ namespace Modelist
             d.Al(G(12, 14)).Ogrendim = "pens = kapama | önce kol";
             d.Al(G(12, 15)).Nereden = "yaka\r\nsonra kol";
             d.Model = "ELBİSE-24"; d.ModelSaniye = 777; d.Cumartesi = true; d.HedefDk = 210;
-            d.Goz = false; d.Indir = false; d.Soz = "bu sefer = öğreniyorum | söz"; d.Al(G(12, 15)).GozSayisi = 4; d.AlYadaAc(G(12, 17)).GozSayisi = 1; d.Turler["YouTube"] = 'I'; d.Turler["a=b|c"] = 'K';
-            d.IsBasi = new TimeSpan(8, 30, 0); d.Ogle = new TimeSpan(12, 30, 0); d.Calisiyor = true; d.Nabiz = S(12, 15, 9, 1, 2); d.Konum = "10,20";
+            d.IsSonu = new TimeSpan(17, 30, 0); d.Soz = "bu sefer = öğreniyorum | söz"; d.Al(G(12, 15)).GozSayisi = 4; d.AlYadaAc(G(12, 17)).GozSayisi = 1; d.Turler["YouTube"] = 'I'; d.Turler["a=b|c"] = 'K';
+            d.Ogle = new TimeSpan(12, 30, 0); d.Konum = "10,20"; d.Al(G(12, 14)).Gelis = 521;
             d.Bitenler.Add(new BitenModel { Ad = "KAH|TIA", Tarih = G(12, 14), Saniye = 5 });
-            Hatirlatici.Bak(d, S(12, 14, 9));
+            Hatirlatici.Bak(d, S(12, 14, 9), true, 0);
             string s = d.Yaz(); Defter e = Defter.Oku(s);
             Esit("aynı yazı", s, e.Yaz());
             Esit("öğrendim", "pens = kapama | önce kol", e.Al(G(12, 14)).Ogrendim);
             Esit("satır sonu düzleşti", "yaka  sonra kol", e.Al(G(12, 15)).Nereden);
             Bak("izin", e.Al(G(12, 16)).Izinli);
-            Bak("söz ve göz sayısı", !e.Indir && Defter.Oku("hedefdk=180").Indir && Defter.Oku("hedefdk=180").Soz.Length > 0 && e.Soz == d.Soz && e.Al(G(12, 15)).GozSayisi == 4 && e.Al(G(12, 17)).GozSayisi == 1);
-            Bak("göz ayarı ve türler", !e.Goz && e.Turler.Count == 2 && e.Turler["YouTube"] == 'I' && e.Turler["a=b|c"] == 'K' && Defter.Oku("hedefdk=180").Goz);
-            Bak("ayarlar", e.HedefDk == 210 && e.Cumartesi && e.IsBasi.Minutes == 30 && e.Ogle.Hours == 12 && e.Calisiyor && e.Nabiz == d.Nabiz && e.Konum == "10,20");
+            Bak("söz ve göz sayısı", Defter.Oku("hedefdk=180").Soz.Length > 0 && e.Soz == d.Soz && e.Al(G(12, 15)).GozSayisi == 4 && e.Al(G(12, 17)).GozSayisi == 1);
+            Bak("türler", e.Turler.Count == 2 && e.Turler["YouTube"] == 'I' && e.Turler["a=b|c"] == 'K');
+            Bak("ayarlar", e.HedefDk == 210 && e.Cumartesi && e.IsSonu == d.IsSonu && e.Ogle.Hours == 12 && e.Al(G(12, 14)).Gelis == 521 && e.Konum == "10,20" && e.Hatirlatilan.Count == 0);
+            Bak("eski söz yenisine geçer", Defter.Oku("soz=Oyalanırsam hemen kalıba dönerim.").Soz == Defter.VarsayilanSoz && Defter.Oku("isbasi=08:00\ngoz=0\ncalisiyor=1\nnabiz=2026-12-22T09:00:00\ngun=2026-12-22|60|7200|0").Saniye(G(12, 22)) == 60);
             Bak("biten", e.Bitenler.Count == 1 && e.Bitenler[0].Ad == "KAH|TIA");
             Bak("tam", Defter.Tam(s) && !Defter.Tam(s.Substring(0, s.Length - 12)));
             // bozuk satırlar çökertmez
@@ -427,17 +397,51 @@ namespace Modelist
             Esit("ekşi başlıktan", "O Ekşi Sözlük", T("firefox", "Ekşi Sözlük - kutsal bilgi kaynağı"));
             Esit("Eleman boş dururken 1 dk", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Asorti, 'I')).TotalMinutes); Esit("ölçü de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.Olcu, 'I')).TotalMinutes); Esit("belirsiz de", 1.0, Taniyici.BosSiniri(new Yer(Taniyici.AsortiOlcu, 'I')).TotalMinutes);
             Esit("kalıp 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Gerber, kalıp", 'K')).TotalMinutes); Esit("excel 10 dk", 10.0, Taniyici.BosSiniri(new Yer("Excel", 'I')).TotalMinutes); Esit("video 20 dk", 20.0, Taniyici.BosSiniri(new Yer("YouTube", 'O', true)).TotalMinutes);
+            // Kara liste
+            {
+                var kd = new Defter(); string st; DateTime g1 = G(12, 22), g2 = G(12, 23);
+                Esit("link eklendi", KaraSonuc.Eklendi, KaraListe.Ekle(kd, " https://www.ornek-sitesi.net/tr/giris?x=1 ", g1, out st)); Esit("alan adı", "ornek-sitesi.net", st);
+                Bak("listede", KaraListe.Var(kd, "ornek-sitesi.net") && KaraListe.Var(kd, "play.ornek-sitesi.net") && !KaraListe.Var(kd, "baskaornek-sitesi.net") && !KaraListe.Var(kd, ""));
+            }
+            {
+                var kd = new Defter(); string st; DateTime g1 = G(12, 22), g2 = G(12, 23), g3 = G(12, 24);
+                Esit("haber sitesi eklenir", KaraSonuc.Eklendi, KaraListe.Ekle(kd, "https://www.haberler.com/spor", g1, out st)); Esit("iki kez", KaraSonuc.Zaten, KaraListe.Ekle(kd, "haberler.com", g1, out st)); Esit("alt sayfa da", KaraSonuc.Zaten, KaraListe.Ekle(kd, "https://spor.haberler.com", g1, out st));
+                Esit("instagram eklenir", KaraSonuc.Eklendi, KaraListe.Ekle(kd, "https://www.instagram.com/reels/", g1, out st)); Esit("oyun zaten", KaraSonuc.Zaten, KaraListe.Ekle(kd, "https://play.alfa2.org/", g1, out st));
+                Esit("google eklenmez", KaraSonuc.IsSitesi, KaraListe.Ekle(kd, "https://www.google.com/search?q=a", g1, out st)); Esit("whatsapp eklenmez", KaraSonuc.IsSitesi, KaraListe.Ekle(kd, "https://web.whatsapp.com", g1, out st)); Esit("link değil", KaraSonuc.Gecersiz, KaraListe.Ekle(kd, "alfa oyunu", g1, out st));
+                Esit("iki site", 2, kd.Kara.Count); Defter ke = Defter.Oku(kd.Yaz()); Bak("dosyadan döner", ke.Kara.Count == 2 && ke.Kara[1].Site == "instagram.com" && ke.Kara[1].Eklendi == g1 && ke.Kara[1].Cikis == default(DateTime));
+                KaraListe.Cikar(kd, kd.Kara[0], g1); Esit("eklendiği gün hemen çıkar", 1, kd.Kara.Count);
+                KaraListe.Cikar(kd, kd.Kara[0], g2); Bak("sonraki gün çıkarınca o gün durur", KaraListe.Var(kd, "instagram.com") && !KaraListe.GunAc(kd, g2) && kd.Kara.Count == 1); ke = Defter.Oku(kd.Yaz()); Esit("çıkış günü dosyada", g2, ke.Kara[0].Cikis);
+                KaraListe.Ekle(ke, "instagram.com", g2, out st); Bak("yeniden ekleyince kalır", ke.Kara.Count == 1 && ke.Kara[0].Cikis == default(DateTime));
+                Bak("ertesi gün çıkar", KaraListe.GunAc(kd, g3) && kd.Kara.Count == 0);
+                Yer yr = Taniyici.Bul("chrome", "", "", "x", "play.alfa2.org", null); Esit("alan adı taşınır", "play.alfa2.org", yr.Alan); Esit("chrome'u", "Chrome'u", Taniyici.Belirt("chrome")); Esit("edge'i", "Edge'i", Taniyici.Belirt("msedge")); Esit("program", "programı", Taniyici.Belirt("metin2client"));
+                Esit("aramada geçen ad oyun değil", "I Google", T("chrome", "metin2 - Google'da Ara - Google Chrome", ""));
+            }
+            // Instagram'dan çıkıp Chrome'u yeniden açınca Instagram sanılmaz
+            {
+                var a = new AdresHafizasi(); bool bek;
+                Esit("daha okunmadı", "", a.Al(10, "Instagram - Google Chrome", out bek)); Bak("bekleniyor", bek);
+                a.Yaz(10, "Instagram - Google Chrome", "instagram.com"); Esit("okundu", "instagram.com", a.Al(10, "Instagram - Google Chrome", out bek)); Bak("beklenmiyor", !bek);
+                a.Yaz(10, "Instagram - Google Chrome", null); Esit("aynı sayfada adres yazarken durur", "instagram.com", a.Al(10, "Instagram - Google Chrome", out bek));
+                Esit("yeni pencere: daha okunmadı", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek)); Bak("yeni pencere bekleniyor", bek);
+                a.Yaz(20, "Yeni Sekme - Google Chrome", null); Esit("yeni pencere, adres boş", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek)); Bak("artık beklenmiyor", !bek);
+                Esit("yalnız Chrome yazar", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome", a.Al(20, "Yeni Sekme - Google Chrome", out bek)));
+                a.Yaz(20, "Instagram - Google Chrome", "instagram.com"); a.Yaz(20, "Yeni Sekme - Google Chrome", null); Esit("aynı pencerede yeni sekme", "", a.Al(20, "Yeni Sekme - Google Chrome", out bek));
+            }
+            Esit("başka site: gezinme", "G hurriyet.com.tr", T("chrome", "Haberler", "hurriyet.com.tr")); Esit("google iş", "I Google", T("chrome", "", "google.com")); Esit("çeviri iş", "I DeepL", T("chrome", "", "deepl.com"));
+            Esit("alışveriş: gezinme", "G Trendyol", T("chrome", "", "trendyol.com")); Esit("haber: gezinme", "G Mynet", T("chrome", "", "www.mynet.com")); Esit("video: göz", "O Netflix", T("chrome", "", "netflix.com"));
+            Esit("şirket postası iş", "I E-posta", T("chrome", "", "mail.firma.com.tr")); Esit("yazıcı sayfası iş", "I 192.168.1.20", T("chrome", "", "192.168.1.20")); Bak("iş dışı", Tur.Disi('G') && Tur.Disi('O') && Tur.Disi('X') && !Tur.Disi('I') && !Tur.Disi('K') && !Tur.Oyalandi('G'));
+            Bak("gezinilen site iş yapılabilir", Taniyici.Degisir(new YerSuresi { Ad = "hurriyet.com.tr", Tur = 'G', Site = true }));
             // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
             Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
             Esit("whatsapp web başlıktan", "I WhatsApp", T("msedge", "(3) WhatsApp - Profil 1 - Microsoft Edge")); Esit("whatsapp business", "I WhatsApp", T("chrome", "WhatsApp Business"));
-            { var w = new Nobetci(); bool sus = true; for (int j = 1; j < 1200; j++) if (w.Bak(S(12, 22, 9).AddSeconds(j), 1, Taniyici.Bul("whatsapp", "", "", "", "", null), true, true) != NobetIsi.Yok) sus = false; Bak("whatsapp'ta göz susar", sus); }
+            { var w = new Nobetci(); bool sus = true; for (int j = 1; j < 1200; j++) if (w.Bak(S(12, 22, 9).AddSeconds(j), 1, Taniyici.Bul("whatsapp", "", "", "", "", null), true) != NobetIsi.Yok) sus = false; Bak("whatsapp'ta göz susar", sus); }
             Esit("tiktok", "O TikTok", T("chrome", "", "tiktok.com")); Esit("x", "O X", T("chrome", "", "x.com")); Esit("facebook alt alan", "O Facebook", T("msedge", "", "tr-tr.facebook.com"));
             Esit("dizi sitesi", "O dizifilmizle.net", T("chrome", "", "dizifilmizle.net")); Esit("oyun sitesi", "X oyunlar1.com", T("chrome", "", "oyunlar1.com"));
             Esit("gmail google sayılmaz", "I Gmail", T("chrome", "", "mail.google.com"));
             Esit("google", "I Google", T("chrome", "", "google.com"));
-            Esit("başka site", "I kariyer.net", T("chrome", "", "kariyer.net"));
-            Esit("benzer ad karışmaz", "I notalfa2.org", T("chrome", "", "notalfa2.org"));
-            Esit("x.com ile biten başka site", "I linux.com", T("chrome", "", "linux.com"));
+            Esit("başka site", "G kariyer.net", T("chrome", "", "kariyer.net"));
+            Esit("benzer ad karışmaz", "G notalfa2.org", T("chrome", "", "notalfa2.org"));
+            Esit("x.com ile biten başka site", "G linux.com", T("chrome", "", "linux.com"));
             Esit("pdf adresten", "I PDF", T("chrome", "", "pdf"));
             Esit("pdf başlıktan", "I PDF", T("msedge", "olcu.pdf - Microsoft Edge"));
             Esit("site okunamadı", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome"));
@@ -500,8 +504,8 @@ namespace Modelist
             // deneme: kopyayı geri koy
             GozGunu kopya = u.Al(G(12, 24)).Kopya(); dk(3, Yt); u.Koy(G(12, 24), kopya);
             Esit("deneme geri alındı", 60, u.Al(G(12, 24)).Toplam(Tur.Oyalandi)); u.Koy(G(12, 24), null); Bak("boşa döndü", u.Al(G(12, 24)) == null);
-            var dd = Kur("12-21:180"); dd.Model = "A"; string once = dd.Yaz(); dd.Soz = "yeni"; dd.AlYadaAc(G(12, 22)).Saniye = 500; dd.Model = "B"; dd.Calisiyor = true;
-            dd.KayitlariAl(Defter.Oku(once)); Bak("defter geri alındı", dd.Al(G(12, 22)) == null && dd.Model == "A" && !dd.Calisiyor && dd.Soz == "yeni" && dd.Saniye(G(12, 21)) == 180 * 60);
+            var dd = Kur("12-21:180"); dd.Model = "A"; string once = dd.Yaz(); dd.Soz = "yeni"; dd.AlYadaAc(G(12, 22)).Saniye = 500; dd.Model = "B";
+            dd.KayitlariAl(Defter.Oku(once)); Bak("defter geri alındı", dd.Al(G(12, 22)) == null && dd.Model == "A" && dd.Soz == "yeni" && dd.Saniye(G(12, 21)) == 180 * 60);
 
             // dönem toplamı
             List<YerSuresi> l = g.Topla(G(12, 21), G(12, 27));
@@ -511,34 +515,6 @@ namespace Modelist
             g.Isle(t.AddSeconds(1201), 1, new Yer("YouTube", Tur.Is, true));
             Esit("tür değişti", 0, g.Al(t).Toplam(Tur.Oyalandi));
             g.GunuSil(t); Bak("gün silindi", g.Al(t) == null && g.Al(G(12, 23)) != null);
-        }
-
-        static void GozKronometre()
-        {
-            DateTime t = S(12, 22, 8);
-            var d = new Defter { Model = "A" }; var k = new Kronometre(d);
-            k.Baslat(t, 30);
-            Esit("alacak yazıldı", 30, d.Saniye(t));
-            for (int i = 1; i <= 100; i++) k.Tik(t.AddSeconds(i), Yok, true);
-            for (int i = 101; i <= 400; i++) k.Tik(t.AddSeconds(i), Yok, false);      // Chrome
-            for (int i = 401; i <= 450; i++) k.Tik(t.AddSeconds(i), Yok, true);
-            Esit("yalnız kalıp sayıldı", 180, d.Saniye(t)); Esit("model de", 180, d.ModelSaniye);
-            Bak("sürüyor", d.Calisiyor);
-
-            // yarım saat kalıba dönülmezse durur, eksiltmez
-            for (int i = 451; i <= 451 + 1800; i++) k.Tik(t.AddSeconds(i), Yok, false);
-            Bak("yarım saat başka yerde: durdu", !d.Calisiyor && k.KendiDurdu != null);
-            Esit("bırakılan an", t.AddSeconds(450), k.KendiDurdu.Value);
-            Esit("süre korunur", 180, d.Saniye(t));
-
-            // kalıpta 3 dk, başka yerde 8 dk, dokunulmadı: yalnız dokunmadan sayılan geri alınır
-            d = new Defter(); k = new Kronometre(d); k.Baslat(t);
-            for (int i = 1; i <= 300; i++) k.Tik(t.AddSeconds(i), Yok, true);
-            for (int i = 301; i <= 420; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 300), true);
-            for (int i = 421; i <= 900; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 300), false);
-            Esit("dokunulmayan kalıp süresi geri alındı", 300, d.Saniye(t));
-            k.Tik(t.AddSeconds(901), Yok, false);
-            Esit("başka yerdeyken dönüşte sorulmaz", 0, k.SayilmayanAra);
         }
 
         static void HedefT()
@@ -599,18 +575,7 @@ namespace Modelist
         {
             DateTime t = S(12, 22, 9);
             var n = new Nobetci(); int i = 0, bosta = 0;
-            Func<int, Yer, bool, NobetIsi> bak = (kac, y, calisiyor) => { NobetIsi r = NobetIsi.Yok; for (int j = 0; j < kac; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, y, calisiyor, true, bosta); if (x != NobetIsi.Yok) r = x; } return r; };
-
-            Esit("29 sn kalıp: henüz değil", NobetIsi.Yok, bak(29, Kal, false));
-            Esit("30. sn: başlat", NobetIsi.Baslat, bak(1, Kal, false)); Esit("alacak", 30, n.Alacak); n.Basladi();
-            Esit("çalışırken tekrar yok", NobetIsi.Yok, bak(300, Kal, true));
-            // kısa bakış birikimi bozmaz, uzun ara sıfırlar
-            n = new Nobetci(); bak(20, Kal, false); bak(30, Pas, false); Esit("kısa bakıştan sonra", NobetIsi.Baslat, bak(10, Kal, false));
-            n = new Nobetci(); bak(20, Kal, false); bak(90, Pas, false); Esit("uzun aradan sonra", NobetIsi.Yok, bak(10, Kal, false));
-            // elle Bitir: çıkıp dönmeden başlamaz
-            n = new Nobetci(); n.ElleBitti(); Esit("bitirdi, kalıpta", NobetIsi.Yok, bak(600, Kal, false));
-            bak(60, Pas, false); Esit("bir dakikalık çıkış yetmez", NobetIsi.Yok, bak(100, Kal, false));
-            bak(130, Pas, false); Esit("dönünce başlar", NobetIsi.Baslat, bak(30, Kal, false));
+            Func<int, Yer, bool, NobetIsi> bak = (kac, y, _) => { NobetIsi r = NobetIsi.Yok; for (int j = 0; j < kac; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, y, true, bosta); if (x != NobetIsi.Yok) r = x; } return r; };
 
             // oyun: 3 sn
             n = new Nobetci(); Esit("oyun 2 sn", NobetIsi.Yok, bak(2, Alfa, false)); Esit("oyun 3 sn", NobetIsi.GozuAc, bak(1, Alfa, false)); Bak("göz açık", n.Acik);
@@ -627,9 +592,9 @@ namespace Modelist
             n = new Nobetci(); bak(5, Yt, false); n.Kapatti(t.AddSeconds(i)); Esit("kapatsa da 20 sn'de iner", NobetIsi.Indir, bak(15, Yt, false));
             // X'e basıp işe döndü, sonra yine girdi: bir dakika beklenmez
             n = new Nobetci(); bak(4, Yt, false); n.Kapatti(t.AddSeconds(i)); bak(5, Kal, true); Esit("X'ten sonra yeniden girince", NobetIsi.GozuAc, bak(3, Yt, false));
-            n = new Nobetci(); bak(4, Yt, false); n.Kapatti(t.AddSeconds(i)); bak(16, Yt, false); n.Dondu(); Esit("X, indirme, yeniden", NobetIsi.GozuAc, bak(3, Yt, false));
+            n = new Nobetci(); bak(4, Yt, false); n.Kapatti(t.AddSeconds(i)); bak(16, Yt, false); n.Dondu(); Esit("X, indirme, yeniden", NobetIsi.GozuAc, bak(8, Yt, false));
             // indirildikten sonra yeniden açarsa baştan
-            n = new Nobetci(); bak(20, Yt, false); n.Dondu(); Esit("indirdikten sonra yine 3 sn", NobetIsi.GozuAc, bak(3, Yt, false)); bak(5, Kal, true); bak(3, Yt, false);
+            n = new Nobetci(); bak(20, Yt, false); n.Dondu(); Esit("indirdikten sonra 7 sn", NobetIsi.Yok, bak(7, Yt, false)); Esit("indirdikten sonra 8 sn", NobetIsi.GozuAc, bak(1, Yt, false)); bak(5, Kal, true); bak(3, Yt, false);
             Esit("döndü", NobetIsi.GozuKapat, bak(3, Kal, true)); Bak("kaş düzeldi", !n.KasCatik && n.BuGidis == 0);
             // bir saniyelik geçiş sayacı sıfırlamaz
             n = new Nobetci(); bak(2, Yt, false); bak(2, Pas, false); Esit("göz kandırılmaz", NobetIsi.GozuAc, bak(1, Yt, false));
@@ -642,9 +607,36 @@ namespace Modelist
             n = new Nobetci(); bak(3000, Kal, true); bosta = 200; bak(1, Kal, true); bosta = 0; Esit("üç dakika dinlendi, yeniden", NobetIsi.Yok, bak(3000, Kal, true)); Esit("dinlenmeden sonra bir saat", NobetIsi.Mola, bak(600, Kal, true));
             n = new Nobetci(); bak(3500, Kal, true); Esit("oyalanmak bozar", NobetIsi.Yok, bak(2, Yt, true)); Esit("oyalanınca baştan", NobetIsi.Yok, bak(3000, Kal, true));
             // mesai dışında uyarmaz
-            n = new Nobetci(); NobetIsi u = NobetIsi.Yok; for (int j = 0; j < 500; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, Alfa, false, false); if (x != NobetIsi.Yok) u = x; }
+            n = new Nobetci(); NobetIsi u = NobetIsi.Yok; for (int j = 0; j < 500; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, Alfa, false); if (x != NobetIsi.Yok) u = x; }
             Esit("öğle arasında uyarmaz", NobetIsi.Yok, u); Esit("öğle bitince önce göz", NobetIsi.GozuAc, bak(3, Alfa, false));
+            // başka siteler: önce ne yaptığına bakılır, iki dakika gezinirse sağ altta haber
+            Yer hab = new Yer("haber.com", Tur.Gezinme, true), ggl = new Yer("Google", Tur.Is, true), krm = new Yer("Chrome", Tur.Is, true), alv = new Yer("spor.com", Tur.Gezinme, true);
+            n = new Nobetci(); Esit("yalnız Chrome açık", NobetIsi.Yok, bak(1000, krm, false)); Esit("google'da aramak", NobetIsi.Yok, bak(1000, ggl, false));
+            Esit("sitede ilk iki dakika", NobetIsi.Yok, bak(119, hab, false)); Esit("iki dakika gezindi", NobetIsi.IsineDon, bak(1, hab, false)); Esit("ne kadar", 120, n.Gezinme); Bak("göz çıkmaz", !n.Acik);
+            Esit("hemen yinelemez", NobetIsi.Yok, bak(299, hab, false)); Esit("beş dakika sonra yine", NobetIsi.IsineDon, bak(1, hab, false));
+            bak(61, Kal, true); Esit("işe dönünce sıfırlanır", 0, n.Gezinme); Esit("sonra yine iki dakika", NobetIsi.IsineDon, bak(120, hab, false));
+            n = new Nobetci(); bak(60, hab, false); bak(20, ggl, false); Esit("siteden siteye birikir", NobetIsi.IsineDon, bak(60, alv, false));
+            n = new Nobetci(); u = NobetIsi.Yok; for (int j = 0; j < 500; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, hab, false); if (x != NobetIsi.Yok) u = x; } Esit("öğle arasında gezinebilir", NobetIsi.Yok, u);
+            n = new Nobetci(); Esit("instagramda yine göz", NobetIsi.GozuAc, bak(3, Yt, false)); bak(3, Kal, true);
+            // öğle bitince gezinme baştan sayılır
+            n = new Nobetci(); for (int j = 0; j < 500; j++) n.Bak(t.AddSeconds(++i), 1, hab, false); Esit("öğleden sonra yine önce bakar", NobetIsi.Yok, bak(119, hab, false)); Esit("sonra söyler", NobetIsi.IsineDon, bak(1, hab, false));
+            // indirilen pencere Chrome'a basınca geri gelir: sekmeyi kapatacak kadar beklenir
+            // kara liste: ilk geri sayım indirir, aynı gün ikincisi kapatır
+            n = new Nobetci(); Esit("oyun ilk: iner", NobetIsi.Indir, bak(20, Alfa, false)); Bak("ilkinde kapatmaz", !n.Kapatacak); n.Dondu(); bak(5, Kal, false);
+            Esit("oyun ikinci: göz üçüncü saniyede", NobetIsi.GozuAc, bak(3, Alfa, false)); Bak("bu kez kapatacak", n.Kapatacak); Esit("19. saniyede daha değil", NobetIsi.KasCat, bak(16, Alfa, false)); Esit("ikinci geri sayım: kapatır", NobetIsi.Kapat, bak(1, Alfa, false));
+            n.Dondu(); bak(5, Kal, false); Esit("üçüncüde yine kapatır", NobetIsi.Kapat, bak(20, Alfa, false)); n.Dondu(); bak(5, Kal, false);
+            Esit("instagram hep iner", NobetIsi.Indir, bak(20, Yt, false)); Bak("instagramda kapatmaz", !n.Kapatacak); n.Dondu(); bak(5, Kal, false); Esit("instagram ikinci: yine iner", NobetIsi.Indir, bak(20, Yt, false));
+            n.YeniGun(); Esit("ertesi gün baştan", NobetIsi.Indir, bak(20, Alfa, false));
+            n = new Nobetci(); bak(20, Alfa, false); n.Dondu(); bak(5, Kal, false); bak(12, Alfa, false); bak(4, Kal, false); Esit("sayım bitmeden dönerse kapatmaz", NobetIsi.KasCat, bak(19, Alfa, false));
+            n = new Nobetci(); bak(20, Alfa, false); n.Dondu(); { NobetIsi x = NobetIsi.Yok; for (int j = 0; j < 100; j++) { NobetIsi q = n.Bak(t.AddSeconds(++i), 1, Alfa, false); if (q != NobetIsi.Yok) x = q; } Esit("öğle arasında kapatmaz", NobetIsi.Yok, x); }
+
+            n = new Nobetci(); Esit("indir", NobetIsi.Indir, bak(20, Yt, false)); n.Dondu(); bak(5, Kal, false);
+            Esit("geri açılınca hemen çıkmaz", NobetIsi.Yok, bak(7, Yt, false)); bak(3, krm, false); Esit("sekmeyi kapattıysa hiç çıkmaz", NobetIsi.Yok, bak(100, krm, false));
+            Esit("sonraki girişte yine üç saniye", NobetIsi.GozuAc, bak(3, Yt, false)); bak(3, Kal, true);
+            n = new Nobetci(); bak(20, Yt, false); n.Dondu(); bak(5, Kal, false); Esit("kapatmazsa sekizinci saniyede", NobetIsi.GozuAc, bak(8, Yt, false));
+
             // başından kalktı: göz kapanır
+            n = new Nobetci(); bak(3, Alfa, false);
             Esit("kimse yok", NobetIsi.GozuKapat, bak(3, null, false));
         }
     }

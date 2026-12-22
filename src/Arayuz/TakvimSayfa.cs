@@ -150,7 +150,7 @@ namespace Modelist
                 }
                 else t.Hap("izinli", "İzinli", x, hy, 62, 28, g != null && g.Izinli, delegate { IzinDegistir(d); });
                 t.Bag("duzeltbitti", "Tamam", 12.5f, Renk.Vurgu, x + w, hy + 5, Hiza.Sag, delegate { duzelt = false; });
-                t.Paragraf((d > bugun ? "" : "Kronometreyi açmadan çizdiysen süreyi buradan ekle. ") + "İzinli gün zinciri bozmaz.", 12f, Kalinlik.Duz, Renk.Soluk, x, hy + 34, w, 36);
+                t.Paragraf((d > bugun ? "" : "Kâğıtta çizdiğin süreyi buradan ekle. ") + "İzinli gün zinciri bozmaz.", 12f, Kalinlik.Duz, Renk.Soluk, x, hy + 34, w, 36);
                 return;
             }
 
@@ -160,13 +160,11 @@ namespace Modelist
             {
                 // O günün şeridi; basınca günün dökümü açılır.
                 int b, s;
-                GozCizim.Aralik(D, goz, out b, out s);
-                GozCizim.Serit(t, goz, b, s, x, ny + 2, w, 11, "");
-                int oy = goz.Toplam(Tur.Oyalandi);
-                string yazi = "Başka iş " + Sure.Uzun(goz.Toplam(v => v == Tur.Is)) + (oy >= 60 ? "  ·  oyalanma " + Sure.Uzun(oy) : "");
-                t.Yaz(yazi, 12f, Kalinlik.Duz, t.Uzerinde("gundokum") ? Renk.Vurgu : Renk.Soluk, x, ny + 16, w - 20, 18);
+                GozCizim.Aralik(D, d, goz, out b, out s);
+                GozCizim.Serit(t, goz, b, s, x, ny + 2, w, 11, "", Gorunum.YalnizKalip);
+                t.Yaz("Günün dökümü", 12f, Kalinlik.Duz, t.Uzerinde("gundokum") ? Renk.Vurgu : Renk.Soluk, x, ny + 16, w - 20, 18);
                 t.OkBasi(x + w - 5, ny + 25, 8, true, t.Uzerinde("gundokum") ? Renk.Vurgu : Renk.Soluk, 1.6f);
-                t.Alan("gundokum", x, ny - 2, w, 38, delegate { P.GunRaporuAc(d); }, "Günün dökümü");
+                t.Alan("gundokum", x, ny - 2, w, 38, delegate { P.GunRaporuAc(d); }, null);
                 ny += 38;
             }
             string not = "";

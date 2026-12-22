@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 
 namespace Modelist
 {
+    /// <summary>Ekran ne kadarını ele versin: ana sayfa ve takvimde yalnız kalıp ayrılır, raporda iş ile diğer; "Diğer" açılınca hepsi.</summary>
+    internal enum Gorunum { YalnizKalip, Sade, Acik }
+
     /// <summary>Gözün kendisi ve gördüklerinin çizimi.</summary>
     internal static class GozCizim
     {
@@ -58,30 +62,30 @@ namespace Modelist
             }
         }
 
-        public static Color TurRengi(char tur)
+        public static Color TurRengi(char tur, Gorunum g = Gorunum.Sade)
         {
-            switch (tur)
-            {
-                case Tur.Kalip: return Renk.Vurgu;
-                case Tur.Oyalanma: return Renk.UyariCizgi;
-                case Tur.Oyun: return Renk.Uyari;
-                default: return Renk.IsRengi;
-            }
+            if (tur == Tur.Kalip) return Renk.Vurgu;
+            if (!Tur.Disi(tur) || g == Gorunum.YalnizKalip) return Renk.IsRengi;
+            return g == Gorunum.Sade ? Renk.DigerRengi : Renk.UyariCizgi;
         }
 
-        static Color TurZemini(char tur) { return tur == Tur.Kalip ? Renk.Acik : Tur.Oyalandi(tur) ? Renk.UyariAcik : Renk.Oluk; }
+        static Color TurZemini(char tur) { return tur == Tur.Kalip ? Renk.Acik : Tur.Disi(tur) ? Renk.UyariAcik : Renk.Oluk; }
 
-        /// <summary>Gün şeridinin saat aralığı (dakika): mesai başından, son görülen saate kadar.</summary>
-        public static void Aralik(Defter d, GozGunu g, out int bas, out int son)
+        /// <summary>Gün şeridinin aralığı (dakika): işe gelişten iş sonuna, daha geç görüldüyse oraya kadar.</summary>
+        public static void Aralik(Defter d, DateTime gun, GozGunu g, out int bas, out int son)
         {
-            bas = (int)d.IsBasi.TotalMinutes / 60 * 60;
-            son = bas + 240;
-            foreach (int dk in g.Dakikalar.Keys) { bas = Math.Min(bas, dk / 60 * 60); break; }
-            foreach (GozGunu.Parca p in g.Parcalar()) son = Math.Max(son, (p.Son + 59) / 60 * 60);
+            Gun k = d.Al(gun);
+            bas = k != null && k.Gelis > 0 ? k.Gelis : 1440;
+            foreach (int dk in g.Dakikalar.Keys) { bas = Math.Min(bas, dk); break; }
+            if (bas == 1440) bas = 510;
+            son = (int)d.IsSonu.TotalMinutes;
+            foreach (int dk in g.Dakikalar.Keys.Reverse()) { son = Math.Max(son, dk + 1); break; }
+            if (son < bas + 60) son = bas + 60;
         }
 
-        /// <summary>Günün şeridi. Üzerine gelinen parçayı döndürür.</summary>
-        public static void Serit(Tuval t, GozGunu g, int bas, int son, float x, float y, float w, float h, string id)
+        /// <summary>Günün şeridi.</summary>
+        /// <param name="id">Boşsa üzerine gelince bilgi verilmez</param>
+        public static void Serit(Tuval t, GozGunu g, int bas, int son, float x, float y, float w, float h, string id, Gorunum gorunum)
         {
             t.Kutu(x, y, w, h, Math.Min(6, h / 2), Renk.Oluk);
             using (GraphicsPath p = Tuval.Yuvarlak(t.R(x, y, w, h), Math.Min(6, h / 2) * t.K))
@@ -98,10 +102,10 @@ namespace Modelist
                     YerSuresi y1 = g.Yerler[a.Sira];
                     string pid = id + i++;
                     float px = x + (a.Bas - bas) * dk, pw = (a.Son - a.Bas) * dk;
-                    Color c = TurRengi(y1.Tur);
+                    Color c = TurRengi(y1.Tur, gorunum);
                     using (var b = new SolidBrush(id.Length > 0 && t.Uzerinde(pid) ? Renk.Karistir(c, Color.White, 0.25f) : c)) t.G.FillRectangle(b, t.R(px, y, pw + 0.4f, h));
                     if (id.Length > 0)
-                        t.Alan(pid, px - 0.3f, y, Math.Max(2.5f, pw), h, null, Saati(a.Bas) + "–" + Saati(a.Son) + "  " + y1.Ad);
+                        t.Alan(pid, px - 0.3f, y, Math.Max(2.5f, pw), h, null, Saati(a.Bas) + "–" + Saati(a.Son) + "  " + (gorunum != Gorunum.Acik && Tur.Disi(y1.Tur) ? "Diğer" : y1.Ad));
                 }
                 t.G.SmoothingMode = eski;
                 t.G.Restore(s);
@@ -113,21 +117,20 @@ namespace Modelist
         /// <summary>Şeridin altındaki saatler.</summary>
         public static void Saatler(Tuval t, int bas, int son, float x, float y, float w)
         {
-            int saat = (son - bas) / 60, adim = saat > 8 ? 2 : 1;
-            for (int i = 0; i <= saat; i += adim)
+            int adim = son - bas > 8 * 60 ? 2 : 1;
+            for (int s = (bas + 59) / 60; s * 60 <= son; s++)
             {
-                float sx = x + w * i / saat;
-                Hiza hz = i == 0 ? Hiza.Sol : i == saat ? Hiza.Sag : Hiza.Orta;
-                float bx = i == 0 ? sx : i == saat ? sx - 30 : sx - 15;
-                t.Yaz((bas / 60 + i).ToString("00"), 10.5f, Kalinlik.Duz, Renk.Soluk, bx, y, 30, 14, hz);
+                if (s % adim != 0) continue;
+                float sx = x + w * (s * 60 - bas) / (son - bas);
+                t.Yaz(s.ToString("00"), 10.5f, Kalinlik.Duz, Renk.Soluk, Math.Max(x - 1, Math.Min(x + w - 17, sx - 9)), y, 18, 14, Hiza.Orta);
             }
         }
 
         /// <summary>Programlar ve siteler, çoktan aza. Satıra basınca türü değiştirilebilir. Yeni y'yi döndürür.</summary>
-        public static float Liste(Tuval t, List<YerSuresi> yerler, float y, string acik, Action<string> ac, Action<YerSuresi, char> turSec, int enCok)
+        /// <param name="en">Çubukların ölçüsü: en uzun süre</param>
+        public static float Liste(Tuval t, List<YerSuresi> yerler, float y, float en, string acik, Action<string> ac, Action<YerSuresi, char> turSec, int enCok)
         {
             if (yerler.Count == 0) return y;
-            float en = yerler[0].Saniye;
             int kalan = 0, n = 0;
             foreach (YerSuresi v in yerler)
             {
@@ -138,28 +141,28 @@ namespace Modelist
                 YerSuresi yer = v;
                 bool degisir = Taniyici.Degisir(v);
                 if (degisir && t.Uzerinde(id)) t.Kutu(16, y, 288, 23, 6, Renk.Kart);
-                t.Kutu(16, y, Math.Max(8, 288 * v.Saniye / en), 23, 6, TurZemini(v.Tur));
-                t.Daire(28, y + 11.5f, 3.6f, TurRengi(v.Tur));
+                t.Kutu(16, y, Math.Max(8, Math.Min(288, 288 * v.Saniye / en)), 23, 6, TurZemini(v.Tur));
+                t.Daire(28, y + 11.5f, 3.6f, TurRengi(v.Tur, Gorunum.Acik));
                 t.Yaz(v.Ad, 12.5f, v.Tur == Tur.Kalip ? Kalinlik.Yari : Kalinlik.Duz, Renk.Murekkep, 39, y, 176, 23);
-                t.Yaz(Sure.Uzun(v.Saniye), 12.5f, Kalinlik.Yari, Tur.Oyalandi(v.Tur) ? Renk.Uyari : Renk.Murekkep, 206, y, 90, 23, Hiza.Sag);
-                if (degisir) t.Alan(id, 16, y, 288, 23, delegate { ac(acik == k ? null : k); }, "İş mi, oyalanma mı?");
+                t.Yaz(Sure.Uzun(v.Saniye), 12.5f, Kalinlik.Yari, Tur.Disi(v.Tur) ? Renk.Uyari : Renk.Murekkep, 206, y, 90, 23, Hiza.Sag);
+                if (degisir) t.Alan(id, 16, y, 288, 23, delegate { ac(acik == k ? null : k); }, "İş mi, diğer mi?");
                 y += 26;
                 if (acik != k || !degisir) continue;
-                char[] tur = { Tur.Is, Tur.Oyalanma };
-                string[] ad = { "İş", "Oyalanma" };
+                char[] tur = { Tur.Is, Tur.Gezinme };
+                string[] ad = { "İş", "Diğer" };
                 float x = 39;
                 for (int i = 0; i < 2; i++)
                 {
                     char s = tur[i];
                     float w = t.En(ad[i], 12f, Kalinlik.Yari) + 24;
-                    t.Hap("tur" + i, ad[i], x, y + 2, w, 25, v.Tur == s, delegate { turSec(yer, s); ac(null); });
+                    t.Hap("tur" + i, ad[i], x, y + 2, w, 25, (v.Tur == Tur.Is) == (s == Tur.Is), delegate { turSec(yer, s); ac(null); });
                     x += w + 6;
                 }
                 y += 33;
             }
             if (kalan >= 60)
             {
-                t.Yaz("Diğerleri", 12.5f, Kalinlik.Duz, Renk.Soluk, 39, y, 170, 20);
+                t.Yaz("Kalan işler", 12.5f, Kalinlik.Duz, Renk.Soluk, 39, y, 170, 20);
                 t.Yaz(Sure.Uzun(kalan), 12.5f, Kalinlik.Yari, Renk.Soluk, 206, y, 90, 20, Hiza.Sag);
                 y += 23;
             }

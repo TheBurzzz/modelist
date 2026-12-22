@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 
 namespace Modelist
@@ -34,7 +35,7 @@ namespace Modelist
             return Eskiden();
         }
 
-        /// <summary>1.0 sürümünün ayar dosyasından yalnız iş başı ve öğle saatini alır (o sürüm saat tutmuyordu).</summary>
+        /// <summary>1.0 sürümünün ayar dosyasından yalnız öğle saatini alır (o sürüm saat tutmuyordu).</summary>
         static Defter Eskiden()
         {
             var d = new Defter();
@@ -44,7 +45,7 @@ namespace Modelist
                 if (!File.Exists(eski)) return d;
                 var sb = new StringBuilder();
                 foreach (string s in File.ReadAllLines(eski, Utf8))
-                    if (s.StartsWith("isbasi=", StringComparison.Ordinal) || s.StartsWith("ogle=", StringComparison.Ordinal))
+                    if (s.StartsWith("ogle=", StringComparison.Ordinal))
                         sb.Append(s).Append('\n');
                 return Defter.Oku(sb.ToString());
             }
@@ -56,9 +57,20 @@ namespace Modelist
         /// <summary>Deneme sürerken diske hiçbir şey yazılmaz.</summary>
         public static bool Dondur;
 
-        public static bool Kaydet(Defter d) { return Dondur || Yaz(Dosya, Yedek, d.Yaz()); }
+        public static bool Kaydet(Defter d) { return Dondur || Yaz(Dosya, Yedek, Bayt(d.Yaz())); }
 
-        static bool Yaz(string dosya, string yedek, string metin)
+        static byte[] Bayt(string metin)
+        {
+            using (var m = new MemoryStream())
+            {
+                byte[] on = Utf8.GetPreamble(), b = Utf8.GetBytes(metin);
+                m.Write(on, 0, on.Length);
+                m.Write(b, 0, b.Length);
+                return m.ToArray();
+            }
+        }
+
+        static bool Yaz(string dosya, string yedek, byte[] icerik)
         {
             try
             {
@@ -66,9 +78,7 @@ namespace Modelist
                 string gecici = dosya + ".yeni";
                 using (var f = new FileStream(gecici, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    byte[] on = Utf8.GetPreamble(), b = Utf8.GetBytes(metin);
-                    f.Write(on, 0, on.Length);
-                    f.Write(b, 0, b.Length);
+                    f.Write(icerik, 0, icerik.Length);
                     f.Flush(true);
                 }
                 if (File.Exists(dosya)) File.Replace(gecici, dosya, yedek, true);
@@ -86,19 +96,37 @@ namespace Modelist
         // ---------------------------------------------------------------- göz (ay ay)
         static readonly HashSet<string> okunanAylar = new HashSet<string>();
 
-        static string GozDosyasi(DateTime ay) { return Path.Combine(Klasor, "goz-" + ay.ToString("yyyy'-'MM", Defter.Inv) + ".txt"); }
+        // Sıkıştırılmış yazılır: klasörü açan biri Not Defteri'yle okuyamasın. (Şifre değildir.)
+        static string GozDosyasi(DateTime ay) { return Path.Combine(Klasor, "goz-" + ay.ToString("yyyy'-'MM", Defter.Inv) + ".dat"); }
+        /// <summary>2.x sürümünün düz yazı dosyası</summary>
+        static string EskiGozDosyasi(DateTime ay) { return Path.ChangeExtension(GozDosyasi(ay), ".txt"); }
+
+        static byte[] Sikistir(byte[] b)
+        {
+            using (var m = new MemoryStream())
+            {
+                using (var z = new GZipStream(m, CompressionMode.Compress)) z.Write(b, 0, b.Length);
+                return m.ToArray();
+            }
+        }
+
+        static string GozOku(string yol)
+        {
+            if (yol.IndexOf(".txt", StringComparison.Ordinal) >= 0) return File.ReadAllText(yol, Utf8);
+            using (var f = File.OpenRead(yol)) using (var z = new GZipStream(f, CompressionMode.Decompress)) using (var r = new StreamReader(z, Utf8)) return r.ReadToEnd();
+        }
 
         /// <summary>Bir ayın göz kaydını ilk istendiğinde okur.</summary>
         public static void GozYukle(GozDefteri g, DateTime ay)
         {
             if (!okunanAylar.Add(ay.ToString("yyyy'-'MM", Defter.Inv))) return;
-            string yol = GozDosyasi(ay);
-            foreach (string y in new[] { yol, yol + ".yedek" })
+            string yol = GozDosyasi(ay), eski = EskiGozDosyasi(ay);
+            foreach (string y in new[] { yol, yol + ".yedek", eski, eski + ".yedek" })
             {
                 try
                 {
                     if (!File.Exists(y)) continue;
-                    string metin = File.ReadAllText(y, Utf8);
+                    string metin = GozOku(y);
                     if (!Defter.Tam(metin)) continue;
                     g.Oku(metin);
                     return;
@@ -111,7 +139,10 @@ namespace Modelist
         {
             if (Dondur) return true;
             GozYukle(g, ay);        // okunmamış ayın üstüne yazılmasın
-            return Yaz(GozDosyasi(ay), GozDosyasi(ay) + ".yedek", g.Yaz(ay));
+            if (!Yaz(GozDosyasi(ay), GozDosyasi(ay) + ".yedek", Sikistir(Bayt(g.Yaz(ay))))) return false;
+            string eski = EskiGozDosyasi(ay);
+            foreach (string y in new[] { eski, eski + ".yedek" }) try { if (File.Exists(y)) File.Delete(y); } catch { }
+            return true;
         }
     }
 

@@ -26,6 +26,8 @@ namespace Modelist
 
         /// <summary>Kalıp dışındaki iş (pastal, asorti, Excel…)</summary>
         public static readonly Color IsRengi = H(0x8FB0B6);
+        /// <summary>İş dışı. Başkası görürse ele vermesin diye sönük; asıl rengi yalnız raporda "Diğer" açılınca görünür.</summary>
+        public static readonly Color DigerRengi = H(0xBDCFD3);
 
         public static readonly Color Koyu = H(0x18353D);
         public static readonly Color KoyuUzerinde = H(0x234A54);

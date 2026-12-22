@@ -3,11 +3,17 @@ using System.Collections.Generic;
 
 namespace Modelist
 {
-    /// <summary>Kalıp: halkayı doldurur. İş: başka iş. Oyalanma (sosyal medya, dizi, alışveriş) ve oyun: göz çıkar.</summary>
+    /// <summary>
+    /// Kalıp: halkayı doldurur. İş: başka iş. Oyalanma (sosyal medya, video): göz çıkar, pencereyi indirir.
+    /// Oyun ve kara listedeki siteler: ilkinde pencere iner, aynı gün ikincisinde program kapanır.
+    /// Gezinme: başka siteler (haber, alışveriş); önce ne yapıldığına bakılır, uzarsa sağ altta "İşine dön" denir.
+    /// </summary>
     internal static class Tur
     {
-        public const char Kalip = 'K', Is = 'I', Oyalanma = 'O', Oyun = 'X';
+        public const char Kalip = 'K', Is = 'I', Oyalanma = 'O', Oyun = 'X', Gezinme = 'G';
         public static bool Oyalandi(char t) { return t == Oyalanma || t == Oyun; }
+        /// <summary>İş dışı: raporda "Diğer" altında toplanır.</summary>
+        public static bool Disi(char t) { return Oyalandi(t) || t == Gezinme; }
     }
 
     /// <summary>Şu an önde olan yer: bir program ya da tarayıcıdaki bir site.</summary>
@@ -16,7 +22,9 @@ namespace Modelist
         public readonly string Ad;
         public readonly char Tur;
         public readonly bool Site;
-        public Yer(string ad, char tur, bool site = false) { Ad = ad; Tur = tur; Site = site; }
+        /// <summary>Tarayıcıda okunan alan adı; okunamadıysa ya da programsa boş.</summary>
+        public readonly string Alan;
+        public Yer(string ad, char tur, bool site = false, string alan = "") { Ad = ad; Tur = tur; Site = site; Alan = alan; }
     }
 
     /// <summary>
@@ -47,6 +55,15 @@ namespace Modelist
             { "vivaldi", "Vivaldi" }, { "browser", "Yandex" }, { "iexplore", "Internet Explorer" }, { "chromium", "Chromium" }
         };
 
+        /// <summary>"… kapatacağım" cümlesi için: Chrome'u, Edge'i. Tarayıcı değilse "programı".</summary>
+        public static string Belirt(string exe)
+        {
+            string ad;
+            if (!TarayiciAdi.TryGetValue(exe ?? "", out ad)) return (exe ?? "").Contains("anty") ? "tarayıcıyı" : "programı";
+            string ek = ad == "Edge" || ad == "Brave" || ad == "Yandex" ? "i" : ad == "Opera" ? "yı" : ad == "Vivaldi" ? "yi" : ad == "Internet Explorer" ? "ı" : "u";
+            return ad + "'" + ek;
+        }
+
         public static bool Tarayici(string exe, string yol)
         {
             return TarayiciAdi.ContainsKey(exe) || exe.Contains("anty") || yol.IndexOf("dolphin", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -56,7 +73,7 @@ namespace Modelist
 
         static void P(string exeler, string ad, char tur) { foreach (string e in exeler.Split(' ')) Programlar[e] = new Yer(ad, tur); }
 
-        // Site: alan adının sonu → görünen ad, tür. Listede olmayan site kendi alan adıyla ve "iş" olarak yazılır.
+        // Site: alan adının sonu → görünen ad, tür. Listede olmayan site kendi alan adıyla ve "gezinme" olarak yazılır.
         static readonly Dictionary<string, Yer> Siteler = new Dictionary<string, Yer>();
         // Adres okunamazsa pencere başlığında aranacak kelimeler
         static readonly List<KeyValuePair<string, Yer>> Kelimeler = new List<KeyValuePair<string, Yer>>();
@@ -80,7 +97,7 @@ namespace Modelist
             P("vlc video.ui microsoft.media.player wmplayer mpc-hc mpc-hc64 potplayermini64", "Video", Tur.Is); P("bdcam", "Bandicam", Tur.Is); P("bandicut", "Bandicut", Tur.Is);
             P("spotify", "Spotify", Tur.Is); P("telegram", "Telegram", Tur.Oyalanma); P("discord", "Discord", Tur.Oyalanma); P("instagram", "Instagram", Tur.Oyalanma); P("tiktok", "TikTok", Tur.Oyalanma);
             P("metin2 metin2client metin2release alfa2", "Alfa2", Tur.Oyun);
-            P("steam steamwebhelper epicgameslauncher riotclientux leagueclientux valorant-win64-shipping cs2 robloxplayerbeta minecraft javaw battle.net", "Oyun", Tur.Oyun);
+            P("steam steamwebhelper epicgameslauncher riotclientux leagueclientux valorant-win64-shipping cs2 robloxplayerbeta minecraft battle.net", "Oyun", Tur.Oyun);
 
             S("alfa2.org", "Alfa2", Tur.Oyun, "alfa2"); S("alfa2.com", "Alfa2", Tur.Oyun); S("kader2.com", "Kader2", Tur.Oyun, "kader2"); S("metin2.com", "Metin2", Tur.Oyun, "metin2");
             S("poki.com", "Oyun sitesi", Tur.Oyun); S("crazygames.com", "Oyun sitesi", Tur.Oyun); S("oyunskor.com", "Oyun sitesi", Tur.Oyun); S("chess.com", "Chess", Tur.Oyun);
@@ -88,14 +105,16 @@ namespace Modelist
             S("instagram.com", "Instagram", Tur.Oyalanma, "instagram"); S("facebook.com", "Facebook", Tur.Oyalanma, "facebook"); S("tiktok.com", "TikTok", Tur.Oyalanma, "tiktok");
             S("x.com", "X", Tur.Oyalanma); S("twitter.com", "X", Tur.Oyalanma); S("reddit.com", "Reddit", Tur.Oyalanma, "reddit"); S("twitch.tv", "Twitch", Tur.Oyalanma, "twitch"); S("kick.com", "Kick", Tur.Oyalanma);
             S("netflix.com", "Netflix", Tur.Oyalanma, "netflix"); S("discord.com", "Discord", Tur.Oyalanma, "discord"); S("eksisozluk.com", "Ekşi Sözlük", Tur.Oyalanma, "ekşi sözlük"); S("pinterest.com", "Pinterest", Tur.Oyalanma, "pinterest");
-            S("trendyol.com", "Trendyol", Tur.Oyalanma, "trendyol"); S("hepsiburada.com", "Hepsiburada", Tur.Oyalanma, "hepsiburada"); S("n11.com", "n11", Tur.Oyalanma); S("amazon.com.tr", "Amazon", Tur.Oyalanma); S("sahibinden.com", "Sahibinden", Tur.Oyalanma, "sahibinden"); S("dolap.com", "Dolap", Tur.Oyalanma);
-            S("onedio.com", "Onedio", Tur.Oyalanma); S("mynet.com", "Mynet", Tur.Oyalanma);
+            S("trendyol.com", "Trendyol", Tur.Gezinme, "trendyol"); S("hepsiburada.com", "Hepsiburada", Tur.Gezinme, "hepsiburada"); S("n11.com", "n11", Tur.Gezinme); S("amazon.com.tr", "Amazon", Tur.Gezinme); S("sahibinden.com", "Sahibinden", Tur.Gezinme, "sahibinden"); S("dolap.com", "Dolap", Tur.Gezinme);
+            S("onedio.com", "Onedio", Tur.Gezinme); S("mynet.com", "Mynet", Tur.Gezinme);
             S("snapchat.com", "Snapchat", Tur.Oyalanma, "snapchat"); S("threads.net", "Threads", Tur.Oyalanma); S("threads.com", "Threads", Tur.Oyalanma); S("web.telegram.org", "Telegram", Tur.Oyalanma, "telegram web");
             S("dailymotion.com", "Dailymotion", Tur.Oyalanma); S("exxen.com", "Exxen", Tur.Oyalanma); S("primevideo.com", "Prime Video", Tur.Oyalanma, "prime video"); S("disneyplus.com", "Disney+", Tur.Oyalanma, "disney+"); S("tabii.com", "Tabii", Tur.Oyalanma); S("gain.tv", "GAİN", Tur.Oyalanma); S("hbomax.com", "HBO Max", Tur.Oyalanma); S("max.com", "HBO Max", Tur.Oyalanma);
-            S("temu.com", "Temu", Tur.Oyalanma, "temu"); S("shein.com", "Shein", Tur.Oyalanma); S("letgo.com", "Letgo", Tur.Oyalanma);
+            S("temu.com", "Temu", Tur.Gezinme, "temu"); S("shein.com", "Shein", Tur.Gezinme); S("letgo.com", "Letgo", Tur.Gezinme);
             S("whatsapp.com", "WhatsApp", Tur.Is, "whatsapp"); S("mail.google.com", "Gmail", Tur.Is, "gmail"); S("claude.ai", "Claude", Tur.Is, "claude"); S("github.com", "GitHub", Tur.Is, "github");
             S("open.spotify.com", "Spotify", Tur.Is, "spotify");
-            S("google.com", "Google", Tur.Is); S("google.com.tr", "Google", Tur.Is);
+            S("google.com", "Google", Tur.Is); S("google.com.tr", "Google", Tur.Is); S("bing.com", "Bing", Tur.Is); S("yandex.com.tr", "Yandex", Tur.Is); S("yandex.com", "Yandex", Tur.Is); S("deepl.com", "DeepL", Tur.Is);
+            S("outlook.com", "E-posta", Tur.Is); S("live.com", "E-posta", Tur.Is); S("office.com", "Office", Tur.Is); S("office365.com", "E-posta", Tur.Is); S("sharepoint.com", "OneDrive", Tur.Is); S("wetransfer.com", "WeTransfer", Tur.Is);
+            S("gerbertechnology.com", "Gerber", Tur.Is); S("lectra.com", "Gerber", Tur.Is); S("chatgpt.com", "ChatGPT", Tur.Is); S("anydesk.com", "AnyDesk", Tur.Is);
         }
 
         /// <summary>Eleman'da hangi aracın açık olduğu, Eleman'ın kendi kaydındaki "eleman-son"dan. Ana sayfadaysa önceki iş sürer.</summary>
@@ -122,7 +141,7 @@ namespace Modelist
         public static TimeSpan BosSiniri(Yer y)
         {
             if (Tur.Oyalandi(y.Tur)) return TimeSpan.FromMinutes(20);
-            return y.Ad == Asorti || y.Ad == Olcu || y.Ad == AsortiOlcu ? TimeSpan.FromMinutes(1) : Kronometre.AraSiniri;
+            return y.Ad == Asorti || y.Ad == Olcu || y.Ad == AsortiOlcu ? TimeSpan.FromMinutes(1) : Sayac.AraSiniri;
         }
 
         /// <summary>Türü raporda değiştirilebilir mi: sosyal medya, oyun ve Gerber'in kendisi değiştirilemez; kaçış yolu olmasın.</summary>
@@ -177,17 +196,27 @@ namespace Modelist
                 for (string s = site; ; )
                 {
                     Yer y;
-                    if (Siteler.TryGetValue(s, out y)) return y;
+                    if (Siteler.TryGetValue(s, out y)) return new Yer(y.Ad, y.Tur, true, site);
                     int i = s.IndexOf('.');
                     if (i < 0 || s.IndexOf('.', i + 1) < 0) break;
                     s = s.Substring(i + 1);
                 }
-                char tur = Iceriyor(site, "oyun", "game", "metin2") ? Tur.Oyun : Iceriyor(site, "dizi", "film", "izle", "bahis", "casino", "sinema") ? Tur.Oyalanma : Tur.Is;
-                return new Yer(site.Length > 32 ? site.Substring(0, 32) : site, tur, true);
+                if (site.StartsWith("mail.", StringComparison.Ordinal) || site.StartsWith("webmail.", StringComparison.Ordinal) || site.StartsWith("posta.", StringComparison.Ordinal)) return new Yer("E-posta", Tur.Is, true, site);
+                char tur = Iceriyor(site, "oyun", "game", "metin2") ? Tur.Oyun : Iceriyor(site, "dizi", "film", "izle", "bahis", "casino", "sinema") ? Tur.Oyalanma : YerelAdres(site) ? Tur.Is : Tur.Gezinme;
+                return new Yer(site.Length > 32 ? site.Substring(0, 32) : site, tur, true, site);
             }
+            // Aramada geçen kelime o siteye girildiği anlamına gelmez.
+            if (b.Contains("google'da ara") || b.Contains("google search")) return Siteler["google.com"];
             foreach (var k in Kelimeler) if (b.Contains(k.Key)) return k.Value;
             string ad;
             return new Yer(TarayiciAdi.TryGetValue(exe, out ad) ? ad : "Tarayıcı", Tur.Is, true);
+        }
+
+        /// <summary>Yazıcının ya da bu bilgisayardaki bir programın sayfası (127.0.0.1, 192.168.1.20).</summary>
+        static bool YerelAdres(string site)
+        {
+            foreach (char c in site) if (!char.IsDigit(c) && c != '.') return false;
+            return true;
         }
 
         /// <summary>Adres çubuğundaki yazıdan yalnız siteyi alır ("https://play.alfa2.org/oyun?x=1" → "play.alfa2.org"). Adres değilse boş.</summary>
