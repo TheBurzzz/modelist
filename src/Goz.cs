@@ -41,7 +41,6 @@ namespace Modelist
         readonly uint ben = (uint)Process.GetCurrentProcess().Id;
         readonly AdresOkuyucu adres = new AdresOkuyucu();
         readonly Eklenti eklenti;
-        bool? sonKalip;
         Yer sonInternet;
 
         /// <summary>En son bakılan pencere (Modelist'in kendisi değil) ve oyalanılan pencere.</summary>
@@ -179,7 +178,7 @@ namespace Modelist
                 sonSekme = eklenti.Bul(baslik);
                 site = sonSekme != null ? sonSekme.Alan : adres.Site(h, baslik, out okunuyor);
             }
-            Yer y = Taniyici.Bul(s.Exe, s.Yol, s.Aciklama, baslik, site, sonKalip);
+            Yer y = Taniyici.Bul(s.Exe, s.Yol, s.Aciklama, baslik, site);
             if (internet)
             {
                 // Yeni sayfanın adresi bir an sonra okunacak: o ana kadar "Chrome" diye yazılmasın. Ama önceki yer
@@ -189,11 +188,6 @@ namespace Modelist
             }
             else sonInternet = null;
             if (y.Ad == Taniyici.Eleman) return new Yer(ElemanIsi(internet ? "" : s.Yol), Tur.Is);
-            if (!Taniyici.OrtakGerber(s.Exe, s.Yol))
-            {
-                if (y.Ad == Taniyici.GerberKalip) sonKalip = true;
-                else if (y.Ad == Taniyici.GerberPastal) sonKalip = false;
-            }
             return y;
         }
 

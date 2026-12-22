@@ -36,7 +36,7 @@ namespace Modelist
             string alan = site;
             KaraSite eski = d.Kara.Find(x => x.Site == alan);
             if (eski != null && eski.Cikis != default(DateTime)) { eski.Cikis = default(DateTime); return KaraSonuc.Eklendi; }      // çıkarmaktan vazgeçti
-            Yer y = Taniyici.Bul("chrome", "", "", "", site, null);
+            Yer y = Taniyici.Bul("chrome", "", "", "", site);
             if (eski != null || Var(d, site) || y.Tur == Tur.Oyun) return KaraSonuc.Zaten;
             if (y.Tur == Tur.Is && y.Ad != "Spotify") return KaraSonuc.IsSitesi;
             d.Kara.Add(new KaraSite { Site = site, Eklendi = bugun });

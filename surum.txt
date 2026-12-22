@@ -1,4 +1,4 @@
-surum=3.2.3
-boyut=359424
-sha256=5660c8b5c6e05384804cfaf5d992ec9d6386ec35c681a3e55e66b2d0219e675a
-notlar=Gerber'de iki dakika tıklanmazsa o iki dakika silinir, yeniden tıklanana kadar sayılmaz.
+surum=3.2.4
+boyut=358912
+sha256=d90787097295ed45c4150769c70671206f4d4dd94f9f00af3065cec9284f5a92
+notlar=AccuMark Explorer artık kalıp sayılmıyor, yalnız çizim penceresi sayılıyor.

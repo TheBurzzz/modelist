@@ -34,25 +34,23 @@ namespace Modelist
 
     /// <summary>
     /// Öndeki pencerenin hangi iş olduğunu söyler. Gerber program adları AccuMark V12.2 klasöründen alındı:
-    /// sil2000.exe kalıp çizimi (PDS), medpro.exe ve Marking.exe pastal, Amxplore.exe AccuMark Explorer.
+    /// Sil2000Launcher.exe'nin açtığı sil2000.exe kalıp çizimi (PDS), medpro.exe ve Marking.exe pastal, Amxplore.exe AccuMark
+    /// Explorer. Kalıp yalnız çizim penceresinde sayılır.
     /// </summary>
     internal static class Taniyici
     {
-        public const string GerberKalip = "Gerber, kalıp", GerberPastal = "Gerber, pastal", GerberDiger = "Gerber, diğer";
+        public const string GerberKalip = "Gerber, kalıp", GerberPastal = "Gerber, pastal", GerberExplorer = "AccuMark Explorer", GerberDiger = "Gerber, diğer";
+        /// <summary>Masaüstü, görev çubuğu, klasörler.</summary>
+        public const string Windows = "Windows";
         /// <summary>Raporu başkaları da okur: Eleman'ın adı değil, orada yapılan iş yazılır.</summary>
         public const string Eleman = "Eleman", Asorti = "Asorti hesaplama", Olcu = "Ölçü tablosu hazırlama", AsortiOlcu = "Asorti ve ölçü tablosu";
 
         static HashSet<string> K(string s) { return new HashSet<string>(s.Split(' ')); }
 
-        static readonly HashSet<string> KalipExe = K("sil2000 sil2000launcher ruletable ruleeditor gradeviewer gradechecker notch pdsnotch wdigit editdigitize pieceplot pieceplotpt");
+        static readonly HashSet<string> KalipExe = K("sil2000 sil2000launcher");
         static readonly HashSet<string> PastalExe = K("medpro marking markerwizard automarkedit markplot markplotpt cutgen cutgenpt cutplot order easyorder orderproc easyplan laylimit laysearch blockbuff matching annotation batch bengine amsubmit queuesubmit");
-        static readonly HashSet<string> GerberExe = K("amxplore model accumarknotifications amsplash alteration sizecode styleviewer wfind amreports viewplot winplot measurecharteditor");
-
-        /// <summary>Kalıp ve pastal dışındaki Gerber penceresi mi (Explorer, model): son yapılan işten sayılır.</summary>
-        public static bool OrtakGerber(string exe, string yol)
-        {
-            return GerberExe.Contains(exe) || (!KalipExe.Contains(exe) && !PastalExe.Contains(exe) && yol.IndexOf("gerber technology", StringComparison.OrdinalIgnoreCase) >= 0);
-        }
+        /// <summary>Gerber'in öbür pencereleri: seri kuralı, çıt, dijitayzer, parça çıktısı, model… Klasöründen tanınır.</summary>
+        static bool GerberKlasoru(string yol) { return yol.IndexOf("gerber technology", StringComparison.OrdinalIgnoreCase) >= 0; }
 
         static readonly Dictionary<string, string> TarayiciAdi = new Dictionary<string, string>
         {
@@ -105,7 +103,7 @@ namespace Modelist
             P("outlook olk hxoutlook thunderbird", "E-posta", Tur.Is);
             P("acrord32 acrobat sumatrapdf foxitreader foxitpdfreader pdfgear pdfxedit pdfviewer", "PDF", Tur.Is);
             P("asortiaraci eleman", Eleman, Tur.Is); P("kalipyedek", "Kalıp yedekleme", Tur.Is); P("cikti", "Yazdırma", Tur.Is); P("claude", "Claude", Tur.Is);
-            P("explorer searchhost startmenuexperiencehost shellexperiencehost searchapp textinputhost taskmgr systemsettings", "Windows", Tur.Is);
+            P("explorer searchhost startmenuexperiencehost shellexperiencehost searchapp textinputhost taskmgr systemsettings", Windows, Tur.Is);
             P("anydesk", "AnyDesk", Tur.Is); P("teamviewer", "TeamViewer", Tur.Is); P("whatsapp whatsapp.root", "WhatsApp", Tur.Is);
             P("notepad notepad++", "Not Defteri", Tur.Is); P("mspaint photosapp microsoft.photos photos snippingtool screenclippinghost", "Resim", Tur.Is);
             P("vlc video.ui microsoft.media.player wmplayer mpc-hc mpc-hc64 potplayermini64", "Video", Tur.Is); P("bdcam", "Bandicam", Tur.Is); P("bandicut", "Bandicut", Tur.Is);
@@ -161,7 +159,7 @@ namespace Modelist
             return TimeSpan.FromMinutes(y.Ad == Asorti || y.Ad == Olcu || y.Ad == AsortiOlcu ? 1 : 5);
         }
 
-        public static bool GerberMi(Yer y) { return y.Ad == GerberKalip || y.Ad == GerberPastal || y.Ad == GerberDiger; }
+        public static bool GerberMi(Yer y) { return y.Ad == GerberKalip || y.Ad == GerberPastal || y.Ad == GerberExplorer || y.Ad == GerberDiger; }
 
         /// <summary>Türü raporda değiştirilebilir mi: sosyal medya, oyun ve Gerber'in kendisi değiştirilemez; kaçış yolu olmasın.</summary>
         public static bool Degisir(YerSuresi y)
@@ -174,17 +172,12 @@ namespace Modelist
 
         /// <param name="exe">Küçük harfle, uzantısız program adı</param>
         /// <param name="site">Tarayıcıdaki sitenin alan adı; okunamadıysa boş</param>
-        /// <param name="sonKalip">Gerber'de en son kalıp mı (true) pastal mı (false) açıktı; bilinmiyorsa null</param>
-        public static Yer Bul(string exe, string yol, string aciklama, string baslik, string site, bool? sonKalip)
+        public static Yer Bul(string exe, string yol, string aciklama, string baslik, string site)
         {
             if (KalipExe.Contains(exe)) return new Yer(GerberKalip, Tur.Kalip);
             if (PastalExe.Contains(exe)) return new Yer(GerberPastal, Tur.Is);
-            if (OrtakGerber(exe, yol))
-            {
-                // Explorer'dan parça açmak kalıbın, sipariş açmak pastalın parçasıdır.
-                if (sonKalip == true) return new Yer(GerberKalip, Tur.Kalip);
-                return new Yer(sonKalip == false ? GerberPastal : GerberDiger, Tur.Is);
-            }
+            if (exe == "amxplore") return new Yer(GerberExplorer, Tur.Is);
+            if (GerberKlasoru(yol)) return new Yer(GerberDiger, Tur.Is);
             if (Tarayici(exe, yol)) return Internet(exe, baslik, site);
             Yer y;
             if (Programlar.TryGetValue(exe, out y)) return y;

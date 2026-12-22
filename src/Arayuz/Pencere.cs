@@ -409,8 +409,10 @@ namespace Modelist
             return g != null && g.Gelis > 0 && Zincir.Zorunlu(D, t) && t.TimeOfDay < D.IsSonu && !OgleArasi(t);
         }
 
-        /// <summary>Kalıpta (iki dakikaya kadar başka yere bakmak çıkmak sayılmaz, Gerber'de tıklamayı bırakmak sayılır).</summary>
-        public bool Kalipta { get { return araBasi == null && SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalMinutes < 2; } }
+        bool ondeKalip;     // Modelist'e ya da görev çubuğuna bakmadan önce kalıp penceresi öndeydi
+
+        /// <summary>Kalıpta. Modelist'e bakmak iki dakikaya kadar çıkmak sayılmaz; başka pencereye geçmek ve tıklamayı bırakmak sayılır.</summary>
+        public bool Kalipta { get { return ondeKalip && araBasi == null && SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalMinutes < 2; } }
 
         /// <summary>Her saniye öndeki yere bakar: süreyi sayar, günlüğe işler, gerekirse gözü açar.</summary>
         void GozTik(DateTime simdi)
@@ -436,6 +438,7 @@ namespace Modelist
             if (y != null && KaraListe.Var(D, y.Alan)) y = new Yer(y.Ad, Tur.Oyun, true, y.Alan);
             bool oyalanma = y != null && Tur.Oyalandi(y.Tur), kalip = y != null && y.Tur == Tur.Kalip;
             bool mesai = Deneme != null || (simdi >= hosgoru && Mesai(simdi));
+            if (y != null && y.Ad != Taniyici.Windows) ondeKalip = kalip;
 
             // Kalıpta geçen süre
             bool kapaliydi = Zincir.Halka(D, simdi);

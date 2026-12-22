@@ -377,9 +377,9 @@ namespace Modelist
             Esit("bozuk hedef", HedefPlani.Baslangic, Defter.Oku("hedefdk=5").HedefDk);
         }
 
-        static string T(string exe, string baslik = "", string site = "", string yol = "", string aciklama = "", bool? son = null)
+        static string T(string exe, string baslik = "", string site = "", string yol = "", string aciklama = "")
         {
-            Yer y = Taniyici.Bul(exe, yol, aciklama, baslik, site, son);
+            Yer y = Taniyici.Bul(exe, yol, aciklama, baslik, site);
             return y.Tur + " " + y.Ad;
         }
 
@@ -390,11 +390,11 @@ namespace Modelist
             Esit("pastal", "I Gerber, pastal", T("medpro", yol: G12));
             Esit("easy marking", "I Gerber, pastal", T("marking", yol: G12));
             Esit("sipariş", "I Gerber, pastal", T("order", yol: G12));
-            Esit("explorer, kalıptan sonra", "K Gerber, kalıp", T("amxplore", yol: G12, son: true));
-            Esit("explorer, pastaldan sonra", "I Gerber, pastal", T("amxplore", yol: G12, son: false));
-            Esit("explorer, bilinmiyor", "I Gerber, diğer", T("amxplore", yol: G12));
-            Esit("tanınmayan Gerber", "K Gerber, kalıp", T("yenibirsey", yol: G12, son: true));
-            Esit("seri kuralı", "K Gerber, kalıp", T("ruletable", yol: G12));
+            // Kalıp yalnız çizim penceresinde sayılır: Sil2000Launcher.exe açar, pencere sil2000.exe'nindir
+            Esit("kalıbı açan program", "K Gerber, kalıp", T("sil2000launcher", yol: G12));
+            Esit("AccuMark Explorer kalıp değil", "I AccuMark Explorer", T("amxplore", yol: G12));
+            foreach (string e in "ruletable ruleeditor gradeviewer gradechecker notch pdsnotch wdigit editdigitize pieceplot model yenibirsey".Split(' ')) Esit("kalıp sayılmaz: " + e, "I Gerber, diğer", T(e, yol: G12));
+            foreach (string ad in new[] { Taniyici.GerberKalip, Taniyici.GerberPastal, Taniyici.GerberExplorer, Taniyici.GerberDiger }) Bak("tıklama kuralı: " + ad, Taniyici.GerberMi(new Yer(ad, Tur.Is)));
             Esit("Eleman exe", "I Eleman", T("asortiaraci"));
             Esit("Eleman Edge'de", "I Eleman", T("msedge", "Eleman", "127.0.0.1"));
             Esit("Excel", "I Excel", T("excel"));
@@ -447,7 +447,7 @@ namespace Modelist
                 KaraListe.Cikar(kd, kd.Kara[0], g2); Bak("sonraki gün çıkarınca o gün durur", KaraListe.Var(kd, "instagram.com") && !KaraListe.GunAc(kd, g2) && kd.Kara.Count == 1); ke = Defter.Oku(kd.Yaz()); Esit("çıkış günü dosyada", g2, ke.Kara[0].Cikis);
                 KaraListe.Ekle(ke, "instagram.com", g2, out st); Bak("yeniden ekleyince kalır", ke.Kara.Count == 1 && ke.Kara[0].Cikis == default(DateTime));
                 Bak("ertesi gün çıkar", KaraListe.GunAc(kd, g3) && kd.Kara.Count == 0);
-                Yer yr = Taniyici.Bul("chrome", "", "", "x", "play.alfa2.org", null); Esit("alan adı taşınır", "play.alfa2.org", yr.Alan); Esit("chrome'u", "Chrome'u", Taniyici.Belirt("chrome")); Esit("edge'i", "Edge'i", Taniyici.Belirt("msedge")); Esit("program", "programı", Taniyici.Belirt("metin2client"));
+                Yer yr = Taniyici.Bul("chrome", "", "", "x", "play.alfa2.org"); Esit("alan adı taşınır", "play.alfa2.org", yr.Alan); Esit("chrome'u", "Chrome'u", Taniyici.Belirt("chrome")); Esit("edge'i", "Edge'i", Taniyici.Belirt("msedge")); Esit("program", "programı", Taniyici.Belirt("metin2client"));
                 Esit("aramada geçen ad oyun değil", "I Google", T("chrome", "metin2 - Google'da Ara - Google Chrome", ""));
             }
             // Instagram'dan çıkıp Chrome'u yeniden açınca Instagram sanılmaz
@@ -504,7 +504,7 @@ namespace Modelist
             // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
             Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
             Esit("whatsapp web başlıktan", "I WhatsApp", T("msedge", "(3) WhatsApp - Profil 1 - Microsoft Edge")); Esit("whatsapp business", "I WhatsApp", T("chrome", "WhatsApp Business"));
-            { var w = new Nobetci(); bool sus = true; for (int j = 1; j < 1200; j++) if (w.Bak(S(12, 22, 9).AddSeconds(j), 1, Taniyici.Bul("whatsapp", "", "", "", "", null), true) != NobetIsi.Yok) sus = false; Bak("whatsapp'ta göz susar", sus); }
+            { var w = new Nobetci(); bool sus = true; for (int j = 1; j < 1200; j++) if (w.Bak(S(12, 22, 9).AddSeconds(j), 1, Taniyici.Bul("whatsapp", "", "", "", ""), true) != NobetIsi.Yok) sus = false; Bak("whatsapp'ta göz susar", sus); }
             Esit("tiktok", "O TikTok", T("chrome", "", "tiktok.com")); Esit("x", "O X", T("chrome", "", "x.com")); Esit("facebook alt alan", "O Facebook", T("msedge", "", "tr-tr.facebook.com"));
             Esit("dizi sitesi", "O dizifilmizle.net", T("chrome", "", "dizifilmizle.net")); Esit("oyun sitesi", "X oyunlar1.com", T("chrome", "", "oyunlar1.com"));
             Esit("gmail google sayılmaz", "I Gmail", T("chrome", "", "mail.google.com"));
@@ -517,7 +517,7 @@ namespace Modelist
             Esit("site okunamadı", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome"));
             Func<string, char, bool> dgs = (a, tr) => Taniyici.Degisir(new YerSuresi { Ad = a, Tur = tr });
             Bak("kaçış yolu yok", !dgs("Instagram", 'O') && !dgs("Alfa2", 'X') && !dgs("Discord", 'O') && !dgs("YouTube", 'I') && !dgs("Gerber, kalıp", 'K') && dgs("kariyer.net", 'I') && dgs("Excel", 'I') && dgs("kariyer.net", 'O'));
-            Bak("site işareti", Taniyici.Bul("chrome", "", "", "", "youtube.com", null).Site && !Taniyici.Bul("excel", "", "", "", "", null).Site);
+            Bak("site işareti", Taniyici.Bul("chrome", "", "", "", "youtube.com").Site && !Taniyici.Bul("excel", "", "", "", "").Site);
 
             Esit("adres", "play.alfa2.org", Taniyici.SiteAdi("https://play.alfa2.org/oyun?x=1#a"));
             Esit("adres, şemasız", "youtube.com", Taniyici.SiteAdi("youtube.com/watch?v=abc"));
