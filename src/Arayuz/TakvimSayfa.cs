@@ -18,7 +18,7 @@ namespace Modelist
             yil = duzelt = false;
         }
 
-        public void Git(DateTime g) { secili = g; ay = Rapor.AyBasi(g); yil = false; }
+        public void Git(DateTime g) { secili = g; ay = Rapor.AyBasi(g); yil = false; Depo.GozYukle(P.Gd, ay); }
         public void YilAc() { yil = true; }
 
         public override void Tekerlek(int delta) { Kaydir(delta > 0 ? -1 : 1); P.Invalidate(); }
@@ -28,6 +28,7 @@ namespace Modelist
             DateTime y = yil ? ay.AddYears(n) : ay.AddMonths(n);
             if (y.Year < 2024 || y.Year > 2099) return;
             ay = y;
+            if (!yil) Depo.GozYukle(P.Gd, ay);
         }
 
         public override void Ciz(Tuval t)
@@ -113,7 +114,8 @@ namespace Modelist
         {
             // Başka aya geçilince seçili gün o ayda değilse ayın toplamı görünür.
             const float x = 16, w = 288;
-            float y = 350;
+            int satir = (((int)ay.DayOfWeek + 6) % 7 + DateTime.DaysInMonth(ay.Year, ay.Month) + 6) / 7;
+            float y = Y0 + satir * Satir + (satir < 6 ? 10 : 4);
             t.Cizgi(Renk.Kenar, 1f, x, y - 3, x + w, y - 3);
             if (secili.Year != ay.Year || secili.Month != ay.Month)
             {
@@ -139,7 +141,7 @@ namespace Modelist
 
             if (duzelt)
             {
-                float hy = 384;
+                float hy = y + 34;
                 if (d <= bugun)
                 {
                     t.Hap("eksi", "−15 dk", x, hy, 66, 28, false, delegate { Ekle(d, -15); });
@@ -148,14 +150,29 @@ namespace Modelist
                 }
                 else t.Hap("izinli", "İzinli", x, hy, 62, 28, g != null && g.Izinli, delegate { IzinDegistir(d); });
                 t.Bag("duzeltbitti", "Tamam", 12.5f, Renk.Vurgu, x + w, hy + 5, Hiza.Sag, delegate { duzelt = false; });
-                t.Paragraf((d > bugun ? "" : "Kronometreyi açmadan çizdiysen süreyi buradan ekle. ") + "İzinli gün zinciri bozmaz.", 12f, Kalinlik.Duz, Renk.Soluk, x, 418, w, 36);
+                t.Paragraf((d > bugun ? "" : "Kronometreyi açmadan çizdiysen süreyi buradan ekle. ") + "İzinli gün zinciri bozmaz.", 12f, Kalinlik.Duz, Renk.Soluk, x, hy + 34, w, 36);
                 return;
             }
 
+            float ny = y + 26;
+            GozGunu goz = P.Gd.Al(d);
+            if (goz != null && goz.Dakikalar.Count > 0)
+            {
+                // O günün şeridi; basınca günün dökümü açılır.
+                int b, s;
+                GozCizim.Aralik(D, goz, out b, out s);
+                GozCizim.Serit(t, goz, b, s, x, ny + 2, w, 11, "");
+                int oy = goz.Toplam(Tur.Oyalandi);
+                string yazi = "Başka iş " + Sure.Uzun(goz.Toplam(v => v == Tur.Is)) + (oy >= 60 ? "  ·  oyalanma " + Sure.Uzun(oy) : "");
+                t.Yaz(yazi, 12f, Kalinlik.Duz, t.Uzerinde("gundokum") ? Renk.Vurgu : Renk.Soluk, x, ny + 16, w - 20, 18);
+                t.OkBasi(x + w - 5, ny + 25, 8, true, t.Uzerinde("gundokum") ? Renk.Vurgu : Renk.Soluk, 1.6f);
+                t.Alan("gundokum", x, ny - 2, w, 38, delegate { P.GunRaporuAc(d); }, "Günün dökümü");
+                ny += 38;
+            }
             string not = "";
             if (g != null) not = g.Ogrendim.Length > 0 ? g.Ogrendim : g.Nereden.Length > 0 ? "Sıradaki: " + g.Nereden : "";
-            if (not.Length > 0) t.Paragraf(not, 12.5f, Kalinlik.Duz, Renk.Soluk, x, y + 25, w, 52);
-            else if (sn > 0 && !Zincir.Halka(D, d) && d < bugun) t.Yaz("Hedef " + Sure.Uzun(D.HedefOf(d)) + " idi.", 12.5f, Kalinlik.Duz, Renk.Soluk, x, y + 25, w, 18);
+            if (not.Length > 0) t.Paragraf(not, 12.5f, Kalinlik.Duz, Renk.Soluk, x, ny, w, Math.Min(52, Math.Max(18, 431 - ny)));
+            else if (sn > 0 && !Zincir.Halka(D, d) && d < bugun) t.Yaz("Hedef " + Sure.Uzun(D.HedefOf(d)) + " idi.", 12.5f, Kalinlik.Duz, Renk.Soluk, x, ny, w, 18);
             t.Bag("duzelt", "Düzelt", 12f, Renk.Soluk, x, 433, Hiza.Sol, delegate { duzelt = true; });
             t.Yaz("Bu ay " + Sure.Uzun(Rapor.Hazirla(D, ay, true, bugun).Toplam), 12f, Kalinlik.Duz, Renk.Soluk, x + 100, 433, w - 100, 18, Hiza.Sag);
         }
@@ -208,7 +225,7 @@ namespace Modelist
                     t.Kutu(cx, cy, 9.4f, 9.4f, 2.4f, c);
                     if (d == bugun) t.Cerceve(cx - 1, cy - 1, 11.4f, 11.4f, 3, Renk.Murekkep, 1.2f);
                 }
-                t.Alan(id, x - 6, y - 4, 90, 85, delegate { ay = a; yil = false; if (secili.Year != a.Year || secili.Month != a.Month) duzelt = false; }, a.ToString("MMMM", Defter.Tr));
+                t.Alan(id, x - 6, y - 4, 90, 85, delegate { ay = a; yil = false; Depo.GozYukle(P.Gd, ay); if (secili.Year != a.Year || secili.Month != a.Month) duzelt = false; }, a.ToString("MMMM", Defter.Tr));
             }
             t.Yaz("Toplam " + Sure.Toplam((int)Math.Min(int.MaxValue, toplam)), 12f, Kalinlik.Yari, Renk.Murekkep, 18, 436, 140, 18);
             int en = Zincir.EnUzun(D, bugun);

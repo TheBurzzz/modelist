@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Windows.Forms;
 
 namespace Modelist
 {
@@ -7,34 +8,59 @@ namespace Modelist
     {
         public AyarSayfa(Pencere p) : base(p) { }
 
+        public override void Acildi() { P.GuncellemeSor(); }
+
+        const float Bas = 50, Sat = 37;
+
         public override void Ciz(Tuval t)
         {
-            t.Kutu(16, 56, 288, 184, 11, Renk.Kart);
-            t.Cerceve(16, 56, 288, 184, 11, Renk.Kenar);
-            Satir(t, 0, "Günlük hedef", Sure.Uzun(D.HedefSn), delegate (int y)
+            t.Kutu(16, Bas, 288, 6 * Sat, 11, Renk.Kart);
+            t.Cerceve(16, Bas, 288, 6 * Sat, 11, Renk.Kenar);
+            Satir(t, 0, "Günlük hedef", Sure.Uzun(D.HedefSn), delegate (int yon)
             {
-                D.HedefDk = Math.Max(30, Math.Min(600, D.HedefDk + y * 15));
+                D.HedefDk = Math.Max(30, Math.Min(600, D.HedefDk + yon * 15));
                 Gun g = D.Al(Saat.Bugun);
                 if (g != null) g.Hedef = D.HedefSn;     // bugün yeni hedefe uyar, geçmiş günler değişmez
             });
-            Satir(t, 1, "İş başı", D.IsBasi.ToString(@"hh\:mm"), delegate (int y) { D.IsBasi = Kaydir(D.IsBasi, y, 5, 11); });
-            Satir(t, 2, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int y) { D.Ogle = Kaydir(D.Ogle, y, 11, 15); });
+            Satir(t, 1, "İş başı", D.IsBasi.ToString(@"hh\:mm"), delegate (int yon) { D.IsBasi = Kaydir(D.IsBasi, yon, 5, 11); });
+            Satir(t, 2, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int yon) { D.Ogle = Kaydir(D.Ogle, yon, 11, 15); });
+            Anahtar(t, 3, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
+            Anahtar(t, 4, "goz", "Göz beni izlesin", D.Goz, P.GozDegistir);
+            Anahtar(t, 5, "indir", "Oyalanınca siteyi indirsin", D.Goz && D.Indir, delegate { if (D.Goz) D.Indir = !D.Indir; });
 
-            float cy = 56 + 3 * 46;
-            t.Yaz("Cumartesi çalışıyorum", 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, cy, 190, 46);
-            bool a = D.Cumartesi;
-            t.Kutu(254, cy + 13, 36, 20, 10, a ? Renk.Vurgu : Renk.Silik);
-            t.Daire(a ? 280 : 264, cy + 23, 7.4f, Color.White);
-            t.Alan("cumartesi", 16, cy + 2, 288, 42, delegate { D.Cumartesi = !D.Cumartesi; P.Degisti(); });
+            float y = Bas + 6 * Sat + 9;
+            if (D.Goz)
+            {
+                // Göz çıkınca gösterilen plan
+                bool yaziliyor = P.Yazilan == "soz", u = t.Uzerinde("soz");
+                float ky = y;
+                t.Kutu(16, y, 288, 29, 8, Renk.Kart);
+                t.Cerceve(16, y, 288, 29, 8, yaziliyor ? Renk.Vurgu : u ? Renk.Orta : Renk.Kenar, yaziliyor ? 1.4f : 1f);
+                if (!yaziliyor)
+                {
+                    bool bos = D.Soz.Length == 0;
+                    t.Yaz(bos ? "Göz çıkınca sana ne desin?" : "“" + D.Soz + "”", 13f, Kalinlik.Duz, bos ? Renk.Soluk : Renk.Murekkep, 27, y, 266, 29);
+                    t.Alan("soz", 16, y, 288, 29, delegate
+                    {
+                        P.Yazdir("soz", 27, ky, 266, 29, D.Soz, "ör. Instagram'ı açarsam hemen kalıba dönerim.", 80, HorizontalAlignment.Left, Renk.Kart, delegate (string s) { D.Soz = s; }, null);
+                    }, "Göz çıkınca gösterilir. “Olursa, yaparım” diye yazılan plan daha çok işe yarıyor.");
+                }
+                y += 36;
+                float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
+                t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
+                y += 25;
+            }
+            t.Paragraf(D.Goz
+                ? "Göz yalnız öndeki programın ve sitenin adına, süresine bakar. Sayfaların içine bakmaz. Kayıt bu bilgisayarda kalır."
+                : "Göz kapalı: kronometre Başlat ile Bitir arasını sayar, nerede olduğuna bakmaz.",
+                12f, Kalinlik.Duz, Renk.Soluk, 18, y, 284, 50);
 
-            t.Paragraf("İş başında ve öğlede hatırlatır. Bir gün kaçarsa zincir kopmaz, ertesi iş günü kapatırsan sürer. İki gün üst üste kaçarsa kırılır.",
-                12f, Kalinlik.Duz, Renk.Soluk, 20, 252, 280, 70);
-
-            if (Resim.Logo != null) t.G.DrawImage(Resim.Logo, t.R(138, 334, 44, 44));
-            t.Yaz("Modelist " + Program.Surum, 12.5f, Kalinlik.Yari, Renk.Murekkep, 16, 384, 288, 18, Hiza.Orta);
-            if (P.GuncellemeDurumu.Length > 0) t.Yaz(P.GuncellemeDurumu, 12f, Kalinlik.Duz, Renk.Soluk, 16, 403, 288, 18, Hiza.Orta);
-            else if (P.YeniSurum != null) t.Bag("guncelle", "Güncelle: " + P.YeniSurum.Surum, 12.5f, Renk.Vurgu, 160, 403, Hiza.Orta, P.Guncelle);
-            t.Yaz("Created by Şamil Yeşil", 11f, Kalinlik.Duz, Renk.Silik, 16, 433, 288, 18, Hiza.Orta);
+            float vw = t.En("Modelist " + Program.Surum, 12.5f, Kalinlik.Yari) + 3, vx = 160 - (vw + 28) / 2;
+            if (Resim.Logo != null) t.G.DrawImage(Resim.Logo, t.R(vx, 399, 20, 20));
+            t.Yaz("Modelist " + Program.Surum, 12.5f, Kalinlik.Yari, Renk.Murekkep, vx + 28, 399, vw, 20);
+            if (P.GuncellemeDurumu.Length > 0) t.Yaz(P.GuncellemeDurumu, 12f, Kalinlik.Duz, Renk.Soluk, 16, 419, 288, 18, Hiza.Orta);
+            else if (P.YeniSurum != null) t.Bag("guncelle", "Güncelle: " + P.YeniSurum.Surum, 12.5f, Renk.Vurgu, 160, 419, Hiza.Orta, P.Guncelle);
+            t.Yaz("Created by Şamil Yeşil", 11f, Kalinlik.Duz, Renk.Silik, 16, 439, 288, 16, Hiza.Orta);
         }
 
         static TimeSpan Kaydir(TimeSpan s, int yon, int enAz, int enCok)
@@ -43,14 +69,26 @@ namespace Modelist
             return TimeSpan.FromMinutes(dk);
         }
 
+        static void Ayrac(Tuval t, int i) { if (i > 0) t.Cizgi(Renk.Kenar, 1f, 30, Bas + i * Sat, 290, Bas + i * Sat); }
+
+        void Anahtar(Tuval t, int i, string id, string ad, bool acik, Action isi)
+        {
+            float y = Bas + i * Sat;
+            Ayrac(t, i);
+            t.Yaz(ad, 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, y, 214, Sat);
+            t.Kutu(254, y + Sat / 2 - 10, 36, 20, 10, acik ? Renk.Vurgu : Renk.Silik);
+            t.Daire(acik ? 280 : 264, y + Sat / 2, 7.4f, Color.White);
+            t.Alan(id, 16, y + 1, 288, Sat - 2, delegate { isi(); P.Degisti(); });
+        }
+
         void Satir(Tuval t, int i, string ad, string deger, Action<int> degistir)
         {
-            float y = 56 + i * 46;
-            t.Yaz(ad, 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, y, 120, 46);
-            t.YuvarlakOk("az" + i, 176, y + 23, false, true, delegate { degistir(-1); P.Degisti(); }, null);
-            t.Yaz(deger, 13.5f, Kalinlik.Yari, Renk.Murekkep, 188, y, 80, 46, Hiza.Orta);
-            t.YuvarlakOk("cok" + i, 280, y + 23, true, true, delegate { degistir(1); P.Degisti(); }, null);
-            t.Cizgi(Renk.Kenar, 1f, 30, y + 46, 290, y + 46);
+            float y = Bas + i * Sat;
+            Ayrac(t, i);
+            t.Yaz(ad, 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, y, 120, Sat);
+            t.YuvarlakOk("az" + i, 170, y + Sat / 2, false, true, delegate { degistir(-1); P.Degisti(); }, null);
+            t.Yaz(deger, 13.5f, Kalinlik.Yari, Renk.Murekkep, 183, y, 84, Sat, Hiza.Orta);
+            t.YuvarlakOk("cok" + i, 280, y + Sat / 2, true, true, delegate { degistir(1); P.Degisti(); }, null);
         }
     }
 }

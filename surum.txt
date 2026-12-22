@@ -1,4 +1,4 @@
-surum=2.0.0
-boyut=245760
-sha256=8ec8981b52ac9911321981e63e6f1a1bb983e5782cf4a05b07534ae507eda4e0
-notlar=Baştan tasarlandı: kronometre, zincir, saatli takvim, haftalık ve aylık rapor
+surum=2.1.0
+boyut=305664
+sha256=f0c39728c9a58433a402320541fd69fe5685a5b46470723ba222d4a0f081547b
+notlar=Göz: hangi program ve sitede ne kadar kaldığını yazar, oyalanınca uyarır ve siteyi indirir. Gün dökümü ve deneme.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -52,21 +53,26 @@ namespace Modelist
 
         static int hataSayisi;
 
-        public static bool Kaydet(Defter d)
+        /// <summary>Deneme sürerken diske hiçbir şey yazılmaz.</summary>
+        public static bool Dondur;
+
+        public static bool Kaydet(Defter d) { return Dondur || Yaz(Dosya, Yedek, d.Yaz()); }
+
+        static bool Yaz(string dosya, string yedek, string metin)
         {
             try
             {
                 Directory.CreateDirectory(Klasor);
-                string gecici = Dosya + ".yeni";
+                string gecici = dosya + ".yeni";
                 using (var f = new FileStream(gecici, FileMode.Create, FileAccess.Write, FileShare.None))
                 {
-                    byte[] on = Utf8.GetPreamble(), b = Utf8.GetBytes(d.Yaz());
+                    byte[] on = Utf8.GetPreamble(), b = Utf8.GetBytes(metin);
                     f.Write(on, 0, on.Length);
                     f.Write(b, 0, b.Length);
                     f.Flush(true);
                 }
-                if (File.Exists(Dosya)) File.Replace(gecici, Dosya, Yedek, true);
-                else File.Move(gecici, Dosya);
+                if (File.Exists(dosya)) File.Replace(gecici, dosya, yedek, true);
+                else File.Move(gecici, dosya);
                 hataSayisi = 0;
                 return true;
             }
@@ -75,6 +81,37 @@ namespace Modelist
                 if (hataSayisi++ % 60 == 0) Kayit.Yaz("Kaydedilemedi: " + ex.Message);
                 return false;
             }
+        }
+
+        // ---------------------------------------------------------------- göz (ay ay)
+        static readonly HashSet<string> okunanAylar = new HashSet<string>();
+
+        static string GozDosyasi(DateTime ay) { return Path.Combine(Klasor, "goz-" + ay.ToString("yyyy'-'MM", Defter.Inv) + ".txt"); }
+
+        /// <summary>Bir ayın göz kaydını ilk istendiğinde okur.</summary>
+        public static void GozYukle(GozDefteri g, DateTime ay)
+        {
+            if (!okunanAylar.Add(ay.ToString("yyyy'-'MM", Defter.Inv))) return;
+            string yol = GozDosyasi(ay);
+            foreach (string y in new[] { yol, yol + ".yedek" })
+            {
+                try
+                {
+                    if (!File.Exists(y)) continue;
+                    string metin = File.ReadAllText(y, Utf8);
+                    if (!Defter.Tam(metin)) continue;
+                    g.Oku(metin);
+                    return;
+                }
+                catch (Exception ex) { Kayit.Yaz("Okunamadı: " + y + " · " + ex.Message); }
+            }
+        }
+
+        public static bool GozKaydet(GozDefteri g, DateTime ay)
+        {
+            if (Dondur) return true;
+            GozYukle(g, ay);        // okunmamış ayın üstüne yazılmasın
+            return Yaz(GozDosyasi(ay), GozDosyasi(ay) + ".yedek", g.Yaz(ay));
         }
     }
 

@@ -14,12 +14,13 @@ namespace Modelist
         public bool Izinli;
         public string Ogrendim = "";    // "Bugün ne öğrendin?"
         public string Nereden = "";     // "Yarın nereden başlayacaksın?"
+        public int GozSayisi;           // göz o gün kaç kez çıktı
 
-        public bool Bos { get { return Saniye == 0 && !Izinli && Ogrendim.Length == 0 && Nereden.Length == 0; } }
+        public bool Bos { get { return Saniye == 0 && !Izinli && Ogrendim.Length == 0 && Nereden.Length == 0 && GozSayisi == 0; } }
 
         public Gun Kopya()
         {
-            return new Gun { Saniye = Saniye, Hedef = Hedef, Izinli = Izinli, Ogrendim = Ogrendim, Nereden = Nereden };
+            return new Gun { Saniye = Saniye, Hedef = Hedef, Izinli = Izinli, Ogrendim = Ogrendim, Nereden = Nereden, GozSayisi = GozSayisi };
         }
     }
 
@@ -41,6 +42,12 @@ namespace Modelist
         public TimeSpan IsBasi = new TimeSpan(8, 0, 0);
         public TimeSpan Ogle = new TimeSpan(12, 0, 0);
         public bool Cumartesi;
+        public bool Goz = true;         // hangi programda, hangi sitede olduğuna baksın
+        public string Soz = VarsayilanSoz;      // göz çıkınca gösterilen plan; "olursa, yaparım" biçiminde
+        public const string VarsayilanSoz = "Oyalanırsam hemen kalıba dönerim.";
+        public bool Indir = true;       // bir dakika oyalanınca siteyi simge durumuna indir
+        /// <summary>Kullanıcının değiştirdiği türler: yer adı → Tur.</summary>
+        public readonly Dictionary<string, char> Turler = new Dictionary<string, char>();
 
         // --- kayıtlar
         public readonly SortedDictionary<DateTime, Gun> Gunler = new SortedDictionary<DateTime, Gun>();
@@ -98,6 +105,22 @@ namespace Modelist
             if (k != null && k.Bos) Gunler.Remove(g.Date);
         }
 
+        /// <summary>Çizim kayıtlarını başka bir defterden alır; ayarlara dokunmaz (deneme bitince).</summary>
+        public void KayitlariAl(Defter k)
+        {
+            Gunler.Clear();
+            foreach (var g in k.Gunler) Gunler[g.Key] = g.Value;
+            Bitenler.Clear();
+            Bitenler.AddRange(k.Bitenler);
+            Hatirlatilan.Clear();
+            foreach (var h in k.Hatirlatilan) Hatirlatilan[h.Key] = h.Value;
+            HatirlatmaGunu = k.HatirlatmaGunu;
+            Model = k.Model;
+            ModelSaniye = k.ModelSaniye;
+            Calisiyor = k.Calisiyor;
+            Nabiz = k.Nabiz;
+        }
+
         public int ToplamSaniye { get { return Gunler.Values.Sum(x => x.Saniye); } }
 
         // ---------------------------------------------------------------- yazı
@@ -121,6 +144,10 @@ namespace Modelist
             s("isbasi", IsBasi.ToString(@"hh\:mm", Inv));
             s("ogle", Ogle.ToString(@"hh\:mm", Inv));
             s("cumartesi", Cumartesi ? "1" : "0");
+            s("goz", Goz ? "1" : "0");
+            s("soz", Duz(Soz));
+            s("indir", Indir ? "1" : "0");
+            foreach (var t in Turler) s("tur", t.Value + "|" + t.Key);
             s("model", Duz(Model));
             s("modelsn", ModelSaniye.ToString(Inv));
             foreach (var g in Gunler)
@@ -130,6 +157,7 @@ namespace Modelist
                 s("gun", t + "|" + g.Value.Saniye.ToString(Inv) + "|" + g.Value.Hedef.ToString(Inv) + "|" + (g.Value.Izinli ? "1" : "0"));
                 if (g.Value.Ogrendim.Length > 0) s("ogrendim", t + "|" + Duz(g.Value.Ogrendim));
                 if (g.Value.Nereden.Length > 0) s("nereden", t + "|" + Duz(g.Value.Nereden));
+                if (g.Value.GozSayisi > 0) s("gozsayi", t + "|" + g.Value.GozSayisi.ToString(Inv));
             }
             foreach (BitenModel b in Bitenler) s("biten", Tarih(b.Tarih) + "|" + b.Saniye.ToString(Inv) + "|" + Duz(b.Ad));
             foreach (var h in Hatirlatilan) s("hatirlatma", Tarih(HatirlatmaGunu) + "|" + h.Key + "|" + h.Value.ToString(@"hh\:mm", Inv));
@@ -165,6 +193,16 @@ namespace Modelist
                     case "isbasi": if (TimeSpan.TryParseExact(v, @"hh\:mm", Inv, out ts)) d.IsBasi = ts; break;
                     case "ogle": if (TimeSpan.TryParseExact(v, @"hh\:mm", Inv, out ts)) d.Ogle = ts; break;
                     case "cumartesi": d.Cumartesi = v == "1"; break;
+                    case "goz": d.Goz = v != "0"; break;
+                    case "soz": d.Soz = v; break;
+                    case "indir": d.Indir = v != "0"; break;
+                    case "gozsayi":
+                        {
+                            string[] p = v.Split('|');
+                            if (p.Length == 2 && TarihOku(p[0], out t) && int.TryParse(p[1], NumberStyles.Integer, Inv, out n) && n > 0) d.AlYadaAc(t).GozSayisi = n;
+                            break;
+                        }
+                    case "tur": if (v.Length > 2 && v[1] == '|') d.Turler[v.Substring(2)] = v[0]; break;
                     case "model": d.Model = v; break;
                     case "modelsn": if (int.TryParse(v, NumberStyles.Integer, Inv, out n) && n >= 0) d.ModelSaniye = n; break;
                     case "gun":

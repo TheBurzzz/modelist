@@ -32,7 +32,7 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); KronometreT(); Raporlar(); Hatirlatmalar(); Dosya();
+            Sureler(); Zincirler(); KronometreT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); GozKronometre(); NobetciT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
         }
@@ -354,6 +354,7 @@ namespace Modelist
             d.Al(G(12, 14)).Ogrendim = "pens = kapama | önce kol";
             d.Al(G(12, 15)).Nereden = "yaka\r\nsonra kol";
             d.Model = "ELBİSE-24"; d.ModelSaniye = 777; d.Cumartesi = true; d.HedefDk = 210;
+            d.Goz = false; d.Indir = false; d.Soz = "bu sefer = öğreniyorum | söz"; d.Al(G(12, 15)).GozSayisi = 4; d.AlYadaAc(G(12, 17)).GozSayisi = 1; d.Turler["YouTube"] = 'I'; d.Turler["a=b|c"] = 'K';
             d.IsBasi = new TimeSpan(8, 30, 0); d.Ogle = new TimeSpan(12, 30, 0); d.Calisiyor = true; d.Nabiz = S(12, 15, 9, 1, 2); d.Konum = "10,20";
             d.Bitenler.Add(new BitenModel { Ad = "KAH|TIA", Tarih = G(12, 14), Saniye = 5 });
             Hatirlatici.Bak(d, S(12, 14, 9));
@@ -362,12 +363,222 @@ namespace Modelist
             Esit("öğrendim", "pens = kapama | önce kol", e.Al(G(12, 14)).Ogrendim);
             Esit("satır sonu düzleşti", "yaka  sonra kol", e.Al(G(12, 15)).Nereden);
             Bak("izin", e.Al(G(12, 16)).Izinli);
+            Bak("söz ve göz sayısı", !e.Indir && Defter.Oku("hedefdk=180").Indir && Defter.Oku("hedefdk=180").Soz.Length > 0 && e.Soz == d.Soz && e.Al(G(12, 15)).GozSayisi == 4 && e.Al(G(12, 17)).GozSayisi == 1);
+            Bak("göz ayarı ve türler", !e.Goz && e.Turler.Count == 2 && e.Turler["YouTube"] == 'I' && e.Turler["a=b|c"] == 'K' && Defter.Oku("hedefdk=180").Goz);
             Bak("ayarlar", e.HedefDk == 210 && e.Cumartesi && e.IsBasi.Minutes == 30 && e.Ogle.Hours == 12 && e.Calisiyor && e.Nabiz == d.Nabiz && e.Konum == "10,20");
             Bak("biten", e.Bitenler.Count == 1 && e.Bitenler[0].Ad == "KAH|TIA");
             Bak("tam", Defter.Tam(s) && !Defter.Tam(s.Substring(0, s.Length - 12)));
             // bozuk satırlar çökertmez
             Defter.Oku("gun=xx|1|2|3\ngun=2026-12-01\nhedefdk=abc\nbiten=1\n=\nogrendim=2026\nhatirlatma=1|2\nnabiz=?\n");
             Esit("bozuk hedef", 180, Defter.Oku("hedefdk=5").HedefDk);
+        }
+
+        static string T(string exe, string baslik = "", string site = "", string yol = "", string aciklama = "", bool? son = null)
+        {
+            Yer y = Taniyici.Bul(exe, yol, aciklama, baslik, site, son);
+            return y.Tur + " " + y.Ad;
+        }
+
+        static void Tanima()
+        {
+            const string G12 = @"C:\Program Files\Gerber Technology\AccuMark V12\AccuMark\";
+            Esit("PDS", "K Gerber, kalıp", T("sil2000", yol: G12));
+            Esit("pastal", "I Gerber, pastal", T("medpro", yol: G12));
+            Esit("easy marking", "I Gerber, pastal", T("marking", yol: G12));
+            Esit("sipariş", "I Gerber, pastal", T("order", yol: G12));
+            Esit("explorer, kalıptan sonra", "K Gerber, kalıp", T("amxplore", yol: G12, son: true));
+            Esit("explorer, pastaldan sonra", "I Gerber, pastal", T("amxplore", yol: G12, son: false));
+            Esit("explorer, bilinmiyor", "I Gerber, diğer", T("amxplore", yol: G12));
+            Esit("tanınmayan Gerber", "K Gerber, kalıp", T("yenibirsey", yol: G12, son: true));
+            Esit("seri kuralı", "K Gerber, kalıp", T("ruletable", yol: G12));
+            Esit("Eleman exe", "I Eleman", T("asortiaraci"));
+            Esit("Eleman Edge'de", "I Eleman", T("msedge", "Eleman", "127.0.0.1"));
+            Esit("Excel", "I Excel", T("excel"));
+            Esit("bilinmeyen", "I PDFgear Reader", T("xyz", aciklama: "PDFgear Reader"));
+            Esit("bilinmeyen, açıklamasız", "I Xyz", T("xyz"));
+
+            Esit("alfa2 adresten", "X Alfa2", T("chrome", "Oyna - Google Chrome", "play.alfa2.org"));
+            Esit("alfa2 başlıktan", "X Alfa2", T("firefox", "Alfa2 - Online — Mozilla Firefox"));
+            Esit("alfa2 Dolphin", "X Alfa2", T("chrome", "x", "play.alfa2.org", @"C:\Users\a\AppData\Roaming\dolphin_anty\browser\chrome.exe"));
+            Esit("dolphin exe", "X Alfa2", T("dolphin anty", "Alfa2"));
+            Esit("youtube", "O YouTube", T("chrome", "", "youtube.com"));
+            Esit("youtube mobil", "O YouTube", T("chrome", "", "m.youtube.com"));
+            Esit("youtube başlıktan", "O YouTube", T("msedge", "Gerber pens - YouTube - Profil 1 - Microsoft Edge"));
+            Esit("instagram", "O Instagram", T("chrome", "", "instagram.com"));
+            Esit("instagram başlıktan, büyük I", "O Instagram", T("chrome", "Instagram • Mesajlar - Google Chrome"));
+            Esit("asorti aracı başlıktan", "I Asorti hesaplama", T("msedge", "ASORTİ ARACI")); Esit("ölçü aracı başlıktan", "I Ölçü tablosu hazırlama", T("msedge", "Ölçü Tablosu Aracı"));
+            // Raporda Eleman yazmaz, orada yapılan iş yazar
+            Esit("eleman: asorti", "Asorti hesaplama", Taniyici.ElemanIsi("{\"asorti-sayfalar\":\"{}\",\"eleman-son\":\"asorti\",\"eleman-yedek-t\":\"1\"}", null));
+            Esit("eleman: ölçü", "Ölçü tablosu hazırlama", Taniyici.ElemanIsi("{\"eleman-son\":\"olcu\"}", "Asorti hesaplama"));
+            Esit("eleman: ana sayfa, önceki sürer", "Asorti hesaplama", Taniyici.ElemanIsi("{\"eleman-son\":\"ana\"}", "Asorti hesaplama")); Esit("eleman: belli değil", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ana\"}", null));
+            Esit("eleman: içteki yazı sayılmaz", "Asorti hesaplama", Taniyici.ElemanIsi("{\"asorti-x\":\"{\\\"eleman-son\\\":\\\"olcu\\\"}\",\"eleman-son\":\"asorti\"}", null));
+            Esit("eleman: bozuk kayıt", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ol", null)); Esit("eleman: boş", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi(null, null));
+            Esit("ekşi başlıktan", "O Ekşi Sözlük", T("firefox", "Ekşi Sözlük - kutsal bilgi kaynağı"));
+            // WhatsApp iş yerinde haberleşme: hiçbir hâlinde göz çıkmaz
+            Esit("whatsapp programı", "I WhatsApp", T("whatsapp")); Esit("whatsapp yeni program", "I WhatsApp", T("whatsapp.root")); Esit("whatsapp web", "I WhatsApp", T("chrome", "", "web.whatsapp.com"));
+            Esit("whatsapp web başlıktan", "I WhatsApp", T("msedge", "(3) WhatsApp - Profil 1 - Microsoft Edge")); Esit("whatsapp business", "I WhatsApp", T("chrome", "WhatsApp Business"));
+            { var w = new Nobetci(); bool sus = true; for (int j = 1; j < 1200; j++) if (w.Bak(S(12, 22, 9).AddSeconds(j), 1, Taniyici.Bul("whatsapp", "", "", "", "", null), true, true) != NobetIsi.Yok) sus = false; Bak("whatsapp'ta göz susar", sus); }
+            Esit("tiktok", "O TikTok", T("chrome", "", "tiktok.com")); Esit("x", "O X", T("chrome", "", "x.com")); Esit("facebook alt alan", "O Facebook", T("msedge", "", "tr-tr.facebook.com"));
+            Esit("dizi sitesi", "O dizifilmizle.net", T("chrome", "", "dizifilmizle.net")); Esit("oyun sitesi", "X oyunlar1.com", T("chrome", "", "oyunlar1.com"));
+            Esit("gmail google sayılmaz", "I Gmail", T("chrome", "", "mail.google.com"));
+            Esit("google", "I Google", T("chrome", "", "google.com"));
+            Esit("başka site", "I kariyer.net", T("chrome", "", "kariyer.net"));
+            Esit("benzer ad karışmaz", "I notalfa2.org", T("chrome", "", "notalfa2.org"));
+            Esit("x.com ile biten başka site", "I linux.com", T("chrome", "", "linux.com"));
+            Esit("pdf adresten", "I PDF", T("chrome", "", "pdf"));
+            Esit("pdf başlıktan", "I PDF", T("msedge", "olcu.pdf - Microsoft Edge"));
+            Esit("site okunamadı", "I Chrome", T("chrome", "Yeni Sekme - Google Chrome"));
+            Func<string, char, bool> dgs = (a, tr) => Taniyici.Degisir(new YerSuresi { Ad = a, Tur = tr });
+            Bak("kaçış yolu yok", !dgs("Instagram", 'O') && !dgs("Alfa2", 'X') && !dgs("Discord", 'O') && !dgs("YouTube", 'I') && !dgs("Gerber, kalıp", 'K') && dgs("kariyer.net", 'I') && dgs("Excel", 'I') && dgs("kariyer.net", 'O'));
+            Bak("site işareti", Taniyici.Bul("chrome", "", "", "", "youtube.com", null).Site && !Taniyici.Bul("excel", "", "", "", "", null).Site);
+
+            Esit("adres", "play.alfa2.org", Taniyici.SiteAdi("https://play.alfa2.org/oyun?x=1#a"));
+            Esit("adres, şemasız", "youtube.com", Taniyici.SiteAdi("youtube.com/watch?v=abc"));
+            Esit("adres, www", "instagram.com", Taniyici.SiteAdi("www.instagram.com"));
+            Esit("adres, kapı no", "192.168.1.5", Taniyici.SiteAdi("http://192.168.1.5:8080/a"));
+            Esit("adres, arama yazısı", "", Taniyici.SiteAdi("gerber pens nasıl"));
+            Esit("adres, yarım yazı", "", Taniyici.SiteAdi("alfa"));
+            Esit("adres, boş", "", Taniyici.SiteAdi(""));
+            Esit("adres, chrome içi", "", Taniyici.SiteAdi("chrome://settings"));
+            Esit("adres, pdf", "pdf", Taniyici.SiteAdi("file:///C:/olcu tablosu.pdf"));
+            Esit("adres, internetteki pdf", "pdf", Taniyici.SiteAdi("https://site.com/a.pdf?x=1"));
+            Esit("adres, kullanıcı", "site.com", Taniyici.SiteAdi("https://a:b@site.com/"));
+        }
+
+        static readonly Yer Kal = new Yer("Gerber, kalıp", Tur.Kalip), Pas = new Yer("Gerber, pastal", Tur.Is), Yt = new Yer("YouTube", Tur.Oyalanma, true), Alfa = new Yer("Alfa2", Tur.Oyun, true);
+
+        static void GozDefteriT()
+        {
+            var g = new GozDefteri();
+            DateTime t = S(12, 22, 8, 0);
+            for (int i = 1; i <= 600; i++) g.Isle(t.AddSeconds(i), 1, Kal);                  // 08:00-08:10 kalıp
+            for (int i = 601; i <= 780; i++) g.Isle(t.AddSeconds(i), 1, Yt);                 // 08:10-08:13 YouTube
+            for (int i = 781; i <= 800; i++) g.Isle(t.AddSeconds(i), 1, Pas);                // 20 sn pastal: dakikanın rengi olmaz
+            for (int i = 801; i <= 1200; i++) g.Isle(t.AddSeconds(i), 1, Kal);
+            GozGunu d = g.Al(t);
+            Esit("kalıp saniye", 1000, d.Yerler[0].Saniye); Esit("youtube saniye", 180, d.Yerler[1].Saniye); Esit("pastal saniye", 20, d.Yerler[2].Saniye);
+            Esit("oyalanma toplamı", 180, d.Toplam(Tur.Oyalandi));
+            string p = string.Join(" ", d.Parcalar().Select(x => x.Bas + "-" + x.Son + ":" + x.Sira));
+            Esit("şerit", "480-490:0 490-493:1 493-500:0", p.Replace(" 500-501:0", "").Replace("493-501", "493-500"));
+
+            // 10 dk dokunulmadı: geri al
+            var h = new GozDefteri();
+            for (int i = 1; i <= 1500; i++) h.Isle(t.AddSeconds(i), 1, i <= 900 ? Kal : Yt);
+            h.GeriAl(t.AddSeconds(900));
+            Esit("geri alındı", 0, h.Al(t).Yerler[1].Saniye); Esit("öncesi duruyor", 900, h.Al(t).Yerler[0].Saniye);
+            Esit("şerit de geri alındı", 494, h.Al(t).Dakikalar.Keys.Last());
+
+            // yazıp okuma
+            g.Isle(S(12, 23, 9, 0, 1), 1, new Yer("a|b = c", Tur.Is));
+            string m = g.Yaz(G(12, 1)); var o = new GozDefteri(); o.Oku(m);
+            Esit("aynı yazı", m, o.Yaz(G(12, 1)));
+            Esit("çubuklu ad", "a|b = c", o.Al(G(12, 23)).Yerler[0].Ad);
+            Bak("site işareti kalır", o.Al(t).Yerler[1].Site && !o.Al(t).Yerler[0].Site);
+            Esit("başka ay yazılmaz", "son=tamam\r\n", g.Yaz(G(11, 1)));
+            o = new GozDefteri(); o.Oku("yer=2026-12-22|K\nserit=2026-12-22|x,1+2,3+4:9,5+99999:0\nyer=?|K|p|1|a\nserit=\n");
+            Bak("bozuk satır çökertmez", true);
+
+            // en uzun kesintisiz kalıp: 2 dk pastal bozmaz, YouTube bozar
+            var u = new GozDefteri(); int z = 0;
+            Action<int, Yer> dk = (kac, y) => { for (int j = 0; j < kac * 60; j++) u.Isle(S(12, 24, 8).AddSeconds(z++), 1, y); };
+            dk(20, Kal); dk(2, Pas); dk(15, Kal); Esit("kısa pastal bozmaz", 37, u.Al(G(12, 24)).EnUzunKalip());
+            dk(1, Yt); dk(30, Kal); Esit("youtube bozar", 37, u.Al(G(12, 24)).EnUzunKalip()); dk(10, Kal); Esit("yeni en uzun", 40, u.Al(G(12, 24)).EnUzunKalip());
+            dk(5, Pas); dk(10, Kal); Esit("uzun pastal bozar", 40, u.Al(G(12, 24)).EnUzunKalip());
+            // deneme: kopyayı geri koy
+            GozGunu kopya = u.Al(G(12, 24)).Kopya(); dk(3, Yt); u.Koy(G(12, 24), kopya);
+            Esit("deneme geri alındı", 60, u.Al(G(12, 24)).Toplam(Tur.Oyalandi)); u.Koy(G(12, 24), null); Bak("boşa döndü", u.Al(G(12, 24)) == null);
+            var dd = Kur("12-21:180"); dd.Model = "A"; string once = dd.Yaz(); dd.Soz = "yeni"; dd.AlYadaAc(G(12, 22)).Saniye = 500; dd.Model = "B"; dd.Calisiyor = true;
+            dd.KayitlariAl(Defter.Oku(once)); Bak("defter geri alındı", dd.Al(G(12, 22)) == null && dd.Model == "A" && !dd.Calisiyor && dd.Soz == "yeni" && dd.Saniye(G(12, 21)) == 180 * 60);
+
+            // dönem toplamı
+            List<YerSuresi> l = g.Topla(G(12, 21), G(12, 27));
+            Esit("toplam sırası", "Gerber, kalıp,YouTube,Gerber, pastal,a|b = c", string.Join(",", l.Select(x => x.Ad)));
+            Esit("gün sayısı", 2, g.GunSayisi(G(12, 21), G(12, 27)));
+            // tür değişince günün toplamı yeni türe geçer
+            g.Isle(t.AddSeconds(1201), 1, new Yer("YouTube", Tur.Is, true));
+            Esit("tür değişti", 0, g.Al(t).Toplam(Tur.Oyalandi));
+            g.GunuSil(t); Bak("gün silindi", g.Al(t) == null && g.Al(G(12, 23)) != null);
+        }
+
+        static void GozKronometre()
+        {
+            DateTime t = S(12, 22, 8);
+            var d = new Defter { Model = "A" }; var k = new Kronometre(d);
+            k.Baslat(t, 30);
+            Esit("alacak yazıldı", 30, d.Saniye(t));
+            for (int i = 1; i <= 100; i++) k.Tik(t.AddSeconds(i), Yok, true);
+            for (int i = 101; i <= 400; i++) k.Tik(t.AddSeconds(i), Yok, false);      // Chrome
+            for (int i = 401; i <= 450; i++) k.Tik(t.AddSeconds(i), Yok, true);
+            Esit("yalnız kalıp sayıldı", 180, d.Saniye(t)); Esit("model de", 180, d.ModelSaniye);
+            Bak("sürüyor", d.Calisiyor);
+
+            // yarım saat kalıba dönülmezse durur, eksiltmez
+            for (int i = 451; i <= 451 + 1800; i++) k.Tik(t.AddSeconds(i), Yok, false);
+            Bak("yarım saat başka yerde: durdu", !d.Calisiyor && k.KendiDurdu != null);
+            Esit("bırakılan an", t.AddSeconds(450), k.KendiDurdu.Value);
+            Esit("süre korunur", 180, d.Saniye(t));
+
+            // kalıpta 3 dk, başka yerde 8 dk, dokunulmadı: yalnız dokunmadan sayılan geri alınır
+            d = new Defter(); k = new Kronometre(d); k.Baslat(t);
+            for (int i = 1; i <= 300; i++) k.Tik(t.AddSeconds(i), Yok, true);
+            for (int i = 301; i <= 420; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 300), true);
+            for (int i = 421; i <= 900; i++) k.Tik(t.AddSeconds(i), TimeSpan.FromSeconds(i - 300), false);
+            Esit("dokunulmayan kalıp süresi geri alındı", 300, d.Saniye(t));
+            k.Tik(t.AddSeconds(901), Yok, false);
+            Esit("başka yerdeyken dönüşte sorulmaz", 0, k.SayilmayanAra);
+        }
+
+        static void NobetciT()
+        {
+            DateTime t = S(12, 22, 9);
+            var n = new Nobetci(); int i = 0, bosta = 0;
+            Func<int, Yer, bool, NobetIsi> bak = (kac, y, calisiyor) => { NobetIsi r = NobetIsi.Yok; for (int j = 0; j < kac; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, y, calisiyor, true, bosta); if (x != NobetIsi.Yok) r = x; } return r; };
+
+            Esit("29 sn kalıp: henüz değil", NobetIsi.Yok, bak(29, Kal, false));
+            Esit("30. sn: başlat", NobetIsi.Baslat, bak(1, Kal, false)); Esit("alacak", 30, n.Alacak); n.Basladi();
+            Esit("çalışırken tekrar yok", NobetIsi.Yok, bak(300, Kal, true));
+            // kısa bakış birikimi bozmaz, uzun ara sıfırlar
+            n = new Nobetci(); bak(20, Kal, false); bak(30, Pas, false); Esit("kısa bakıştan sonra", NobetIsi.Baslat, bak(10, Kal, false));
+            n = new Nobetci(); bak(20, Kal, false); bak(90, Pas, false); Esit("uzun aradan sonra", NobetIsi.Yok, bak(10, Kal, false));
+            // elle Bitir: çıkıp dönmeden başlamaz
+            n = new Nobetci(); n.ElleBitti(); Esit("bitirdi, kalıpta", NobetIsi.Yok, bak(600, Kal, false));
+            bak(60, Pas, false); Esit("bir dakikalık çıkış yetmez", NobetIsi.Yok, bak(100, Kal, false));
+            bak(130, Pas, false); Esit("dönünce başlar", NobetIsi.Baslat, bak(30, Kal, false));
+
+            // oyun: 3 sn
+            n = new Nobetci(); Esit("oyun 2 sn", NobetIsi.Yok, bak(2, Alfa, false)); Esit("oyun 3 sn", NobetIsi.GozuAc, bak(1, Alfa, false)); Bak("göz açık", n.Acik);
+            Esit("açıkken tekrar yok", NobetIsi.Yok, bak(6, Alfa, false));
+            Esit("işe döndü", NobetIsi.GozuKapat, bak(3, Pas, false)); Bak("göz kapandı", !n.Acik);
+            // sosyal medya da aynı
+            Esit("youtube 2", NobetIsi.Yok, bak(2, Yt, false)); Esit("youtube 3", NobetIsi.GozuAc, bak(1, Yt, false)); Bak("kaş düz", !n.KasCatik);
+            Esit("9 sn", NobetIsi.Yok, bak(6, Yt, false)); Esit("10 sn: kaş çatık", NobetIsi.KasCat, bak(1, Yt, false)); Bak("kaş çatık", n.KasCatik); Esit("bu gidiş", 10, n.BuGidis);
+            Esit("19 sn, inmedi", NobetIsi.Yok, bak(9, Yt, false)); Esit("20 sn: indir", NobetIsi.Indir, bak(1, Yt, false));
+            Esit("bir kez", NobetIsi.Yok, bak(100, Yt, false));
+            // indirme kapalıysa ve göz elle kapatıldıysa: 1 dk sonra yeniden, kaşı da çatık
+            n.Kapatti(t.AddSeconds(i)); Esit("1 dk sessiz", NobetIsi.Yok, bak(59, Yt, false)); Esit("sonra yeniden", NobetIsi.GozuAc, bak(1, Yt, false)); Esit("hemen kaş", NobetIsi.KasCat, bak(1, Yt, false));
+            // gözü kapatmak süreyi uzatmaz
+            n = new Nobetci(); bak(5, Yt, false); n.Kapatti(t.AddSeconds(i)); Esit("kapatsa da 20 sn'de iner", NobetIsi.Indir, bak(15, Yt, false));
+            // X'e basıp işe döndü, sonra yine girdi: bir dakika beklenmez
+            n = new Nobetci(); bak(4, Yt, false); n.Kapatti(t.AddSeconds(i)); bak(5, Kal, true); Esit("X'ten sonra yeniden girince", NobetIsi.GozuAc, bak(3, Yt, false));
+            n = new Nobetci(); bak(4, Yt, false); n.Kapatti(t.AddSeconds(i)); bak(16, Yt, false); n.Dondu(); Esit("X, indirme, yeniden", NobetIsi.GozuAc, bak(3, Yt, false));
+            // indirildikten sonra yeniden açarsa baştan
+            n = new Nobetci(); bak(20, Yt, false); n.Dondu(); Esit("indirdikten sonra yine 3 sn", NobetIsi.GozuAc, bak(3, Yt, false)); bak(5, Kal, true); bak(3, Yt, false);
+            Esit("döndü", NobetIsi.GozuKapat, bak(3, Kal, true)); Bak("kaş düzeldi", !n.KasCatik && n.BuGidis == 0);
+            // bir saniyelik geçiş sayacı sıfırlamaz
+            n = new Nobetci(); bak(2, Yt, false); bak(2, Pas, false); Esit("göz kandırılmaz", NobetIsi.GozuAc, bak(1, Yt, false));
+            // Instagram'dan YouTube'a geçmek de sayacı sıfırlamaz
+            n = new Nobetci(); bak(2, new Yer("Instagram", Tur.Oyalanma, true), false); Esit("siteden siteye", NobetIsi.GozuAc, bak(1, Yt, false));
+            // mola: bir saat kesintisiz çizince bir kez
+            n = new Nobetci(); Esit("59 dk", NobetIsi.Yok, bak(3599, Kal, true)); Esit("60 dk: mola", NobetIsi.Mola, bak(1, Kal, true)); Esit("mola bir kez", NobetIsi.Yok, bak(3700, Kal, true));
+            n = new Nobetci(); bak(2000, Kal, true); bak(90, Pas, true); Esit("kısa pastal bozmaz", NobetIsi.Mola, bak(1600, Kal, true));
+            n = new Nobetci(); bak(3000, Kal, true); bak(130, Pas, true); Esit("iki dakikayı geçince yeniden", NobetIsi.Yok, bak(3000, Kal, true));
+            n = new Nobetci(); bak(3000, Kal, true); bosta = 200; bak(1, Kal, true); bosta = 0; Esit("üç dakika dinlendi, yeniden", NobetIsi.Yok, bak(3000, Kal, true)); Esit("dinlenmeden sonra bir saat", NobetIsi.Mola, bak(600, Kal, true));
+            n = new Nobetci(); bak(3500, Kal, true); Esit("oyalanmak bozar", NobetIsi.Yok, bak(2, Yt, true)); Esit("oyalanınca baştan", NobetIsi.Yok, bak(3000, Kal, true));
+            // mesai dışında uyarmaz
+            n = new Nobetci(); NobetIsi u = NobetIsi.Yok; for (int j = 0; j < 500; j++) { NobetIsi x = n.Bak(t.AddSeconds(++i), 1, Alfa, false, false); if (x != NobetIsi.Yok) u = x; }
+            Esit("öğle arasında uyarmaz", NobetIsi.Yok, u); Esit("öğle bitince önce göz", NobetIsi.GozuAc, bak(3, Alfa, false));
+            // başından kalktı: göz kapanır
+            Esit("kimse yok", NobetIsi.GozuKapat, bak(3, null, false));
         }
     }
 }

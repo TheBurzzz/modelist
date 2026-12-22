@@ -24,6 +24,9 @@ namespace Modelist
         public static readonly Color Acik = H(0xE2F3F2);
         public static readonly Color Orta = H(0xA9DDD8);
 
+        /// <summary>Kalıp dışındaki iş (pastal, asorti, Excel…)</summary>
+        public static readonly Color IsRengi = H(0x8FB0B6);
+
         public static readonly Color Koyu = H(0x18353D);
         public static readonly Color KoyuUzerinde = H(0x234A54);
         public static readonly Color KoyuBasili = H(0x0F262C);
