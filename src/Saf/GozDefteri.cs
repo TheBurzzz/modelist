@@ -117,6 +117,24 @@ namespace Modelist
             g.Dakikalar[simdi.Hour * 60 + simdi.Minute] = dakikada.OrderByDescending(x => x.Value).ThenBy(x => x.Key).First().Key;
         }
 
+        /// <summary>Ne yapıldığı sonradan belli olan sürenin o günkü payını asıl yerine taşır.</summary>
+        public void Birlestir(DateTime gun, string belirsiz, Yer asil)
+        {
+            GozGunu g = Al(gun);
+            int b = g == null ? -1 : g.Yerler.FindIndex(y => y.Ad == belirsiz && y.Saniye > 0);
+            if (b < 0) return;
+            int a = g.Sira(asil);
+            g.Yerler[a].Saniye += g.Yerler[b].Saniye;
+            g.Yerler[b].Saniye = 0;
+            foreach (int d in g.Dakikalar.Where(x => x.Value == b).Select(x => x.Key).ToList()) g.Dakikalar[d] = a;
+            for (int i = 0; i < izler.Count; i++) if (izler[i].Sira == b) izler[i] = new Iz { Zaman = izler[i].Zaman, Saniye = izler[i].Saniye, Sira = a };
+            int t, t2;
+            if (!dakikada.TryGetValue(b, out t)) return;
+            dakikada.Remove(b);
+            dakikada.TryGetValue(a, out t2);
+            dakikada[a] = t + t2;
+        }
+
         /// <summary>Verilen andan sonrasını siler (başında kimse yokmuş).</summary>
         public void GeriAl(DateTime bas)
         {

@@ -94,6 +94,7 @@ namespace Modelist
             if (guncellendi)
             {
                 Guncelleme.SonraTemizle();
+                sonDakika = Saat.Simdi;     // güncelleme yazısı okunsun, öbür haberler on saniye sonra
                 bugunSayfa.Soyle("Modelist güncellendi.", "Sürüm " + Program.Surum, Renk.Vurgu, 20);
             }
         }
@@ -168,6 +169,7 @@ namespace Modelist
             Invalidate();
         }
 
+        public void AyarAc() { SayfaAc(ayarSayfa); }
         public void RaporAc() { SayfaAc(raporSayfa); raporSayfa.DonemSec(Donem.Hafta); Invalidate(); }
         public void GunRaporuAc(DateTime g) { SayfaAc(raporSayfa); raporSayfa.GunSec(g); Invalidate(); }
         public void BugunAc() { if (sayfa != bugunSayfa) SayfaAc(bugunSayfa); }
@@ -373,13 +375,23 @@ namespace Modelist
             if ((simdi - sonDakika).TotalSeconds >= 10 || simdi < sonDakika)
             {
                 sonDakika = simdi;
+                if (Deneme == null && HedefPlani.Ayarla(D, simdi.Date)) Degisti();
                 string kod = Yazilan != null ? null : Hatirlatici.Bak(D, simdi);     // yazı yazarken araya girme
                 if (kod != null)
                 {
-                    Depo.Kaydet(D);
                     BugunAc();
-                    bugunSayfa.Hatirlat(kod);
+                    if (kod == Hatirlatici.Sabah && D.HedefHaber.Length > 0) bugunSayfa.HedefSoyle();
+                    else bugunSayfa.Hatirlat(kod);
+                    Depo.Kaydet(D);
                     SessizGoster();
+                }
+                else if (D.HedefHaber.Length > 0 && Yazilan == null && !GozAcik && Deneme == null
+                    && (D.HedefHaber == "ilk" || (Zincir.Zorunlu(D, simdi) && simdi.TimeOfDay >= D.IsBasi)))
+                {
+                    BugunAc();
+                    bugunSayfa.HedefSoyle();
+                    Depo.Kaydet(D);
+                    GeciciGoster(60);
                 }
                 BaslikYaz();
             }
@@ -418,6 +430,8 @@ namespace Modelist
                 basinda = true;
                 // Öğle arası onundur: orada oyalanma yazılmaz. Denemede açtığı siteyi kapatırken geçen süre de yazılmaz.
                 if (!(oyalanma && (OgleArasi(simdi) || simdi < hosgoru))) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
+                // Eleman hangi araçta olduğunu ilk değişiklikte yazar; o ana kadarki süre de o işindir.
+                if (y.Ad == Taniyici.Asorti || y.Ad == Taniyici.Olcu) Gd.Birlestir(simdi, Taniyici.AsortiOlcu, y);
                 if (oyalanma) { OyalanmaYeri = y; goz.Oyalaniyor(); }
                 if (Simdiki == null || Simdiki.Ad != y.Ad) Invalidate();
                 Simdiki = y;

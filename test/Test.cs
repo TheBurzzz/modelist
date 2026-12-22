@@ -32,7 +32,7 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); KronometreT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); GozKronometre(); NobetciT();
+            Sureler(); Zincirler(); KronometreT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); GozKronometre(); NobetciT(); HedefT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
         }
@@ -370,7 +370,7 @@ namespace Modelist
             Bak("tam", Defter.Tam(s) && !Defter.Tam(s.Substring(0, s.Length - 12)));
             // bozuk satırlar çökertmez
             Defter.Oku("gun=xx|1|2|3\ngun=2026-12-01\nhedefdk=abc\nbiten=1\n=\nogrendim=2026\nhatirlatma=1|2\nnabiz=?\n");
-            Esit("bozuk hedef", 180, Defter.Oku("hedefdk=5").HedefDk);
+            Esit("bozuk hedef", HedefPlani.Baslangic, Defter.Oku("hedefdk=5").HedefDk);
         }
 
         static string T(string exe, string baslik = "", string site = "", string yol = "", string aciklama = "", bool? son = null)
@@ -408,6 +408,17 @@ namespace Modelist
             Esit("instagram başlıktan, büyük I", "O Instagram", T("chrome", "Instagram • Mesajlar - Google Chrome"));
             Esit("asorti aracı başlıktan", "I Asorti hesaplama", T("msedge", "ASORTİ ARACI")); Esit("ölçü aracı başlıktan", "I Ölçü tablosu hazırlama", T("msedge", "Ölçü Tablosu Aracı"));
             // Raporda Eleman yazmaz, orada yapılan iş yazar
+            {
+                var gd = new GozDefteri(); Yer bel = new Yer(Taniyici.AsortiOlcu, 'I'), olc = new Yer(Taniyici.Olcu, 'I'), klp = new Yer("Gerber, kalıp", 'K');
+                DateTime z = S(12, 22, 9); Action<int, Yer> isle = (n, y) => { for (int j = 0; j < n; j++) { gd.Isle(z, 1, y); z = z.AddSeconds(1); } };
+                isle(120, klp); isle(90, bel); gd.Birlestir(z, Taniyici.AsortiOlcu, olc); isle(30, olc); gd.Birlestir(z, Taniyici.AsortiOlcu, olc);
+                GozGunu gg = gd.Al(z); Func<string, int> sn = a => gg.Yerler.Where(y => y.Ad == a).Sum(y => y.Saniye);
+                Esit("belirsiz süre ölçüye geçti", 120, sn(Taniyici.Olcu)); Esit("belirsiz kalmadı", 0, sn(Taniyici.AsortiOlcu)); Esit("kalıp aynı", 120, sn("Gerber, kalıp"));
+                Bak("şerit de geçti", gg.Dakikalar[9 * 60 + 2] == gg.Dakikalar[9 * 60 + 3] && gg.Yerler[gg.Dakikalar[9 * 60 + 2]].Ad == Taniyici.Olcu && gg.Yerler[gg.Dakikalar[9 * 60 + 1]].Ad == "Gerber, kalıp");
+                gd.GeriAl(S(12, 22, 9, 3)); Esit("geri alma da doğru yerden", 61, sn(Taniyici.Olcu));
+                Esit("listede belirsiz yok", 2, gd.Topla(z.Date, z.Date).Count);
+                gd.Birlestir(z.AddDays(3), Taniyici.AsortiOlcu, olc);
+            }
             Esit("eleman: asorti", "Asorti hesaplama", Taniyici.ElemanIsi("{\"asorti-sayfalar\":\"{}\",\"eleman-son\":\"asorti\",\"eleman-yedek-t\":\"1\"}", null));
             Esit("eleman: ölçü", "Ölçü tablosu hazırlama", Taniyici.ElemanIsi("{\"eleman-son\":\"olcu\"}", "Asorti hesaplama"));
             Esit("eleman: ana sayfa, önceki sürer", "Asorti hesaplama", Taniyici.ElemanIsi("{\"eleman-son\":\"ana\"}", "Asorti hesaplama")); Esit("eleman: belli değil", "Asorti ve ölçü tablosu", Taniyici.ElemanIsi("{\"eleman-son\":\"ana\"}", null));
@@ -527,6 +538,60 @@ namespace Modelist
             k.Tik(t.AddSeconds(901), Yok, false);
             Esit("başka yerdeyken dönüşte sorulmaz", 0, k.SayilmayanAra);
         }
+
+        static void HedefT()
+        {
+            // 2026-12-07 Pazartesi. Hedef 120 dk.
+            DateTime pzt = G(12, 7), sonraki = G(12, 14);
+            Func<string, int, int> yeni = (s, h) => HedefPlani.Yeni(Kur(s, h), pzt);
+            Esit("5/5 artar", 135, yeni("12-07:120 12-08:130 12-09:120 12-10:150 12-11:121", 120));
+            Esit("4/5 artar", 135, yeni("12-07:120 12-08:130 12-09:20 12-10:150 12-11:121", 120));
+            Esit("3/5 aynı", 120, yeni("12-07:120 12-08:130 12-09:20 12-10:150 12-11:60", 120));
+            Esit("2/5 iner: 15", 105, yeni("12-07:120 12-08:130 12-09:110 12-10:115 12-11:100", 120));
+            Esit("2/5 iner, ortanca düşük: en çok 30", 90, yeni("12-07:120 12-08:130 12-09:20 12-10:30 12-11:10", 120));
+            Esit("0/5 iner", 90, yeni("12-07:10 12-08:0", 120));
+            Esit("ortancaya iner", 150, yeni("12-07:155 12-08:160 12-09:150 12-10:20 12-11:158", 180));
+            Esit("bir saatin altına inmez", 60, yeni("12-07:5 12-08:5", 75)); Esit("60 kalır", 60, yeni("12-07:5 12-08:5", 60)); Esit("elle 45 yapılmışsa inmez", 45, yeni("12-07:5", 45));
+            Esit("dört saatte durur", 240, yeni("12-07:240 12-08:240 12-09:240 12-10:240 12-11:240", 240)); Esit("dört saate yaklaşır", 240, yeni("12-07:230 12-08:230 12-09:230 12-10:230 12-11:230", 230));
+            Esit("elle beş saat kalır", 300, yeni("12-07:300 12-08:300 12-09:300 12-10:300 12-11:300", 300)); Esit("elle beş saat tutmazsa iner", 270, yeni("12-07:100 12-08:100", 300));
+            Esit("izinli gün sayılmaz: 3/3", 135, yeni("12-07:120 12-08:i 12-09:i 12-10:150 12-11:121", 120));
+            Esit("kısa haftada karar yok", 120, yeni("12-07:120 12-08:i 12-09:i 12-10:i 12-11:121", 120)); Esit("kısa hafta, kötü", 120, yeni("12-07:20 12-08:i 12-09:i 12-10:i 12-11:12", 120));
+            Esit("cumartesi telafi", 135, yeni("12-07:120 12-08:130 12-09:20 12-10:150 12-11:60 12-12:120", 120));
+            Esit("çarşamba başlayan: 3/3", 135, yeni("12-09:120 12-10:150 12-11:121", 120)); Esit("perşembe başlayan: karar yok", 120, yeni("12-10:150 12-11:121", 120));
+            Esit("kayıt yok", 120, yeni("", 120));
+
+            // Hafta başında bir kez
+            Defter d = Kur("12-07:120 12-08:130 12-09:120 12-10:150 12-11:121", 120);
+            Bak("ilk bakış değiştirmez", HedefPlani.Ayarla(d, G(12, 8)) && d.HedefDk == 120 && d.HedefHaftasi == pzt && d.HedefHaber == "");
+            Bak("aynı hafta bakmaz", !HedefPlani.Ayarla(d, G(12, 13)));
+            d.AlYadaAc(sonraki).Nereden = "yaka";
+            Bak("pazartesi artar", HedefPlani.Ayarla(d, sonraki)); Esit("yeni hedef", 135, d.HedefDk); Esit("önceki", 120, d.HedefOnceki); Esit("haber", "hafta", d.HedefHaber); Esit("bugün de uyar", 135 * 60, d.HedefOf(sonraki));
+            Esit("geçmiş hedef durur", 120 * 60, d.HedefOf(G(12, 9))); Esit("zincir sürer", 5, Zincir.Say(d, sonraki));
+            Bak("bir kez", !HedefPlani.Ayarla(d, G(12, 15)) && d.HedefDk == 135);
+            Defter o = Defter.Oku(d.Yaz()); Bak("dosyadan", o.HedefDk == 135 && o.HedefOnceki == 120 && o.HedefHaber == "hafta" && o.HedefHaftasi == sonraki && o.OtoHedef);
+            HedefPlani.Sec(o, 120, sonraki); Bak("eskisi kalsın", o.HedefDk == 120 && o.HedefHaber == "" && o.HedefOf(sonraki) == 7200); Esit("elle üst sınır", 600, Sinir(o, 900)); Esit("elle alt sınır", 30, Sinir(o, 5));
+            // çarşamba açıldıysa da o hafta bir kez
+            d = Kur("12-07:10 12-08:10", 120); HedefPlani.Ayarla(d, pzt); HedefPlani.Ayarla(d, G(12, 16)); Esit("çarşamba açılış", 90, d.HedefDk); Esit("haber indi", "hafta", d.HedefHaber);
+            // kapalıysa dokunmaz
+            d = Kur("12-07:120 12-08:130 12-09:120 12-10:150 12-11:121", 120); d.OtoHedef = false; HedefPlani.Ayarla(d, pzt); HedefPlani.Ayarla(d, sonraki); Bak("kapalı", d.HedefDk == 120 && d.HedefHaber == "" && !Defter.Oku(d.Yaz()).OtoHedef);
+
+            // 2.1'den geçiş
+            o = Defter.Oku("hedefdk=180\r\nisbasi=08:00\r\ngun=2026-12-22|4000|10800|0\r\nson=tamam\r\n");
+            Bak("üç saatlik ilk ayar iki saate", o.HedefDk == 120 && o.HedefHaber == "ilk" && o.HedefOnceki == 180); HedefPlani.Ayarla(o, G(12, 22)); Esit("bugünün hedefi de", 7200, o.HedefOf(G(12, 22))); Esit("haber durur", "ilk", o.HedefHaber);
+            Bak("bir kez iner", Defter.Oku(o.Yaz()).HedefDk == 120 && Defter.Oku("hedefdk=180\r\notohedef=1\r\nson=tamam").HedefDk == 180);
+            o = Defter.Oku("hedefdk=150\r\nson=tamam"); Bak("elle seçilmiş hedef kalır", o.HedefDk == 150 && o.HedefHaber == "" && o.OtoHedef); Bak("yeni kullanıcı", new Defter().HedefDk == 120 && new Defter().HedefHaber == "" && Defter.Oku("").HedefDk == 120);
+
+            // Bu hafta ne gerek
+            d = Kur("12-07:120 12-08:130", 120); Esit("salı bitti: 2 daha", 2, HedefPlani.Gereken(d, G(12, 8))); Esit("çarşamba sabahı: 2", 2, HedefPlani.Gereken(d, G(12, 9)));
+            d = Kur("12-07:120 12-08:130 12-09:120 12-10:125", 120); Esit("dört oldu", 0, HedefPlani.Gereken(d, G(12, 10)));
+            d = Kur("12-07:20 12-08:30", 120); Esit("çarşamba, 3 gün 4 halka: olmaz", -1, HedefPlani.Gereken(d, G(12, 9)));
+            d = Kur("12-07:20 12-08:130", 120); Esit("çarşamba, 3 gün 3 halka", 3, HedefPlani.Gereken(d, G(12, 9)));
+            d = Kur("12-07:240", 240); Esit("tavanda yok", -1, HedefPlani.Gereken(d, G(12, 8))); d = Kur("12-07:120", 120); d.OtoHedef = false; Esit("kapalıysa yok", -1, HedefPlani.Gereken(d, G(12, 8))); Esit("kayıt yoksa yok", -1, HedefPlani.Gereken(new Defter(), G(12, 8)));
+
+            Esit("alışkanlık", 3, HedefPlani.Aliskanlik(Kur("12-07:120 12-08:20 12-09:20 12-10:20 12-11:120 12-14:130", 120)));
+        }
+
+        static int Sinir(Defter d, int dk) { HedefPlani.Sec(d, dk, G(12, 14)); return d.HedefDk; }
 
         static void NobetciT()
         {

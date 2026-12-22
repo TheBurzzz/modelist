@@ -10,25 +10,23 @@ namespace Modelist
 
         public override void Acildi() { P.GuncellemeSor(); }
 
-        const float Bas = 50, Sat = 37;
+        const float Bas = 50, Sat = 32;
+        const int Satirlar = 7;
 
         public override void Ciz(Tuval t)
         {
-            t.Kutu(16, Bas, 288, 6 * Sat, 11, Renk.Kart);
-            t.Cerceve(16, Bas, 288, 6 * Sat, 11, Renk.Kenar);
-            Satir(t, 0, "Günlük hedef", Sure.Uzun(D.HedefSn), delegate (int yon)
-            {
-                D.HedefDk = Math.Max(30, Math.Min(600, D.HedefDk + yon * 15));
-                Gun g = D.Al(Saat.Bugun);
-                if (g != null) g.Hedef = D.HedefSn;     // bugün yeni hedefe uyar, geçmiş günler değişmez
-            });
-            Satir(t, 1, "İş başı", D.IsBasi.ToString(@"hh\:mm"), delegate (int yon) { D.IsBasi = Kaydir(D.IsBasi, yon, 5, 11); });
-            Satir(t, 2, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int yon) { D.Ogle = Kaydir(D.Ogle, yon, 11, 15); });
-            Anahtar(t, 3, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
-            Anahtar(t, 4, "goz", "Göz beni izlesin", D.Goz, P.GozDegistir);
-            Anahtar(t, 5, "indir", "Oyalanınca siteyi indirsin", D.Goz && D.Indir, delegate { if (D.Goz) D.Indir = !D.Indir; });
+            t.Kutu(16, Bas, 288, Satirlar * Sat, 11, Renk.Kart);
+            t.Cerceve(16, Bas, 288, Satirlar * Sat, 11, Renk.Kenar);
+            Satir(t, 0, "Günlük hedef", Sure.Uzun(D.HedefSn), delegate (int yon) { HedefPlani.Sec(D, D.HedefDk + yon * HedefPlani.Adim, Saat.Bugun); });
+            Anahtar(t, 1, "otohedef", "Hedefi program ayarlasın", D.OtoHedef, delegate { D.OtoHedef = !D.OtoHedef; },
+                "Her hafta başı geçen haftaya bakar: 5 günün 4'ünde halka kapandıysa hedef 15 dk artar, 3'ünde aynı kalır, daha azsa iner. 1 ile 4 saat arasında tutar. Elle değiştirince oradan devam eder.");
+            Satir(t, 2, "İş başı", D.IsBasi.ToString(@"hh\:mm"), delegate (int yon) { D.IsBasi = Kaydir(D.IsBasi, yon, 5, 11); });
+            Satir(t, 3, "Öğle arası", D.Ogle.ToString(@"hh\:mm"), delegate (int yon) { D.Ogle = Kaydir(D.Ogle, yon, 11, 15); });
+            Anahtar(t, 4, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
+            Anahtar(t, 5, "goz", "Göz beni izlesin", D.Goz, P.GozDegistir);
+            Anahtar(t, 6, "indir", "Oyalanınca siteyi indirsin", D.Goz && D.Indir, delegate { if (D.Goz) D.Indir = !D.Indir; });
 
-            float y = Bas + 6 * Sat + 9;
+            float y = Bas + Satirlar * Sat + 8;
             if (D.Goz)
             {
                 // Göz çıkınca gösterilen plan
@@ -71,14 +69,14 @@ namespace Modelist
 
         static void Ayrac(Tuval t, int i) { if (i > 0) t.Cizgi(Renk.Kenar, 1f, 30, Bas + i * Sat, 290, Bas + i * Sat); }
 
-        void Anahtar(Tuval t, int i, string id, string ad, bool acik, Action isi)
+        void Anahtar(Tuval t, int i, string id, string ad, bool acik, Action isi, string ipucu = null)
         {
             float y = Bas + i * Sat;
             Ayrac(t, i);
             t.Yaz(ad, 13.5f, Kalinlik.Duz, Renk.Murekkep, 30, y, 214, Sat);
             t.Kutu(254, y + Sat / 2 - 10, 36, 20, 10, acik ? Renk.Vurgu : Renk.Silik);
             t.Daire(acik ? 280 : 264, y + Sat / 2, 7.4f, Color.White);
-            t.Alan(id, 16, y + 1, 288, Sat - 2, delegate { isi(); P.Degisti(); });
+            t.Alan(id, 16, y + 1, 288, Sat - 2, delegate { isi(); P.Degisti(); }, ipucu);
         }
 
         void Satir(Tuval t, int i, string ad, string deger, Action<int> degistir)

@@ -1,4 +1,4 @@
-surum=2.1.0
-boyut=305664
-sha256=f0c39728c9a58433a402320541fd69fe5685a5b46470723ba222d4a0f081547b
-notlar=Göz: hangi program ve sitede ne kadar kaldığını yazar, oyalanınca uyarır ve siteyi indirir. Gün dökümü ve deneme.
+surum=2.2.0
+boyut=311808
+sha256=2bbf5c3646dcc7bd2db671777fe01e9948a2afd4aa34a943fb83daae9637e5ca
+notlar=Kendini ayarlayan günlük hedef: 2 saatle başlar, tuttukça haftada 15 dakika artar, zorlanınca iner.

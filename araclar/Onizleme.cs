@@ -33,7 +33,7 @@ namespace Modelist
 
         static Defter Ornek()
         {
-            var d = new Defter { Model = "ÖRNEK-24", ModelSaniye = 4 * 3600 + 1500 };
+            var d = new Defter { Model = "ÖRNEK-24", ModelSaniye = 4 * 3600 + 1500, HedefDk = 180, HedefHaftasi = new DateTime(2026, 12, 21) };
             Gunler(d, "11-02:95 11-03:120 11-04:60 11-05:185 11-06:190 11-09:181 11-10:40 11-13:182 11-16:195 11-17:200 11-18:181 11-19:90 11-20:185 11-23:210 11-24:188 11-25:183 11-26:i 11-27:190 11-30:182");
             Gunler(d, "12-01:195 12-02:201 12-03:185 12-04:60 12-07:190 12-08:184 12-09:200 12-10:186 12-11:215 12-12:75 12-14:188 12-15:120 12-16:205 12-17:192 12-18:183 12-21:206");
             Action<int, string, string> n = (g, a, b) => { Gun k = d.AlYadaAc(new DateTime(2026, 12, g)); k.Ogrendim = a; k.Nereden = b; };
@@ -176,7 +176,21 @@ namespace Modelist
             k = Ornek(); foreach (int g in new[] { 14, 15, 16, 17, 18 }) k.Al(new DateTime(2026, 12, g)).Saniye = 95 * 60; k.Al(new DateTime(2026, 12, 21)).Saniye = 130 * 60; k.AlYadaAc(b).Saniye = 125 * 60;
             Ciz("37-iyiye", k, b.AddDays(1).AddHours(8), p => p.RaporAc());
             Ciz("35-bos-rapor", new Defter(), b.AddHours(8), p => p.RaporAc());
-            Ciz("40-ayarlar", d, b.AddHours(12), p => { p.YeniSurum = new GuncellemeBilgisi { Surum = "2.1.1" }; p.SayfaAc((Sayfa)Oku(p, "ayarSayfa")); });
+            Ciz("40-ayarlar", d, b.AddHours(12), p => { p.YeniSurum = new GuncellemeBilgisi { Surum = "2.2.1" }; p.SayfaAc((Sayfa)Oku(p, "ayarSayfa")); });
+
+            // Kendini ayarlayan hedef
+            Action<string, int, int, string, DateTime> hedef = (ad, once, yeni, haber, gun) =>
+            {
+                Defter h = Ornek(); h.Gunler.Remove(new DateTime(2026, 12, 21)); h.HedefDk = yeni; h.HedefOnceki = once; h.HedefHaber = haber;
+                if (yeni < once) foreach (int g in new[] { 14, 16, 17 }) h.Al(new DateTime(2026, 12, g)).Saniye = 70 * 60;
+                Ciz(ad, h, gun, p => ((BugunSayfa)Oku(p, "bugunSayfa")).HedefSoyle());
+            };
+            hedef("41-hedef-artti", 180, 195, "hafta", new DateTime(2026, 12, 21, 8, 1, 0));
+            hedef("42-hedef-indi", 180, 165, "hafta", new DateTime(2026, 12, 21, 8, 1, 0));
+            d = new Defter { HedefHaber = "ilk", HedefOnceki = 180 };
+            Ciz("43-hedef-ilk", d, b.AddHours(11.3), p => ((BugunSayfa)Oku(p, "bugunSayfa")).HedefSoyle());
+            d = Ornek(); bugun(d, 11404);
+            Ciz("44-ayarlar", d, b.AddHours(12), p => p.AyarAc());
 
             // Yazdırma sayfası
             simdi = b.AddHours(12);

@@ -38,7 +38,32 @@ namespace Modelist
         {
             int z = Zincir.Say(D, Saat.Bugun);
             parlamaBasi = Saat.Simdi;
-            Soyle("Halka kapandı.", z == 1 ? "Zincirin ilk halkası." : "Zincir " + z + " gün.", Renk.Vurgu, 90);
+            if (HedefPlani.Aliskanlik(D) == HedefPlani.AliskanlikGunu) Soyle(HedefPlani.AliskanlikGunu + ". halka. Artık alışkanlık.", "Zincir " + z + " gün.", Renk.Vurgu, 24 * 3600);
+            else Soyle("Halka kapandı.", z == 1 ? "Zincirin ilk halkası." : "Zincir " + z + " gün.", Renk.Vurgu, 90);
+        }
+
+        /// <summary>Hafta başında değişen hedef; istemezse eskisi kalır.</summary>
+        public void HedefSoyle()
+        {
+            string haber = D.HedefHaber, hedef = Sure.Uzun(D.HedefSn), baslik, metin;
+            int onceki = D.HedefOnceki;
+            Color renk = Renk.Vurgu;
+            HedefPlani.Hafta h = HedefPlani.Say(D, Rapor.HaftaBasi(Saat.Bugun).AddDays(-7), Saat.Bugun);
+            D.HedefHaber = "";
+            if (haber == "ilk") { baslik = "Günlük hedefin " + hedef + "."; metin = "Tuttukça haftada " + HedefPlani.Adim + " dk artar, zorlanırsan iner."; }
+            else if (D.HedefDk > onceki) { baslik = "Yeni hedefin " + hedef + "."; metin = "Geçen hafta " + h.Gun + " günde " + h.Kapanan + " halka kapattın."; }
+            else
+            {
+                baslik = "Bu hafta hedefin " + hedef + ".";
+                metin = h.Kapanan == 0 ? "Geçen hafta halka kapanmadı, önce düzen otursun." : "Geçen hafta " + h.Gun + " günde " + h.Kapanan + " halka, önce düzen otursun.";
+                renk = Renk.Murekkep;
+            }
+            Soyle(baslik, metin, renk, 3600, onceki > 0 ? Sure.Uzun(onceki * 60) + " kalsın" : null, delegate
+            {
+                HedefPlani.Sec(D, onceki, Saat.Bugun);
+                mesaj = null;
+                P.Degisti();
+            });
         }
 
         public void AradanDondu()
@@ -190,7 +215,9 @@ namespace Modelist
             else if (kapandi) { alt = "halka tamam"; c = Renk.Vurgu; }
             else if (sn == 0 && !D.Calisiyor) alt = "hedef " + Sure.Uzun(hedef);
             else alt = Sure.Kalan(hedef - sn) + " kaldı";
-            t.Yaz(alt, 12f, kapandi ? Kalinlik.Yari : Kalinlik.Duz, c, Cx - 62, 165, 124, 18, Hiza.Orta);
+            bool hedefYazisi = sn == 0 && !D.Calisiyor && !arada;
+            t.Yaz(alt, 12f, kapandi ? Kalinlik.Yari : Kalinlik.Duz, hedefYazisi && t.Uzerinde("hedef") ? Renk.Vurgu : c, Cx - 62, 165, 124, 18, Hiza.Orta);
+            if (hedefYazisi) t.Alan("hedef", Cx - 45, 163, 90, 22, P.AyarAc, "Hedefi değiştir");
             if (kapandi && !arada && sn - hedef >= 60) t.Yaz("+" + Sure.Uzun(sn - hedef), 11.5f, Kalinlik.Duz, Renk.Soluk, Cx - 50, 181, 100, 16, Hiza.Orta);
         }
 
@@ -413,7 +440,11 @@ namespace Modelist
             t.Yaz(s, 27f, Kalinlik.Yari, z == 0 ? Renk.Silik : tehlike ? Renk.Uyari : Renk.Vurgu, x + 14, y, nw + 4, h - 1);
             float lx = x + 14 + nw + 8;
             t.Yaz("günlük zincir", 12f, Kalinlik.Yari, Renk.Murekkep, lx, y + 13, 90, 16);
-            t.Yaz(en > z ? "en uzun " + en : z > 1 ? "en uzun zincirin" : "her gün bir halka", 11.5f, Kalinlik.Duz, Renk.Soluk, lx, y + 29, 96, 16);
+            int al = HedefPlani.Aliskanlik(D);
+            t.Yaz(al == 0 ? "her gün bir halka" : al < HedefPlani.AliskanlikGunu ? "alışkanlık " + al + "/" + HedefPlani.AliskanlikGunu : en > z ? "en uzun " + en : "en uzun zincirin",
+                11.5f, Kalinlik.Duz, Renk.Soluk, lx, y + 29, 96, 16);
+            if (al > 0 && al < HedefPlani.AliskanlikGunu)
+                t.Alan("aliskanlik", x + 8, y + 6, lx + 88 - x, h - 12, null, "Yeni bir alışkanlığın oturması ortalama 66 gün sürüyor (kişiye göre 18 ile 254 arası). Bir gün kaçırmak bozmuyor, sayı geri gitmez.");
 
             var gunler = new List<DateTime>();
             DateTime pzt = Rapor.HaftaBasi(bugun);

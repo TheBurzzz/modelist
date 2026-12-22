@@ -38,7 +38,11 @@ namespace Modelist
         public static readonly CultureInfo Tr = new CultureInfo("tr-TR");
 
         // --- ayarlar
-        public int HedefDk = 180;
+        public int HedefDk = HedefPlani.Baslangic;
+        public bool OtoHedef = true;            // hedefi haftada bir program ayarlasın
+        public DateTime HedefHaftasi;           // hedefin en son bakıldığı hafta (pazartesi)
+        public int HedefOnceki;                 // son değişiklikten önceki hedef (dk); 0: bu hafta değişmedi
+        public string HedefHaber = "";          // söylenecek değişiklik: "ilk" ya da "hafta"
         public TimeSpan IsBasi = new TimeSpan(8, 0, 0);
         public TimeSpan Ogle = new TimeSpan(12, 0, 0);
         public bool Cumartesi;
@@ -141,6 +145,10 @@ namespace Modelist
             var sb = new StringBuilder();
             Action<string, string> s = (k, v) => sb.Append(k).Append('=').Append(v).Append("\r\n");
             s("hedefdk", HedefDk.ToString(Inv));
+            s("otohedef", OtoHedef ? "1" : "0");
+            if (HedefHaftasi != default(DateTime)) s("hedefhafta", Tarih(HedefHaftasi));
+            if (HedefOnceki > 0) s("hedefonceki", HedefOnceki.ToString(Inv));
+            if (HedefHaber.Length > 0) s("hedefhaber", HedefHaber);
             s("isbasi", IsBasi.ToString(@"hh\:mm", Inv));
             s("ogle", Ogle.ToString(@"hh\:mm", Inv));
             s("cumartesi", Cumartesi ? "1" : "0");
@@ -178,6 +186,7 @@ namespace Modelist
         public static Defter Oku(string metin)
         {
             var d = new Defter();
+            bool plan = false;
             foreach (string ham in metin.Split('\n'))
             {
                 string satir = ham.TrimEnd('\r').TrimStart('\uFEFF');
@@ -190,6 +199,10 @@ namespace Modelist
                 switch (k)
                 {
                     case "hedefdk": if (int.TryParse(v, NumberStyles.Integer, Inv, out n) && n >= 30 && n <= 720) d.HedefDk = n; break;
+                    case "otohedef": plan = true; d.OtoHedef = v != "0"; break;
+                    case "hedefhafta": if (TarihOku(v, out t)) d.HedefHaftasi = t; break;
+                    case "hedefonceki": if (int.TryParse(v, NumberStyles.Integer, Inv, out n) && n > 0) d.HedefOnceki = n; break;
+                    case "hedefhaber": d.HedefHaber = v; break;
                     case "isbasi": if (TimeSpan.TryParseExact(v, @"hh\:mm", Inv, out ts)) d.IsBasi = ts; break;
                     case "ogle": if (TimeSpan.TryParseExact(v, @"hh\:mm", Inv, out ts)) d.Ogle = ts; break;
                     case "cumartesi": d.Cumartesi = v == "1"; break;
@@ -246,6 +259,13 @@ namespace Modelist
                     case "konum": d.Konum = v; break;
                     case "tepsibilgisi": d.TepsiBilgisi = v == "1"; break;
                 }
+            }
+            // 2.1 ve öncesinin elle seçilmemiş üç saati önerilen başlangıca iner; elle seçilen hedef kalır.
+            if (!plan && d.HedefDk == 180)
+            {
+                d.HedefOnceki = d.HedefDk;
+                d.HedefDk = HedefPlani.Baslangic;
+                d.HedefHaber = "ilk";
             }
             return d;
         }

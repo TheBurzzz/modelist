@@ -87,7 +87,9 @@ namespace Modelist
                 y = Durum(t, r, y);
                 y = Cubuklar(t, r, bugun, y);
                 y = Sayilar(t, y, r.Toplam < 60 ? "0 sa" : Sure.Uzun(r.Toplam), "toplam", r.GunSayisi == 0 ? "–" : Sure.Uzun(r.Ortalama), "günde", r.IsGunu == 0 ? "–" : r.HalkaSayisi + " / " + r.IsGunu, "halka");
-                y = Oyalanma(t, r, y);
+                float once = y, plan = Plan(t, r, bugun, y);
+                y = Oyalanma(t, r, plan);
+                if (y == plan && plan > once) y += 10;
                 y = Yerler(t, r.Bas, r.Son, y, 8);
                 y = Listeler(t, r, y);
                 if (r.Toplam > 0) y = YazdirBagi(t, y, delegate { Yazici.Yazdir(P, D, P.Gd, r); });
@@ -274,6 +276,18 @@ namespace Modelist
             return y + 50 + 14;
         }
 
+        /// <summary>Bu hafta plana uyunca haftaya hedefin ne olacağı.</summary>
+        float Plan(Tuval t, Rapor r, DateTime bugun, float y)
+        {
+            int n = r.Ay || !r.Suruyor ? -1 : HedefPlani.Gereken(D, bugun);
+            if (n < 0) return y;
+            string yeni = Sure.Uzun(Math.Min(HedefPlani.EnCok, D.HedefDk + HedefPlani.Adim) * 60);
+            Color c = n == 0 ? Renk.Iyi : Renk.Vurgu;
+            t.Gidis(24, y + 9, 10, 1, c, 1.8f);
+            t.Yaz(n == 0 ? "Haftaya hedefin " + yeni : n + " halka daha: haftaya hedefin " + yeni, 12.5f, Kalinlik.Yari, n == 0 ? c : Renk.Murekkep, 38, y, 266, 19);
+            return y + 22;
+        }
+
         /// <summary>Kalıp çizilen günlerde en uzun kesintisiz çizimin ortalaması (dakika); yoksa -1.</summary>
         int Odak(DateTime a, DateTime b)
         {
@@ -295,7 +309,8 @@ namespace Modelist
             {
                 Color oc = o0 < 0 ? Renk.Soluk : o1 >= o0 * 1.1 ? Renk.Iyi : o1 <= o0 * 0.9 ? Renk.Uyari : Renk.Soluk;
                 t.Gidis(24, y + 9, 10, oc == Renk.Iyi ? 1 : oc == Renk.Uyari ? -1 : 0, oc, 1.8f);
-                t.Yaz("Kesintisiz çizim " + Sure.Uzun(o1 * 60) + (o0 > 0 ? ", " + (r.Suruyor ? "geçen " : "önceki ") + donemAd + " " + Sure.Uzun(o0 * 60) : ""), 12.5f, Kalinlik.Yari, oc == Renk.Soluk ? Renk.Murekkep : oc, 38, y, 266, 19);
+                string ks = Sure.Uzun(o1 * 60) + (o0 > 0 ? ", " + (r.Suruyor ? "geçen " : "önceki ") + donemAd + " " + Sure.Uzun(o0 * 60) : "");
+                t.Yaz((t.En("Kesintisiz çizim " + ks, 12.5f, Kalinlik.Yari) < 264 ? "Kesintisiz çizim " : "Kesintisiz ") + ks, 12.5f, Kalinlik.Yari, oc == Renk.Soluk ? Renk.Murekkep : oc, 38, y, 266, 19);
                 y += 22;
             }
             Color c = simdi < 60 || (once >= 0 && simdi <= once * 0.9) ? Renk.Iyi : once >= 0 && simdi >= once * 1.1 ? Renk.Uyari : Renk.Soluk;
