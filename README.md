@@ -2,7 +2,7 @@
 
 Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir kalıp çizme zinciri. Başlatma, durdurma, yazı yazma yok: bilgisayara ilk dokunduğun an gün başlar, Gerber'de kalıpta geçen süre kendiliğinden sayılır, hedef dolunca o günün halkası kapanır ve zincire eklenir.
 
-**İndir:** [bilgisayar için](https://github.com/TheBurzzz/modelist/raw/main/Modelist-Kurulum.exe), [Android telefon için](https://github.com/TheBurzzz/modelist/raw/main/mobil/apk/Modelist-3.4.0.apk)
+**İndir:** [bilgisayar için](https://github.com/TheBurzzz/modelist/raw/main/Modelist-Kurulum.exe), [Android telefon için](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.4.0.apk) (açılan sayfada sağdaki `⋯`, sonra **Download**)
 
 ![Ekranlar](docs/ekranlar.png)
 
@@ -43,7 +43,7 @@ Eklenti açık sekmenin site adını bu bilgisayardaki Modelist'e söyler ve onu
 
 Bilgisayardaki kayıtların hepsi telefonda da görünür: bugünün halkası ve ışığı, takvim, gün, hafta ve ay raporları. Telefon yalnız gösterir; süre bilgisayarda sayılır, ayarlar ve kara liste orada değişir.
 
-1. Telefonda [Modelist'i](https://github.com/TheBurzzz/modelist/raw/main/mobil/apk/Modelist-3.4.0.apk) indirip kur. Android, mağaza dışından kurulum için bir kez izin ister. Android 10 ve üstü gerekir.
+1. Telefonda [bu sayfayı](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.4.0.apk) tarayıcıda aç, sağdaki `⋯` menüsünden **Download**'a bas, inen dosyayı kur. Android, mağaza dışından kurulum için bir kez izin ister. Android 10 ve üstü gerekir.
 2. Bilgisayarda Ayarlar'dan "Telefon"a gir, çıkan karekodu uygulamadaki "Karekodu tara" ile okut.
 
 Uygulama açıkken ışık ve süre bilgisayarla birlikte yürür. Bilgisayar kapalıyken en son yolladıkları, yanında saatiyle durur. Günün mezurasında ve haftanın çubuklarında parmak gezdirince altındaki saat ya da gün okunur. Yeni sürüm çıkınca uygulamanın içinden güncellenir. Uygulama kapalıyken dört saatte bir, bilgisayarın son yolladığını almak için kısa bir istek yapar; bildirim göndermez.
