@@ -22,8 +22,6 @@ namespace Modelist
         readonly Nobetci nobetci = new Nobetci();
         readonly GelisBakici gelis = new GelisBakici();
 
-        /// <summary>Bugün kalıpta olunan son an.</summary>
-        public DateTime? SonKalip;
         /// <summary>Kalıptan uzaklaşınca ekrana çıkan göz. Ne açıldığı ekranda yazmaz, yalnız raporda görünür.</summary>
         public bool GozAcik;
         public float K = 1f;
@@ -55,7 +53,6 @@ namespace Modelist
             goz = new Goz(Ek);
             arkadaBasla = arka;
             Depo.GozYukle(Gd, Saat.Bugun);
-            SonKalip = Gd.SonKalip(Saat.Bugun);
 
             bugunSayfa = new BugunSayfa(this);
             takvimSayfa = new TakvimSayfa(this);
@@ -306,7 +303,7 @@ namespace Modelist
         static readonly int[] FareDugmeleri = { 1, 2, 4, 5, 6 };
 
         readonly Dokunus dokunus = new Dokunus();
-        TimeSpan bosta;
+        TimeSpan bosta, sonGirdi;       // gerçekten dokunulmayalı, Windows en küçük girdiyi göreli geçen süre
         bool gerberde;          // az önce önde Gerber vardı
         int gerberTik;          // Gerber'de görülen tıklama
         DateTime? araBasi;      // Gerber açıkken masadan kalkılan an
@@ -318,12 +315,12 @@ namespace Modelist
             {
                 var s = new SonGiris { Boy = 8 };
                 if (!GetLastInputInfo(ref s)) return TimeSpan.Zero;
-                int ms = Math.Max(0, unchecked(Environment.TickCount - (int)s.Zaman));
+                sonGirdi = TimeSpan.FromMilliseconds(Math.Max(0, unchecked(Environment.TickCount - (int)s.Zaman)));
                 bool tiklandi = false;
                 foreach (int d in FareDugmeleri) if (GetAsyncKeyState(d) != 0) tiklandi = true;
                 if (tiklandi && gerberde && goz.Onde) gerberTik++;
                 Point f = Cursor.Position;
-                return dokunus.Bak(simdi, TimeSpan.FromMilliseconds(ms), s.Zaman, f.X, f.Y, tiklandi);
+                return dokunus.Bak(simdi, sonGirdi, s.Zaman, f.X, f.Y, tiklandi);
             }
             catch { return TimeSpan.Zero; }
         }
@@ -339,7 +336,7 @@ namespace Modelist
             {
                 bool ilk = sonGun == default(DateTime);
                 sonGun = simdi.Date;
-                if (!ilk) { GozKaydet(simdi.AddDays(-1)); nobetci.YeniGun(); bugunSayfa.YeniGun(); SonKalip = null; uzakSn = 0; }
+                if (!ilk) { GozKaydet(simdi.AddDays(-1)); nobetci.YeniGun(); bugunSayfa.YeniGun(); ayrilis.Unut(); uzakSn = 0; }
                 if (GelisBakici.GunAc(D, simdi.Date) | KaraListe.GunAc(D, simdi.Date)) Depo.Kaydet(D);
                 Invalidate();
             }
@@ -409,10 +406,21 @@ namespace Modelist
             return g != null && g.Gelis > 0 && Zincir.Zorunlu(D, t) && t.TimeOfDay < D.IsSonu && !OgleArasi(t);
         }
 
-        bool ondeKalip;     // Modelist'e ya da görev çubuğuna bakmadan önce kalıp penceresi öndeydi
+        readonly Ayrilis ayrilis = new Ayrilis();
+        bool kalipOndeydi;
 
-        /// <summary>Kalıpta. Modelist'e bakmak iki dakikaya kadar çıkmak sayılmaz; başka pencereye geçmek ve tıklamayı bırakmak sayılır.</summary>
-        public bool Kalipta { get { return ondeKalip && araBasi == null && SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalMinutes < 2; } }
+        /// <summary>
+        /// Bugün kalıpta geçen süre, ekranda göründüğü hâliyle: kısa ayrılışta saymayı sürdürür, dönülmezse o kadar geri gider.
+        /// Halka ancak kalıba dönülünce kapanır.
+        /// </summary>
+        public int BugunSn
+        {
+            get
+            {
+                int sn = D.Saniye(Saat.Bugun), hepsi = sn + ayrilis.Bekleyen, hedef = D.HedefOf(Saat.Bugun);
+                return sn < hedef ? Math.Min(hepsi, hedef - 1) : hepsi;
+            }
+        }
 
         /// <summary>Her saniye öndeki yere bakar: süreyi sayar, günlüğe işler, gerekirse gözü açar.</summary>
         void GozTik(DateTime simdi)
@@ -427,56 +435,33 @@ namespace Modelist
             if (Deneme == null && (bugun == null || bugun.Gelis == 0)) { basinda = false; Isik(false); return; }     // bilgisayar açık ama daha gelmedi
 
             Yer y = goz.Bak();
+            char t;
+            if (y != null && D.Turler.TryGetValue(y.Ad, out t)) y = new Yer(y.Ad, t, y.Site, y.Alan);
+            if (y != null && KaraListe.Var(D, y.Alan)) y = new Yer(y.Ad, Tur.Oyun, true, y.Alan);
             gerberde = y != null && Taniyici.GerberMi(y);
+            bool kalipOnde = y != null && y.Tur == Tur.Kalip;
+            // Kalıptan çıkmak ve dönmek, Alt+Tab'la da olsa, masada biri olduğunu gösterir.
+            if (kalipOnde != kalipOndeydi && sonGirdi.TotalSeconds < 3) { dokunus.Dokunuldu(simdi); bosta = TimeSpan.Zero; }
+            kalipOndeydi = kalipOnde;
             // Gerber'de fareyi oynatmak yetmez, tıklamak gerekir. Gerber yönetici olarak açıldıysa Windows tıklamayı göstermez;
             // o zaman farenin oynaması da sayılır.
             TimeSpan durgun = gerberde && gerberTik >= 3 ? dokunus.Tiklamasiz : bosta;
             if (araBasi != null && (gerberde ? durgun : bosta).TotalSeconds < 5) AradanDondu(simdi);
-            if (goz.Kendisi) { Isik(false); return; }
-            char t;
-            if (y != null && D.Turler.TryGetValue(y.Ad, out t)) y = new Yer(y.Ad, t, y.Site, y.Alan);
-            if (y != null && KaraListe.Var(D, y.Alan)) y = new Yer(y.Ad, Tur.Oyun, true, y.Alan);
-            bool oyalanma = y != null && Tur.Oyalandi(y.Tur), kalip = y != null && y.Tur == Tur.Kalip;
             bool mesai = Deneme != null || (simdi >= hosgoru && Mesai(simdi));
-            if (y != null && y.Ad != Taniyici.Windows) ondeKalip = kalip;
 
-            // Kalıpta geçen süre
             bool kapaliydi = Zincir.Halka(D, simdi);
-            bool degisti = Sy.Tik(simdi, sn, kalip, durgun);
-            if (degisti) { kayitGerek = true; if (Visible) Invalidate(); }
-            Isik(kalip && durgun < Sayac.AraSiniri);
-            if (degisti && durgun >= Sayac.AraSiniri)
-            {
-                // İki dakikadır tıklanmamış, o süre silindi: günün şeridinden de silinir
-                SonKalip = araBasi = simdi - durgun;
-                Gd.GeriAl(simdi - durgun);
-                gozDegisti = true;
-            }
-            else if (kalip && durgun < Sayac.AraSiniri) { SonKalip = simdi; uzakSn = 0; }
-            else if (!kalip && y != null && bosta.TotalSeconds < 60) uzakSn += sn;
+            foreach (Bakis b in ayrilis.Bak(new Bakis { An = simdi, Saniye = sn, Yer = y, Durgun = durgun, Mesai = mesai })) GuneYaz(b);
+            Isik(ayrilis.Kalipta);
+            if (Visible && Kalipta) Invalidate();
             if (!kapaliydi && Zincir.Halka(D, simdi))
             {
                 Depo.Kaydet(D);
                 bugunSayfa.HalkaKapandi();
                 HaberVer(12);
             }
-
-            // Günün kaydı
-            if (y == null || araBasi != null || durgun >= Taniyici.BosSiniri(y))
-            {
-                if (basinda && y != null) { Gd.GeriAl(simdi - durgun); gozDegisti = true; }
-                basinda = false;
-                y = null;
-            }
-            else
-            {
-                basinda = true;
-                // Öğle arası, iş sonrası ve tatil onundur: orada yalnız iş yazılır.
-                if (kalip || y.Tur == Tur.Is || mesai) { Gd.Isle(simdi, sn, y); gozDegisti = true; }
-                if (oyalanma) goz.Oyalaniyor();
-                // Eleman hangi araçta olduğunu ilk değişiklikte yazar; o ana kadarki süre de o işindir.
-                if (y.Ad == Taniyici.Asorti || y.Ad == Taniyici.Olcu) Gd.Birlestir(simdi, Taniyici.AsortiOlcu, y);
-            }
+            if (goz.Kendisi) return;
+            if (y != null && (araBasi != null || durgun >= Taniyici.BosSiniri(y))) y = null;
+            if (y != null && Tur.Oyalandi(y.Tur)) goz.Oyalaniyor();
 
             switch (nobetci.Bak(simdi, sn, y, mesai && Yazilan == null, (int)Math.Min(86400, durgun.TotalSeconds)))
             {
@@ -503,6 +488,32 @@ namespace Modelist
                 case NobetIsi.GozuKapat: GozuKapat(); break;
             }
             if (gozDegisti && ((simdi - gozKaydi).TotalSeconds >= 60 || simdi < gozKaydi)) GozKaydet(simdi);
+        }
+
+        /// <summary>Bir bakışı günün süresine ve gözün günlüğüne işler.</summary>
+        void GuneYaz(Bakis b)
+        {
+            Yer y = b.Yer;
+            if (Sy.Tik(b.An, b.Saniye, b.Kalip, b.Durgun))
+            {
+                kayitGerek = true;
+                // İki dakikadır tıklanmamış, o süre silindi: günün şeridinden de silinir
+                if (!b.Kalip) { araBasi = b.An - b.Durgun; Gd.GeriAl(araBasi.Value); gozDegisti = true; }
+            }
+            if (b.Kalip) uzakSn = 0;
+            else if (y != null && b.Durgun.TotalSeconds < 60) uzakSn += b.Saniye;
+
+            if (y == null || araBasi != null || b.Durgun >= Taniyici.BosSiniri(y))
+            {
+                if (basinda && y != null) { Gd.GeriAl(b.An - b.Durgun); gozDegisti = true; }
+                basinda = false;
+                return;
+            }
+            basinda = true;
+            // Öğle arası, iş sonrası ve tatil onundur: orada yalnız iş yazılır.
+            if (b.Kalip || y.Tur == Tur.Is || b.Mesai) { Gd.Isle(b.An, b.Saniye, y); gozDegisti = true; }
+            // Eleman hangi araçta olduğunu ilk değişiklikte yazar; o ana kadarki süre de o işindir.
+            if (y.Ad == Taniyici.Asorti || y.Ad == Taniyici.Olcu) Gd.Birlestir(b.An, Taniyici.AsortiOlcu, y);
         }
 
         /// <summary>Gerber açıkken verilen aradan dönüldü: beş dakikadan uzunsa sayılmadığı ana ekranda bir süre yazar.</summary>
@@ -600,7 +611,7 @@ namespace Modelist
             Depo.Dondur = false;
             nobetci.YeniGun();
             Sy.Unut();
-            SonKalip = Gd.SonKalip(simdi);
+            ayrilis.Unut();
             hosgoru = simdi.AddSeconds(30);
             Depo.Kaydet(D);
             Depo.GozKaydet(Gd, denemeGunu);
@@ -619,7 +630,7 @@ namespace Modelist
             try { SetWindowPos(Handle, (IntPtr)(-2), 0, 0, 0, 0, 0x0013); } catch { }
             if (gizliydi) Hide();
             // Kalıba döndüyse bir söz: azar değil, dönüş kutlanır.
-            if (SonKalip != null && (Saat.Simdi - SonKalip.Value).TotalSeconds < 5) { bugunSayfa.Soyle("Döndün.", "Kalıp kaldığı yerden sürüyor.", Renk.Vurgu, 20); if (gizliydi) HaberVer(4); }
+            if (Kalipta) { bugunSayfa.Soyle("Döndün.", "Kalıp kaldığı yerden sürüyor.", Renk.Vurgu, 20); if (gizliydi) HaberVer(4); }
             Invalidate();
         }
 
@@ -649,7 +660,7 @@ namespace Modelist
             Sy.GunuSifirla(Saat.Simdi);
             if (gelisDk > 0) D.AlYadaAc(Saat.Bugun).Gelis = gelisDk;
             Gd.GunuSil(Saat.Bugun);
-            SonKalip = null;
+            ayrilis.Unut();
             gozDegisti = true;
             GozKaydet(Saat.Simdi);
         }
@@ -665,22 +676,24 @@ namespace Modelist
 
         void BaslikYaz()
         {
-            int sn = D.Saniye(Saat.Bugun);
+            int sn = BugunSn;
             string s = sn >= 60 ? Sure.Kisa(sn) + " · " + Program.Ad : Program.Ad;
             if (Text != s) Text = s;
-            string z = Program.Ad + (sayiyor ? " · kalıbı sayıyor" : " · kalıbı saymıyor") + (sn >= 60 ? " · " + Sure.Uzun(sn) : "") + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün";
+            string z = Program.Ad + (Kalipta ? " · kalıbı sayıyor" : " · kalıbı saymıyor") + (sn >= 60 ? " · " + Sure.Uzun(sn) : "") + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün";
             if (tepsi.Text != z) tepsi.Text = z;
         }
 
-        bool sayiyor;
+        /// <summary>Kalıp şu an sayılıyor: çizim penceresinde ya da ayrılalı bir dakika olmadı.</summary>
+        public bool Kalipta { get; private set; }
 
-        /// <summary>Saatin yanındaki simgenin ışığı: kalıbın süresi şu an ilerliyorsa yeşil, ilerlemiyorsa kırmızı.</summary>
+        /// <summary>Saatin yanındaki simgenin ışığı: kalıp sayılıyorsa yeşil, sayılmıyorsa kırmızı.</summary>
         void Isik(bool say)
         {
-            if (say == sayiyor) return;
-            sayiyor = say;
+            if (say == Kalipta) return;
+            Kalipta = say;
             tepsi.Icon = say ? yesilIsik : kirmiziIsik;
             BaslikYaz();
+            Invalidate();
         }
 
         public void Degisti()

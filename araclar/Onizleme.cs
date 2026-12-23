@@ -15,6 +15,7 @@ namespace Modelist
         const BindingFlags Ozel = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static object Oku(object o, string ad) { return o.GetType().GetField(ad, Ozel).GetValue(o); }
         static void Yaz(object o, string ad, object v) { o.GetType().GetField(ad, Ozel).SetValue(o, v); }
+        static void Kalipta(Pencere p) { typeof(Pencere).GetProperty("Kalipta").SetValue(p, true, null); }
 
         static DateTime simdi;
         static float olcek = 1;
@@ -131,13 +132,13 @@ namespace Modelist
             Ciz("01-geldi", d, b.AddMinutes(524), p => ana(p).Hatirlat("sabah"));
             Ciz("02-ilk-acilis", new Defter(), b.AddMinutes(524), null);
             d = Ornek(); bugun(d, 5077);
-            Ciz("03-kalipta", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); p.SonKalip = simdi; Yaz(p, "ondeKalip", true); });
+            Ciz("03-kalipta", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); Kalipta(p); });
             d = Ornek(); bugun(d, 5077);
             Ciz("05-baska-is", d, b.AddMinutes(640), p => Gorulen(p.Gd, 22, Sabah + " P31"));
             d = Ornek(); bugun(d, 3300);
             Ciz("06-uzak", d, b.AddMinutes(624), p => { Gorulen(p.Gd, 22, "8:43 K55 P35 H11"); ana(p).Hatirlat("uzak", 2760); });
             d = Ornek(); bugun(d, 7204);
-            Ciz("07-halka-kapandi", d, b.AddMinutes(650), p => { Gorulen(p.Gd, 22, Sabah + " P6 K36"); p.SonKalip = simdi; Yaz(p, "ondeKalip", true); ana(p).HalkaKapandi(); });
+            Ciz("07-halka-kapandi", d, b.AddMinutes(650), p => { Gorulen(p.Gd, 22, Sabah + " P6 K36"); Kalipta(p); ana(p).HalkaKapandi(); });
             const string Gun22 = "8:43 K52 W1 K32 P6 I4 K45 E30 -48 P105 O40 -12 P32 G3 B9 D2 N3 R40s G1 P5 X25 Y6 H9 P41";
             d = Ornek(); bugun(d, 7740);
             Ciz("08-tamam", d, b.AddMinutes(1055), p => Gorulen(p.Gd, 22, Gun22));

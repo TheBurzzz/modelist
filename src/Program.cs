@@ -11,7 +11,7 @@ namespace Modelist
 #if GUNCELLEME_DENE
         public const string Surum = "1.9.0";
 #else
-        public const string Surum = "3.3.0";
+        public const string Surum = "3.3.1";
 #endif
         public const string Ad = "Modelist";
         const string TekKopyaAdi = "Local\\Modelist_Tek";

@@ -1,4 +1,4 @@
-surum=3.3.0
-boyut=375808
-sha256=5ae16685aa217730d6163e772f9d0b41e48c9699cee48321c1fc260fe8fe89c2
-notlar=Raporlar PDF olarak da kaydedilebiliyor: Rapor sayfasının altındaki PDF kaydet.
+surum=3.3.1
+boyut=376832
+sha256=de128f62de52cbc38ef63aca0434a6d4db3168deeff5986da216b794cc8e6b54
+notlar=Gerber'i aşağı alıp nota bakınca 1 dakika daha kalıpta sayılıyor; dönmezsen o dakika silinir.

@@ -73,6 +73,13 @@ namespace Modelist
             return simdi > son ? simdi - son : TimeSpan.Zero;
         }
 
+        /// <summary>Masada biri olduğu başka yoldan anlaşıldı (Alt+Tab tek tuştur, yazmak sayılmaz).</summary>
+        public void Dokunuldu(DateTime simdi)
+        {
+            son = sonIs = simdi;
+            Tiklamasiz = TimeSpan.Zero;
+        }
+
         static void Eskit(Queue<DateTime> q, DateTime simdi) { while (q.Count > 0 && simdi - q.Peek() > Aralik) q.Dequeue(); }
 
         void YeniSaniye(DateTime simdi, int fx, int fy)

@@ -106,16 +106,6 @@ namespace Modelist
             return null;
         }
 
-        /// <summary>O gün kalıpta görülen son dakikanın sonu; hiç görülmediyse null.</summary>
-        public DateTime? SonKalip(DateTime gun)
-        {
-            GozGunu g = Al(gun);
-            if (g == null) return null;
-            int son = -1;
-            foreach (var x in g.Dakikalar) if (g.Yerler[x.Value].Tur == Tur.Kalip) son = x.Key;
-            return son < 0 ? (DateTime?)null : gun.Date.AddMinutes(son + 1);
-        }
-
         static DateTime Dk(DateTime t) { return new DateTime(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0); }
 
         public void Isle(DateTime simdi, int sn, Yer y)

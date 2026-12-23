@@ -35,7 +35,7 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); SayacT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT();
+            Sureler(); Zincirler(); SayacT(); AyrilisT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
         }
@@ -256,6 +256,51 @@ namespace Modelist
             Bak("sıfırlandı", d.Al(t) == null); say(101, 110, true, -1); Esit("baştan sayar", 10, d.Saniye(t));
         }
 
+        static void AyrilisT()
+        {
+            Yer kalip = new Yer(Taniyici.GerberKalip, Tur.Kalip), pdf = new Yer("PDF", Tur.Is), oyun = new Yer("Alfa2", Tur.Oyun, true, "alfa2.org"), haber = new Yer("haber.com", Tur.Gezinme, true, "haber.com");
+            Defter d = null; Sayac s = null; GozDefteri g = null; Ayrilis a = null; DateTime t = default(DateTime);
+            Action basla = () => { d = new Defter(); s = new Sayac(d); g = new GozDefteri(); a = new Ayrilis(); t = S(12, 23, 14); };
+            // Pencere'deki gibi: yeri belli olan her bakış süreye ve günlüğe işlenir
+            Action<Bakis> bak = b => { foreach (Bakis x in a.Bak(b)) { if (s.Tik(x.An, x.Saniye, x.Kalip, x.Durgun) && !x.Kalip) g.GeriAl(x.An - x.Durgun); else if (x.Yer != null && x.Durgun < Taniyici.BosSiniri(x.Yer)) g.Isle(x.An, x.Saniye, x.Yer); } };
+            Action<Yer, int> gec = (y, sn) => { for (int i = 0; i < sn; i++) { t = t.AddSeconds(1); bak(new Bakis { An = t, Saniye = 1, Yer = y, Mesai = true }); } };
+            Func<string, int> yer = ad => { GozGunu x = g.Al(t); YerSuresi y = x == null ? null : x.Yerler.Find(z => z.Ad == ad); return y == null ? 0 : y.Saniye; };
+            Func<string> son = () => d.Saniye(t) + " " + yer(Taniyici.GerberKalip) + " " + yer("PDF") + " " + a.Bekleyen + (a.Kalipta ? " yeşil" : " kırmızı");
+
+            basla(); gec(kalip, 100); Esit("çizerken", "100 100 0 0 yeşil", son());
+            gec(pdf, 40); Esit("nota bakarken hâlâ kalıpta, daha yazılmadı", "100 100 0 40 yeşil", son());
+            gec(kalip, 1); Esit("dönünce aradaki de kalıp", "141 141 0 0 yeşil", son());
+            gec(pdf, 59); gec(kalip, 1); Esit("altmışıncı saniyede dönünce sayılır", "201 201 0 0 yeşil", son());
+            gec(pdf, 60); Esit("bir dakika doldu", "201 201 0 60 yeşil", son()); gec(pdf, 1); Esit("dönmedi: o dakika kalıba yazılmaz", "201 201 61 0 kırmızı", son());
+            gec(pdf, 30); Esit("sonrası da", "201 201 91 0 kırmızı", son()); gec(kalip, 5); Esit("sonra dönünce kaldığı yerden", "206 206 91 0 yeşil", son());
+
+            // birkaç pencere değişse de süre ilk çıkıştan sayılır; masaüstü, kilit ve Modelist (null) de ayrılıştır
+            basla(); gec(kalip, 10); gec(null, 5); gec(pdf, 20); gec(haber, 20); gec(null, 5); gec(kalip, 1); Esit("pencereler arası", "61 61 0 0 yeşil", son());
+            basla(); gec(kalip, 10); gec(pdf, 30); gec(null, 20); gec(pdf, 11); Esit("belli olmayan yerler hiçbir yere yazılmaz", "10 10 41 0 kırmızı", son());
+            basla(); gec(kalip, 10); for (int i = 0; i < 5; i++) { gec(pdf, 50); gec(kalip, 5); } Esit("sık sık bakınca", "285 285 0 0 yeşil", son());
+
+            // oyunda ve sosyal medyada bekleme yok
+            basla(); gec(kalip, 10); gec(pdf, 20); gec(oyun, 1); Esit("oyuna geçince hemen biter", "10 10 20 0 kırmızı", son()); gec(kalip, 1); Esit("dönse de oyun kalıp olmaz", "11 11 20 0 yeşil", son()); Esit("oyun kendi yerinde", 1, yer("Alfa2"));
+
+            // kalıpta değilken ve çizim bırakılmışken çıkınca pay yok
+            basla(); gec(pdf, 10); Esit("önce kalıp yoksa bekletilmez", "0 0 10 0 kırmızı", son());
+            basla(); gec(kalip, 200);
+            for (int i = 1; i <= 130; i++) { t = t.AddSeconds(1); bak(new Bakis { An = t, Saniye = 1, Yer = kalip, Durgun = TimeSpan.FromSeconds(i) }); } Esit("iki dakika tıklanmadı", "200 200 0 0 kırmızı", son());
+            gec(pdf, 20); Esit("bırakıldıktan sonra çıkış", "200 200 20 0 kırmızı", son());
+            // çıkmadan önce dokunulmamıştı: iki dakika, öne pencere gelse de baştan silinir
+            basla(); gec(kalip, 200);
+            for (int i = 1; i <= 125; i++) { t = t.AddSeconds(1); bak(new Bakis { An = t, Saniye = 1, Yer = i <= 100 ? kalip : pdf, Durgun = TimeSpan.FromSeconds(i) }); } Bak("öne kendiliğinden pencere geldi: " + son(), d.Saniye(t) == 200 && yer(Taniyici.GerberKalip) == 200 && !a.Kalipta);
+
+            // bilgisayar uyudu ya da saat değişti
+            basla(); gec(kalip, 10); gec(pdf, 10); t = t.AddMinutes(40); gec(kalip, 1); Esit("uykudan sonra dönüş sayılmaz", "11 11 10 0 yeşil", son());
+            basla(); gec(kalip, 10); gec(pdf, 10); t = t.AddHours(-1); gec(pdf, 1); Esit("saat geri alındı", "kırmızı", son().Split(' ')[4]); Esit("bekleyen kalmadı", 0, a.Bekleyen);
+            basla(); gec(kalip, 10); gec(pdf, 10); a.Unut(); gec(pdf, 1); Esit("unutunca", "10 10 1 0 kırmızı", son());
+
+            // günün şeridi: çıkılan dakikanın rengi dönüşe göre
+            basla(); gec(kalip, 150); gec(pdf, 55); gec(kalip, 60); Esit("dönülen dakikalar kalıp", "840 841 842 843 844", string.Join(" ", g.Al(t).Dakikalar.Where(x => g.Al(t).Yerler[x.Value].Tur == Tur.Kalip).Select(x => x.Key)));
+            basla(); gec(kalip, 150); gec(pdf, 130); Esit("dönülmeyen dakikalar değil", "840 841 842", string.Join(" ", g.Al(t).Dakikalar.Where(x => g.Al(t).Yerler[x.Value].Tur == Tur.Kalip).Select(x => x.Key)));
+        }
+
         /// <summary>Saniyede beş kez bakılan masa: her bakışta fare nerede, girdi oldu mu, tıklandı mı.</summary>
         sealed class Masa
         {
@@ -302,6 +347,8 @@ namespace Modelist
             m = new Masa(Yok).Bos(290).Gec(0.2, i => (0, 0, false, true)); Esit("yerinde tıklama", 0, m.Sn);
             // dört buçuk dakikada bir tıklayarak düşünmek beş dakikaya varmaz
             m = new Masa(Yok); int en = 0; for (int k = 0; k < 6; k++) { m.Bos(270); en = Math.Max(en, m.Sn); m.Gec(0.2, i => (0, 0, false, true)); } Esit("arada tıklayınca", 270, en);
+            // Alt+Tab tek tuştur, dokunma sayılmaz; pencere değişince dışarıdan bildirilir
+            m = new Masa(Yok).Ciz(5).Bos(110); m.K.Dokunuldu(m.T); m.Bos(20); Bak("pencere değiştirmek dokunmaktır", m.Sn <= 21 && m.K.Tiklamasiz.TotalSeconds <= 21);
             // saat geri alınırsa baştan
             m = new Masa(Yok).Ciz(5); Bak("saat geri", m.K.Bak(m.T.AddHours(-1), TimeSpan.FromSeconds(3), 9, 1, 1, false).TotalSeconds == 3);
 

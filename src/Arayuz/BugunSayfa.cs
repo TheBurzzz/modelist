@@ -172,7 +172,7 @@ namespace Modelist
 
         void HalkaCiz(Tuval t, DateTime bugun)
         {
-            int sn = D.Saniye(bugun), hedef = D.HedefOf(bugun);
+            int sn = P.BugunSn, hedef = D.HedefOf(bugun);
             bool kapandi = Zincir.Halka(D, bugun);
             float oran = Math.Min(1f, sn / (float)hedef);
 
@@ -220,7 +220,7 @@ namespace Modelist
             }
 
             DateTime simdi = Saat.Simdi;
-            int sn = D.Saniye(bugun), kalan = D.HedefOf(bugun) - sn;
+            int sn = P.BugunSn, kalan = D.HedefOf(bugun) - sn;
             bool halka = Zincir.Halka(D, bugun);
             string var = halka ? "" : "Halkaya " + Sure.Kalan(kalan) + " var.";
             // Şimdi sürerse halkanın kapanacağı saat (öğle arası düşülmez, bir tahmindir)
