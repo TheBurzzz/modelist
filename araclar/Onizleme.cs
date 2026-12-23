@@ -1,5 +1,5 @@
 // Yalnız önizleme derlemesinde bulunur (-p:DefineConstants=ONIZLEME). Ekranları örnek kayıtlarla PNG'ye çizer:
-//   Modelist.exe /onizleme <klasör> [büyütme]
+//   Modelist.exe /onizleme <klasör> [büyütme] [kagit]      "kagit": yalnız yazdırılan sayfalar, Windows'ta PDF'leriyle
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -90,12 +90,37 @@ namespace Modelist
             }
         }
 
+        /// <summary>Yazdırılan sayfalar. Yazı tipinin dosyasını yalnız Windows verdiği için PDF orada yapılır.</summary>
+        static void Kagitlar()
+        {
+            simdi = new DateTime(2026, 12, 22, 17, 45, 0);
+            Defter d = Ornek();
+            d.AlYadaAc(simdi.Date).Saniye = 7740;
+            var g = new GozDefteri(); OrnekGoz(g);
+            Action<string, Func<Yazici.Belge>> kagit = (ad, belge) =>
+            {
+                ad = Path.Combine(klasor, ad);
+                using (var im = new Bitmap(827, 1169))
+                {
+                    im.SetResolution(100, 100);
+                    using (Graphics c = Graphics.FromImage(im)) { c.Clear(Color.White); belge().Sayfala(c, new Rectangle(0, 0, 827, 1169)); }
+                    im.Save(ad + ".png", ImageFormat.Png);
+                }
+                if (Environment.OSVersion.Platform == PlatformID.Win32NT) File.WriteAllBytes(ad + ".pdf", belge().PdfYap());
+            };
+            Func<int, bool, Func<Yazici.Belge>> donem = (gun, ay) => () => new Yazici.Belge(d, g, Rapor.Hazirla(d, new DateTime(2026, 12, gun), ay, simdi.Date));
+            kagit("50-yazdir-hafta", donem(14, false));
+            kagit("51-yazdir-ay", donem(1, true));
+            kagit("52-yazdir-gun", () => new Yazici.Belge(d, g, new DateTime(2026, 12, 15)));
+        }
+
         public static int Calistir(string[] a)
         {
             klasor = a[1];
             Directory.CreateDirectory(klasor);
             if (a.Length > 2) olcek = float.Parse(a[2], CultureInfo.InvariantCulture);
             Saat.Kaynak = () => simdi;
+            if (a.Length > 3) { Kagitlar(); return 0; }
             DateTime b = new DateTime(2026, 12, 22);
             Action<Pencere, string> uzeri = (p, id) => Yaz(p, "uzerinde", id);
             Action<Defter, int> bugun = (x, sn) => x.AlYadaAc(b).Saniye = sn;
@@ -179,6 +204,7 @@ namespace Modelist
             Ciz("26-gun-iyi", d, b.AddMinutes(1065), p => { p.GunRaporuAc(new DateTime(2026, 12, 18)); Yaz(Oku(p, "raporSayfa"), "acikYer", "pExcel"); });
             Ciz("27-gun-bugun", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); });
             Ciz("28-gun-internet", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); Yaz(Oku(p, "raporSayfa"), "acikYer", "sornek-kalip.com"); Yaz(Oku(p, "raporSayfa"), "kaydir", 150f); });
+            Ciz("29-gun-pdf", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); RaporSayfa r = (RaporSayfa)Oku(p, "raporSayfa"); using (var im = new Bitmap(320, 460)) using (Graphics g = Graphics.FromImage(im)) p.Boya(g); r.Tekerlek(-99999); Yaz(r, "pdf", "x"); });
             Ciz("29-gun-siteler", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); Yaz(Oku(p, "raporSayfa"), "kaydir", 136f); });
             Ciz("20-takvim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 18)));
             Ciz("22-takvim-kasim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 11, 12)));
@@ -262,18 +288,7 @@ namespace Modelist
                 im.Save(Path.Combine(klasor, "80-tepsi.png"), ImageFormat.Png);
             }
 
-            // Yazdırma sayfası
-            simdi = b.AddMinutes(1065);
-            var gz = new GozDefteri(); OrnekGoz(gz);
-            for (int i = 0; i < 3; i++)
-                using (var im = new Bitmap(827, 1169))
-                using (Graphics g = Graphics.FromImage(im))
-                using (var bel = i == 2 ? new Yazici.Belge(d, gz, new DateTime(2026, 12, 15)) : new Yazici.Belge(d, gz, Rapor.Hazirla(d, i == 1 ? new DateTime(2026, 12, 1) : new DateTime(2026, 12, 14), i == 1, b)))
-                {
-                    g.Clear(Color.White);
-                    bel.Sayfala(g, new Rectangle(0, 0, 827, 1169));
-                    im.Save(Path.Combine(klasor, new[] { "50-yazdir-hafta.png", "51-yazdir-ay.png", "52-yazdir-gun.png" }[i]), ImageFormat.Png);
-                }
+            Kagitlar();
             return 0;
         }
     }

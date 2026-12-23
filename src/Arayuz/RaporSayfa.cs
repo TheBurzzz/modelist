@@ -15,6 +15,7 @@ namespace Modelist
         float kaydir, boy;
         string acikYer;     // türü değiştirilmekte olan satır
         bool digerAcik;     // "Diğer" açılmadıkça iş dışında ne yapıldığı görünmez; sayfadan çıkınca kapanır
+        string pdf;         // bu dönemin kaydedilen PDF'i
 
         public RaporSayfa(Pencere p) : base(p) { }
 
@@ -36,7 +37,7 @@ namespace Modelist
         {
             bas = b;
             kaydir = 0;
-            acikYer = null;
+            acikYer = pdf = null;
             // Bu dönemin ve karşılaştırılan önceki dönemin göz kaydı
             Depo.GozYukle(P.Gd, bas);
             Depo.GozYukle(P.Gd, Kay(bas, 1).AddDays(-1));
@@ -92,7 +93,7 @@ namespace Modelist
                 y = Kesintisiz(t, r, Plan(t, r, bugun, y));
                 if (y > once) y += 10;
                 y = Yerler(t, r, r.Bas, r.Son, y, 10);
-                if (r.Toplam > 0) y = YazdirBagi(t, y, delegate { Yazici.Yazdir(P, D, P.Gd, r); });
+                if (r.Toplam > 0) y = Kagida(t, y, () => new Yazici.Belge(D, P.Gd, r));
             }
             boy = y + kaydir - Ust;
             if (boy > Gorunen)
@@ -103,9 +104,11 @@ namespace Modelist
             t.KirpmaBitti();
         }
 
-        float YazdirBagi(Tuval t, float y, Action isi)
+        float Kagida(Tuval t, float y, Func<Yazici.Belge> belge)
         {
-            t.Bag("yazdir", "Yazdır", 12.5f, Renk.Vurgu, 16, y + 6, Hiza.Sol, isi);
+            float w = t.Bag("yazdir", "Yazdır", 12.5f, Renk.Vurgu, 16, y + 6, Hiza.Sol, delegate { Yazici.Yazdir(P, belge()); });
+            t.Bag("pdf", "PDF kaydet", 12.5f, Renk.Vurgu, 16 + w + 20, y + 6, Hiza.Sol, delegate { pdf = Yazici.PdfKaydet(P, belge()) ?? pdf; });
+            if (pdf != null) t.Bag("pdfac", "Kaydedildi, aç", 12.5f, Renk.Iyi, 304, y + 6, Hiza.Sag, delegate { Yazici.PdfAc(P, pdf); });
             return y + 34;
         }
 
@@ -176,7 +179,7 @@ namespace Modelist
             else if (bas == bugun) { t.Yaz("Göz yeni açıldı, birazdan dolmaya başlar.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
             else if (sn == 0) { t.Yaz("Kayıt yok.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
 
-            if (sn > 0 || g != null) { DateTime gun = bas; y = YazdirBagi(t, y, delegate { Yazici.GunYazdir(P, D, P.Gd, gun); }); }
+            if (sn > 0 || g != null) y = Kagida(t, y, () => new Yazici.Belge(D, P.Gd, bas));
             return y;
         }
 

@@ -1,4 +1,4 @@
-surum=3.2.5
-boyut=358912
-sha256=4aad0d0d32bff9a7229a3fca606e09b76aae2bdcec98850711b7b280df6eb4a2
-notlar=Yazdırılan raporda e-posta artık E-posta diye yazıyor.
+surum=3.3.0
+boyut=375808
+sha256=5ae16685aa217730d6163e772f9d0b41e48c9699cee48321c1fc260fe8fe89c2
+notlar=Raporlar PDF olarak da kaydedilebiliyor: Rapor sayfasının altındaki PDF kaydet.

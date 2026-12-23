@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
 
 namespace Modelist
 {
@@ -32,9 +35,99 @@ namespace Modelist
 
         static int Main()
         {
-            Sureler(); Zincirler(); SayacT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT();
+            Sureler(); Zincirler(); SayacT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
+        }
+
+        // ---------------------------------------------------------------- PDF
+        /// <summary>Altı harflik yazı tipi: 0 kutu, 1 a, 2 b, 3 ş (1 ile 4'ten), 4 çengel, 5 kullanılmayan.</summary>
+        static byte[] DenemeTipi()
+        {
+            Func<int[], byte[]> iki = v => v.SelectMany(x => new[] { (byte)(x >> 8), (byte)x }).ToArray();
+            byte[][] harf = new byte[6][];
+            for (int i = 0; i < 6; i++) harf[i] = iki(new[] { 1, 0, 0, 10 * i, 10 * i, 0, 0, 0 });
+            harf[3] = iki(new[] { 0xFFFF, 0, 0, 0, 0, 0x0021, 1, 0, 0, 0x0009, 4, 0, 0, 0x4000 });
+            var loca = new List<int> { 0 };
+            foreach (byte[] h in harf) loca.Add(loca.Last() + h.Length / 2);
+            var t = new SortedDictionary<string, byte[]>(StringComparer.Ordinal)
+            {
+                { "head", iki(new[] { 1, 0, 1, 0, 0, 0, 0x5F0F, 0x3CF5, 0, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0xFE0C, 2000, 1800, 0, 8, 2, 0, 0 }) },
+                { "hhea", iki(new[] { 1, 0, 1800, 0xFE0C, 0, 2000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3 }) },
+                { "maxp", iki(new[] { 1, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }) },
+                { "hmtx", iki(new[] { 500, 0, 1000, 0, 1200, 0, 0, 0, 0 }) },
+                { "loca", iki(loca.ToArray()) },
+                { "glyf", harf.SelectMany(h => h).ToArray() },
+                // a-b fark ile, ş (015F) dizi ile
+                { "cmap", iki(new[] { 0, 1, 3, 1, 0, 12, 4, 42, 0, 6, 0, 0, 0, 98, 0x15F, 0xFFFF, 0, 97, 0x15F, 0xFFFF, 0x10000 - 96, 0, 1, 0, 4, 0, 3 }) },
+            };
+            var bas = new List<byte>(iki(new[] { 1, 0, t.Count, 0, 0, 0 }));
+            var govde = new List<byte>();
+            foreach (KeyValuePair<string, byte[]> k in t)
+            {
+                bas.AddRange(Encoding.ASCII.GetBytes(k.Key));
+                bas.AddRange(iki(new[] { 0, 0, 0, 12 + 16 * t.Count + govde.Count, 0, k.Value.Length }));
+                govde.AddRange(k.Value);
+                while (govde.Count % 4 != 0) govde.Add(0);
+            }
+            return bas.Concat(govde).ToArray();
+        }
+
+        static int B32(byte[] b, int i) { return b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]; }
+
+        static void PdfT()
+        {
+            byte[] dosya = DenemeTipi();
+            var t = new Ttf(dosya);
+            Esit("harf sayısı", 6, t.Sayi); Esit("tavan", 900, t.Tavan); Esit("taban", -250, t.Taban);
+            Esit("a", 1, t.Harf('a')); Esit("b", 2, t.Harf('b')); Esit("ş diziden", 3, t.Harf('ş')); Esit("olmayan", 0, t.Harf('c')); Esit("en son", 0, t.Harf('\uFFFE'));
+            Esit("en", 500, t.En(1)); Esit("sondaki harflerin eni son ölçü", 600, t.En(4));
+
+            // yalnız ş yazıldı: kendisi, iki parçası ve kutu kalır
+            byte[] k = t.Kirp(new[] { 3 });
+            var yer = new Dictionary<string, int>();
+            Func<int, int, uint> topla = (b, boy) => { uint u = 0; for (int j = 0; j < (boy + 3) / 4; j++) u += (uint)B32(k, b + 4 * j); return u; };
+            Esit("dosyanın toplamı", 0xB1B0AFBA, topla(0, k.Length));
+            for (int i = 0; i < (k[4] << 8 | k[5]); i++)
+            {
+                string ad = Encoding.ASCII.GetString(k, 12 + 16 * i, 4);
+                yer[ad] = B32(k, 12 + 16 * i + 8);
+                Esit("toplamı doğru: " + ad, (uint)B32(k, 12 + 16 * i + 4), topla(yer[ad], B32(k, 12 + 16 * i + 12)) - (ad == "head" ? (uint)B32(k, yer[ad] + 8) : 0));
+            }
+            Esit("kalan harfler", "0 1 3 4", string.Join(" ", Enumerable.Range(0, 6).Where(i => B32(k, yer["loca"] + 4 * i + 4) > B32(k, yer["loca"] + 4 * i))));
+            Esit("harfin içi aynı", 40, k[yer["glyf"] + B32(k, yer["loca"] + 16) + 7]);
+            Bak("harf haritası gitmez", !yer.ContainsKey("cmap"));
+
+            int istek = 0;
+            var p = new Pdf();
+            Pdf.Tip a = p.Al("Deneme", () => { istek++; return dosya; });
+            Esit("yazının eni", 11.0, a.En("ab", 10));
+            p.YeniSayfa(); p.Yazi("aş", a, 13.5, 0x0A807E, 70, 100.25); p.Kutu(0xFFFFFF, 1, 2, 3, 4); p.Cizgi(0, 1, 0, 5, 9, 5);
+            p.Sekil(0, new float[] { 0, 1, 2, 3, 4 }, new float[] { 0, 1, 2, 3, 4 }, new byte[] { 0, 3, 3, 3, 129 });
+            p.YeniSayfa(); p.Yazi("b", p.Al("Deneme", null), 9, 0, 1, 2);
+            Esit("dosya bir kez istenir", 1, istek);
+            byte[] f = p.Bitir("Kalıp (1)", "Modelist", S(12, 23, 14, 30, 5));
+            string y = Encoding.Latin1.GetString(f);
+            Bak("imza", y.StartsWith("%PDF-1.5\n") && y.EndsWith("%%EOF\n"));
+            string[] tablo = y.Substring(int.Parse(y.Substring(y.LastIndexOf("startxref\n") + 10).Split('\n')[0])).Split('\n');
+            Esit("yer tablosu", "xref", tablo[0]);
+            int n = int.Parse(tablo[1].Split(' ')[1]);
+            Bak("her nesne yerinde", Enumerable.Range(1, n - 1).All(i => tablo[2 + i].Length == 19 && y.Substring(int.Parse(tablo[2 + i].Substring(0, 10))).StartsWith(i + " 0 obj\n")));
+            Bak("nesne sayısı", tablo.Contains("<< /Size " + n + " /Root 1 0 R /Info " + (n - 1) + " 0 R >>"));
+            Bak("iki sayfa", y.Contains("/Count 2 "));
+            Bak("başlık", y.Contains("/Title <FEFF" + string.Concat("Kalıp (1)".Select(c => ((int)c).ToString("X4"))) + ">"));
+            Bak("tarih", y.Contains("(D:20261223143005)"));
+            var akis = new List<string>();
+            for (int i = y.IndexOf("stream\n"); i >= 0; i = y.IndexOf("stream\n", y.IndexOf("endstream", i) + 10))
+            {
+                int bas = i + 7, son = y.IndexOf("\nendstream", bas);
+                using (var z = new ZLibStream(new MemoryStream(f, bas, son - bas), CompressionMode.Decompress)) using (var m = new MemoryStream()) { z.CopyTo(m); akis.Add(Encoding.Latin1.GetString(m.ToArray())); }
+            }
+            Esit("akışlar: tip, harita, iki sayfa", 4, akis.Count);
+            Bak("yazı", akis[2].Contains("0.039 0.502 0.494 rg BT /F1 13.5 Tf 1 0 0 -1 70 100.25 Tm <00010003> Tj ET\n"));
+            Bak("şekil", akis[2].Contains("rg 0 0 m 1 1 2 2 3 3 c 4 4 l h f\n"));
+            Bak("ikinci sayfa", akis[3].Contains("<0002> Tj") && !akis[3].Contains("0003"));
+            Bak("kopyalanınca ş", akis[1].Contains("<0003> <015F>"));
         }
 
         static void Sureler()
