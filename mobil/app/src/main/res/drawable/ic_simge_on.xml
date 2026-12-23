@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- araclar/simge.py yazar -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M64.50,60.30A15.90,15.90 0 1,1 32.70,60.30A15.90,15.90 0 1,1 64.50,60.30Z" android:strokeColor="#42FFFFFF" android:strokeWidth="6.72" android:strokeLineCap="butt" />
+    <path android:pathData="M63.13,66.77A15.90,15.90 0 0,1 33.66,54.86" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.72" android:strokeLineCap="round" />
+    <path android:pathData="M33.48,55.39A15.90,15.90 0 0,1 60.23,49.46" android:strokeColor="#FFFFFFFF" android:strokeWidth="6.72" android:strokeLineCap="butt" />
+    <path android:pathData="M57.99,54.15L62.40,39.06L70.76,30.10Q73.93,26.70 77.33,29.87L80.87,33.17Q84.27,36.34 81.10,39.74L72.74,48.70Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="18" android:startY="18" android:endX="34" android:endY="90" android:startColor="#FF1BB9B1" android:endColor="#FF0A6672" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M64.17,40.71L70.24,34.20L77.05,40.54L70.97,47.05Z" android:fillColor="#FFFFD25E" />
+    <path android:pathData="M68.80,45.02L74.87,38.51L77.05,40.54L70.97,47.05Z" android:fillColor="#FFF0AE2B" />
+    <path android:pathData="M70.24,34.20L72.53,31.75Q74.05,30.11 75.68,31.64L79.22,34.93Q80.85,36.46 79.33,38.09L77.05,40.54Z" android:fillColor="#FFFF9C8C" />
+    <path android:pathData="M60.47,51.50L64.17,40.71L70.97,47.05Z" android:fillColor="#FFFFF0D2" />
+    <path android:pathData="M60.47,51.50L62.10,46.75L65.09,49.54Z" android:fillColor="#FF0B3A42" />
+</vector>

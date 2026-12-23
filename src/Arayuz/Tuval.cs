@@ -220,5 +220,7 @@ namespace Modelist
         public abstract void Ciz(Tuval t);
         public virtual void Tekerlek(int delta) { }
         public virtual void Acildi() { }
+        /// <summary>Başka sayfaya geçiliyor ya da pencere gizleniyor.</summary>
+        public virtual void Kapandi() { }
     }
 }

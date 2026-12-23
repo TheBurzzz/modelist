@@ -2,6 +2,8 @@
 
 Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir kalıp çizme zinciri. Başlatma, durdurma, yazı yazma yok: bilgisayara ilk dokunduğun an gün başlar, Gerber'de kalıpta geçen süre kendiliğinden sayılır, hedef dolunca o günün halkası kapanır ve zincire eklenir.
 
+**İndir:** [bilgisayar için](https://github.com/TheBurzzz/modelist/raw/main/Modelist-Kurulum.exe), [Android telefon için](https://github.com/TheBurzzz/modelist/raw/main/mobil/apk/Modelist-3.4.0.apk)
+
 ![Ekranlar](docs/ekranlar.png)
 
 ## Ne yapar
@@ -35,14 +37,27 @@ Chrome, mağaza dışından eklenti kurulmasına yalnız elle izin verir; bu yü
 
 Eklenti açık sekmenin site adını bu bilgisayardaki Modelist'e söyler ve onun istediği sekmeyi kapatır. Sayfaların içini okumaz, internete bir şey göndermez. Aradaki aracı `Modelist-Kopru.exe`'dir: Chrome onu kendisi açar, program ile yalnız bilgisayarın kendi içinden (127.0.0.1) konuşur. Sekmenin başlığı da gelir ama yalnız öndeki pencerenin o sekme olduğunu anlamak için kullanılır, kaydedilmez. Güncellemeler eklentiyi de yeniler, yeniden yüklemek gerekmez. Eklenti yokken program eskisi gibi pencereye ve adres çubuğuna bakarak çalışır.
 
+### Telefon
+
+![Telefon](docs/telefon.png)
+
+Bilgisayardaki kayıtların hepsi telefonda da görünür: bugünün halkası ve ışığı, takvim, gün, hafta ve ay raporları. Telefon yalnız gösterir; süre bilgisayarda sayılır, ayarlar ve kara liste orada değişir.
+
+1. Telefonda [Modelist'i](https://github.com/TheBurzzz/modelist/raw/main/mobil/apk/Modelist-3.4.0.apk) indirip kur. Android, mağaza dışından kurulum için bir kez izin ister. Android 10 ve üstü gerekir.
+2. Bilgisayarda Ayarlar'dan "Telefon"a gir, çıkan karekodu uygulamadaki "Karekodu tara" ile okut.
+
+Uygulama açıkken ışık ve süre bilgisayarla birlikte yürür. Bilgisayar kapalıyken en son yolladıkları, yanında saatiyle durur. Günün mezurasında ve haftanın çubuklarında parmak gezdirince altındaki saat ya da gün okunur. Yeni sürüm çıkınca uygulamanın içinden güncellenir. Uygulama kapalıyken dört saatte bir, bilgisayarın son yolladığını almak için kısa bir istek yapar; bildirim göndermez.
+
 ## Ne kaydeder
 
-Kayıtlar yalnız bilgisayarda, `%LOCALAPPDATA%\Modelist` klasöründe durur; bir önceki hâlleri de yanında saklanır.
+Kayıtlar bilgisayarda, `%LOCALAPPDATA%\Modelist` klasöründe durur; bir önceki hâlleri de yanında saklanır.
 
 - `defter.txt`: günlük süreler, ayarlar, kara liste.
 - `goz-2026-12.dat` (her aya bir dosya): öndeki programın adı ya da sitenin alan adı, kaç saniye kalındığı ve günün dakika şeridi. Sıkıştırılmıştır, Not Defteri'nde okunmaz; şifreli değildir.
 
-Sayfanın tam adresi, başlığı, yazılanlar ve ekran görüntüsü kaydedilmez. Hiçbir kayıt bilgisayardan çıkmaz; program internete yalnız yeni sürüm var mı diye bakmak için bağlanır. "Günü sıfırla" o günün süresini ve göz kaydını siler.
+Sayfanın tam adresi, başlığı, yazılanlar ve ekran görüntüsü kaydedilmez. "Günü sıfırla" o günün süresini ve göz kaydını siler.
+
+Telefon bağlanmadıkça hiçbir kayıt bilgisayardan çıkmaz; program internete yalnız yeni sürüm var mı diye bakmak için bağlanır. Telefon bağlanınca süreler, program ve site adları telefona gider, kara liste ve hatırlatmalar gitmez. İkisi başka ağlarda olduğu için arada [ntfy.sh](https://ntfy.sh) durur: giden her şey bilgisayarda şifrelenir (AES-256, HMAC-SHA256), anahtar yalnız karekodla geçer, ntfy.sh içini göremez ve en çok 12 saat saklar. İstendiği an iki taraftan da "Bağlantıyı kaldır" denebilir; bilgisayar göndermeyi bırakır, telefondan kaldırılırsa oradaki kayıtlar da silinir.
 
 Kaldırmak için: `Modelist.exe /kaldir`
 
@@ -67,9 +82,11 @@ Bu tür programların etkisi gerçek ama mucize değil: 2023'teki toplu değerle
 
 ```
 dotnet build Modelist.csproj -c Release
-dotnet run --project test                 # zincir, sayaç, göz, kara liste, rapor, PDF ve uyarı testleri
+dotnet run --project test                 # zincir, sayaç, göz, kara liste, rapor, PDF, uyarı ve telefon paketi testleri
+
+cd mobil && ./gradlew :cekirdek:test :app:assembleDebug
 ```
 
-`src/Saf` pencereye bağlı olmayan mantık, `src/Arayuz` ekranlar, `src/Kurulum.cs` kurulum ve güncelleme, `eklenti` Chrome eklentisi, `src/Eklenti.cs` onunla konuşan kısım. Simge `araclar/simge.py` ile çizilir. Ekranları örnek kayıtlarla PNG'ye çizmek için `-p:DefineConstants=ONIZLEME` ile derleyip `Modelist.exe /onizleme <klasör>` çalıştır.
+`src/Saf` pencereye bağlı olmayan mantık, `src/Arayuz` ekranlar, `src/Kurulum.cs` kurulum ve güncelleme, `eklenti` Chrome eklentisi, `src/Eklenti.cs` onunla konuşan kısım. `src/Telefon.cs` telefona gönderen, `mobil` telefon uygulaması: `cekirdek` kayıtlar ve hesaplar (Android'siz), `app` ekranlar. Zincir ve rapor hesapları iki dilde de vardır; `dotnet run --project test -- altin mobil/cekirdek/src/test/resources` bilgisayarın sonuçlarını yazar, telefonun testi aynı sonuçları arar. Simge `araclar/simge.py` ile çizilir. Ekranları örnek kayıtlarla PNG'ye çizmek için `-p:DefineConstants=ONIZLEME` ile derleyip `Modelist.exe /onizleme <klasör>` çalıştır.
 
 Created by Şamil Yeşil

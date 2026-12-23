@@ -18,6 +18,7 @@ namespace Modelist
         public readonly Sayac Sy;
         public readonly GozDefteri Gd = new GozDefteri();
         public readonly Eklenti Ek = new Eklenti();
+        public readonly Telefon Tel;
         readonly Goz goz;
         readonly Nobetci nobetci = new Nobetci();
         readonly GelisBakici gelis = new GelisBakici();
@@ -38,6 +39,7 @@ namespace Modelist
         readonly AyarSayfa ayarSayfa;
         readonly KaraSayfa karaSayfa;
         readonly EklentiSayfa eklentiSayfa;
+        readonly TelefonSayfa telefonSayfa;
         Sayfa sayfa, oncekiSayfa;
 
         readonly System.Windows.Forms.Timer saat;
@@ -51,6 +53,7 @@ namespace Modelist
             D = d;
             Sy = new Sayac(d);
             goz = new Goz(Ek);
+            Tel = new Telefon(i => { try { BeginInvoke(i); } catch { } }, TelefonaPaket) { Degisti = Invalidate };
             arkadaBasla = arka;
             Depo.GozYukle(Gd, Saat.Bugun);
 
@@ -60,6 +63,7 @@ namespace Modelist
             ayarSayfa = new AyarSayfa(this);
             karaSayfa = new KaraSayfa(this);
             eklentiSayfa = new EklentiSayfa(this);
+            telefonSayfa = new TelefonSayfa(this);
             sayfa = bugunSayfa;
             bildirim = new Bildirim(this);
             mola = new Bildirim(this);
@@ -114,10 +118,10 @@ namespace Modelist
                 t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(oncekiSayfa ?? bugunSayfa); }, "Geri");
                 t.Yaz("Ayarlar", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
             }
-            else if (sayfa == karaSayfa || sayfa == eklentiSayfa)
+            else if (sayfa == karaSayfa || sayfa == eklentiSayfa || sayfa == telefonSayfa)
             {
                 t.YuvarlakOk("geri", 27, 27, false, true, delegate { SayfaAc(ayarSayfa); }, "Geri");
-                t.Yaz(sayfa == karaSayfa ? "Kara liste" : "Chrome eklentisi", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
+                t.Yaz(sayfa == karaSayfa ? "Kara liste" : sayfa == eklentiSayfa ? "Chrome eklentisi" : "Telefon", 16f, Kalinlik.Yari, Renk.Murekkep, 46, 12, 200, 30);
             }
             else Sekmeler(t);
             sayfa.Ciz(t);
@@ -169,7 +173,8 @@ namespace Modelist
         public void SayfaAc(Sayfa s)
         {
             YazimBitir(true, false);
-            if (s == ayarSayfa && sayfa != ayarSayfa && sayfa != karaSayfa && sayfa != eklentiSayfa) oncekiSayfa = sayfa;
+            if (s == ayarSayfa && sayfa != ayarSayfa && sayfa != karaSayfa && sayfa != eklentiSayfa && sayfa != telefonSayfa) oncekiSayfa = sayfa;
+            sayfa.Kapandi();
             sayfa = s;
             uzerinde = basili = null;
             s.Acildi();
@@ -179,6 +184,7 @@ namespace Modelist
         public void AyarAc() { SayfaAc(ayarSayfa); }
         public void KaraAc() { SayfaAc(karaSayfa); }
         public void EklentiAc() { SayfaAc(eklentiSayfa); }
+        public void TelefonAc() { SayfaAc(telefonSayfa); }
         public void RaporAc() { SayfaAc(raporSayfa); raporSayfa.DonemSec(Donem.Hafta); Invalidate(); }
         public void GunRaporuAc(DateTime g) { SayfaAc(raporSayfa); raporSayfa.GunSec(g); Invalidate(); }
         public void BugunAc() { if (sayfa != bugunSayfa) SayfaAc(bugunSayfa); }
@@ -341,6 +347,7 @@ namespace Modelist
                 Invalidate();
             }
             GozTik(simdi);
+            Tel.Tik(simdi, Kalipta);
             if (kayitGerek && ((simdi - sonKayit).TotalSeconds >= 30 || simdi < sonKayit)) { kayitGerek = false; sonKayit = simdi; Depo.Kaydet(D); }
 
             bugunSayfa.Tik(simdi);
@@ -532,6 +539,18 @@ namespace Modelist
             GozuKapat();
             bugunSayfa.Soyle(baslik, goz.KalibaDon() ? "Kalıba dön, kaldığın yerden sür." : "Gerber'de kalıbı aç, gerisi gelir.", Renk.Uyari, 60);
             HaberVer(8);
+        }
+
+        /// <summary>Telefona gidecek kayıtlar. Deneme sürerken null: denenenler gerçek kayıt değildir.</summary>
+        /// <param name="bas">Bu günden bugüne; verilmezse önceki kayıtlı günden</param>
+        string TelefonaPaket(DateTime? bas)
+        {
+            if (Deneme != null) return null;
+            DateTime simdi = Saat.Simdi, b = simdi.Date;
+            if (bas != null) b = bas.Value;
+            else foreach (DateTime g in D.Gunler.Keys) if (g < simdi.Date) b = g;
+            for (DateTime ay = Rapor.AyBasi(b < Depo.IlkGoz ? Depo.IlkGoz : b); ay <= simdi; ay = ay.AddMonths(1)) Depo.GozYukle(Gd, ay);
+            return TelefonPaketi.Hazirla(D, Gd, simdi, b, Kalipta, BugunSn);
         }
 
         void GozKaydet(DateTime simdi)
@@ -749,6 +768,7 @@ namespace Modelist
             BaslikYaz();
             GuncellemeyeBak();
             if (EklentiKurulum.Hazir) { EklentiKurulum.Hazirla(); Ek.Basla(); }
+            Tel.Basla();
         }
 
         /// <summary>Son bırakılan yer; yoksa ya da ekran dışında kaldıysa sağ alt köşe.</summary>
@@ -777,7 +797,7 @@ namespace Modelist
         public void Goster()
         {
             bildirim.Hide();
-            if (!Visible) { Konumla(); Show(); }
+            if (!Visible) { Konumla(); Show(); if (sayfa == telefonSayfa) sayfa.Acildi(); }
             mola.Cekil(Engeller(false));
             if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             TopMost = true;
@@ -817,6 +837,7 @@ namespace Modelist
                     return;
                 }
                 Hide();
+                sayfa.Kapandi();
                 if (!D.TepsiBilgisi)
                 {
                     D.TepsiBilgisi = true;
@@ -830,6 +851,7 @@ namespace Modelist
             Depo.Kaydet(D);
             GozKaydet(Saat.Simdi);
             Ek.Dur();
+            Tel.Kapan();
             bildirim.Dispose();
             mola.Dispose();
             tepsi.Visible = false;

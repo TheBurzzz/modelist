@@ -33,11 +33,69 @@ namespace Modelist
             return d;
         }
 
-        static int Main()
+        static int Main(string[] arg)
         {
-            Sureler(); Zincirler(); SayacT(); AyrilisT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT();
+            if (arg.Length == 2 && arg[0] == "altin") { Altin.Yaz(arg[1]); return 0; }
+            Sureler(); Zincirler(); SayacT(); AyrilisT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT(); TelefonT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
+        }
+
+        // ---------------------------------------------------------------- telefon
+        static void TelefonT()
+        {
+            // Anahtar: karekodun içi, geri okunması, bozuk yazı
+            Anahtar a = Anahtar.Yeni(), b = Anahtar.Yeni();
+            Bak("her anahtar başka", a.Yazi != b.Yazi && a.Konu != b.Konu);
+            Bak("karekoda sığar", Encoding.UTF8.GetByteCount(a.Yazi) <= Karekod.EnUzun);
+            Esit("geri okunur", a.Konu, Anahtar.Oku(a.Yazi).Konu);
+            Bak("konu tahmin edilmez, yazıda geçmez", a.Konu.Length == 29 && a.Konu.StartsWith("md-") && !a.Yazi.Contains(a.Konu.Substring(3)));
+            foreach (string s in new[] { null, "", "MODELIST1:", "MODELIST1:kısa", "MODELIST1:AAAA", "CIKTI1:" + a.Yazi.Substring(10), a.Yazi + "AA" }) Bak("anahtar değil: " + s, Anahtar.Oku(s) == null);
+
+            // Şifre: açılır, her seferinde başka, tek bit değişse ya da başka anahtarla açılmaz
+            string metin = "paket=1\r\nyer=2026-12-23|K|p|60|Kalıp çizimi ğüşıöç\r\n" + new string('x', 5000);
+            byte[] z = a.Kapat(metin);
+            Esit("açılır", metin, a.Ac(z)); Bak("her zarf başka", !z.SequenceEqual(a.Kapat(metin)));
+            Bak("başka anahtar açmaz", b.Ac(z) == null); Bak("boş", a.Ac(null) == null && a.Ac(new byte[10]) == null);
+            foreach (int i in new[] { 0, 1, 16, 17, z.Length / 2, z.Length - 33, z.Length - 1 }) { byte[] y = (byte[])z.Clone(); y[i] ^= 1; Bak("bozuk bayt " + i, a.Ac(y) == null); }
+            Bak("kısalmış", a.Ac(z.Take(z.Length - 16).ToArray()) == null);
+
+            // Karekod: python'daki qrcode kitaplığının çizdiğiyle aynı
+            bool[,] k = Karekod.Ciz("MODELIST1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8");
+            var kare = new StringBuilder();
+            foreach (bool x in k) kare.Append(x ? '1' : '0');
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+                Esit("karekod", "65526352D5F19B6A72FC49D10B92D3AA0DAF19DFD6BC9F294555B6F4C6B0A839", BitConverter.ToString(sha.ComputeHash(Encoding.ASCII.GetBytes(kare.ToString()))).Replace("-", ""));
+
+            // Paket: yalnız istenen günden sonrası; kara liste, pencere yeri ve hatırlatmalar gitmez
+            Defter d = Defter.Oku("hedefdk=135\r\ntur=O|bir-site.com\r\nkara=2026-12-20||gizli-site.com\r\nkonum=5,5\r\n");
+            var g = new GozDefteri();
+            for (int i = 0; i < 4; i++) { Gun x = d.AlYadaAc(G(12, 20 + i)); x.Saniye = 600 * (i + 1); x.Hedef = 8100; x.GozSayisi = i; g.Isle(S(12, 20 + i, 9), 60, Kal); }
+            string p = TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), G(12, 22), true, 2460);
+            string[] satir = p.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+            Esit("başı", "paket=1 an=2026-12-23T14:05:09 bas=2026-12-22 kalipta=1 sn=2460", string.Join(" ", satir.Take(5))); Esit("sonu", "son=tamam", satir.Last());
+            Esit("günler", 2, satir.Count(x => x.StartsWith("gun="))); Esit("göz sayıları", 2, satir.Count(x => x.StartsWith("gozsayi="))); Esit("yerler", 2, satir.Count(x => x.StartsWith("yer="))); Esit("şeritler", 2, satir.Count(x => x.StartsWith("serit=")));
+            Bak("önceki gün yok", !p.Contains("2026-12-21")); Bak("tür düzeltmesi gider", p.Contains("tur=O|bir-site.com")); Bak("kara liste var", d.Yaz().Contains("gizli-site.com")); Bak("kara liste ve pencere gitmez", !p.Contains("gizli") && !p.Contains("konum"));
+            string hepsi = TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), default(DateTime), false, 2460);
+            Esit("en baştan", 4, hepsi.Split('\n').Count(x => x.StartsWith("gun="))); Bak("en baştan diye yazar", hepsi.Contains("bas=0001-01-01\r\n"));
+
+            // Yalnız saat ilerlediyse yeniden gitmez; ışık ya da kayıt değişince gider
+            Esit("saat değişti", TelefonPaketi.Govde(p), TelefonPaketi.Govde(TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 9), G(12, 22), true, 2470)));
+            Bak("ışık değişti", TelefonPaketi.Govde(p) != TelefonPaketi.Govde(TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), G(12, 22), false, 2460)));
+            d.AlYadaAc(G(12, 23)).Saniye += 60;
+            Bak("kayıt değişti", TelefonPaketi.Govde(p) != TelefonPaketi.Govde(TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), G(12, 22), true, 2460)));
+
+            // Kapanırken: ışık söner, telefon bilgisayarın kapandığını bilir
+            Esit("kapanışta", "kalipta=0 kapandi=1", string.Join(" ", TelefonPaketi.Kapanista(p).Split(new[] { "\r\n" }, StringSplitOptions.None).Where(x => x.StartsWith("kalipta=") || x.StartsWith("kapandi="))));
+            Bak("kapanışta sonu aynı", TelefonPaketi.Kapanista(p).EndsWith("\r\nkapandi=1\r\nson=tamam\r\n"));
+
+            // Telefonun isteği
+            TelefonIstegi t = TelefonIstegi.Oku("istek=1\nbende=2026-12-21\nizle=1\ncihaz=Galaxy S25=x\n");
+            Esit("bende", G(12, 21), t.Bende); Bak("izliyor", t.Izliyor); Esit("cihaz", "Galaxy S25=x", t.Cihaz);
+            t = TelefonIstegi.Oku("istek=1\n");
+            Bak("ilk istek hepsini ister", t.Bende == default(DateTime) && !t.Izliyor && t.Cihaz == "");
+            Bak("kaldırma isteği", TelefonIstegi.Oku("istek=1\nkaldir=1\n").Kaldirdi && !t.Kaldirdi);
+            Bak("istek değil", TelefonIstegi.Oku(p) == null && TelefonIstegi.Oku("") == null && TelefonIstegi.Oku(null) == null);
         }
 
         // ---------------------------------------------------------------- PDF

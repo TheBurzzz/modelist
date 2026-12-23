@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Bilgisayar tarafının telefona gönderen kısmını penceresiz çalıştırır; telefon uygulamasının canlı denemesi (CanliTest) bununla konuşur. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Modelist</RootNamespace>
+    <NoWarn>SYSLIB0014;CS0649</NoWarn>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Deneme.cs" />
+    <Compile Include="../../src/Saf/*.cs" />
+    <Compile Include="../../src/Telefon.cs" />
+  </ItemGroup>
+</Project>

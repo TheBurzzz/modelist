@@ -121,6 +121,22 @@ namespace Modelist
             using (var f = File.OpenRead(yol)) using (var z = new GZipStream(f, CompressionMode.Decompress)) using (var r = new StreamReader(z, Utf8)) return r.ReadToEnd();
         }
 
+        /// <summary>Göz kaydı bulunan ilk ay; hiç yoksa bu ay.</summary>
+        public static DateTime IlkGoz
+        {
+            get
+            {
+                DateTime ilk = Rapor.AyBasi(Saat.Bugun), t;
+                try
+                {
+                    foreach (string f in Directory.GetFiles(Klasor, "goz-*"))
+                        if (DateTime.TryParseExact(Path.GetFileName(f).Substring(4, 7), "yyyy'-'MM", Defter.Inv, System.Globalization.DateTimeStyles.None, out t) && t < ilk) ilk = t;
+                }
+                catch { }
+                return ilk;
+            }
+        }
+
         /// <summary>Bir ayın göz kaydını ilk istendiğinde okur.</summary>
         public static void GozYukle(GozDefteri g, DateTime ay)
         {

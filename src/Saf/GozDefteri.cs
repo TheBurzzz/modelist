@@ -202,21 +202,21 @@ namespace Modelist
         public string Yaz(DateTime ay)
         {
             var sb = new StringBuilder();
-            foreach (var g in Gunler)
-            {
-                if (g.Key.Year != ay.Year || g.Key.Month != ay.Month) continue;
-                string t = g.Key.ToString("yyyy'-'MM'-'dd", Defter.Inv);
-                for (int i = 0; i < g.Value.Yerler.Count; i++)
-                {
-                    YerSuresi y = g.Value.Yerler[i];
-                    sb.Append("yer=").Append(t).Append('|').Append(y.Tur).Append('|').Append(y.Site ? 's' : 'p').Append('|')
-                        .Append(y.Saniye.ToString(Defter.Inv)).Append('|').Append(y.Ad.Replace("\r", " ").Replace("\n", " ")).Append("\r\n");
-                }
-                if (g.Value.Dakikalar.Count > 0)
-                    sb.Append("serit=").Append(t).Append('|').Append(string.Join(",", g.Value.Parcalar().Select(p => p.Bas + "+" + (p.Son - p.Bas) + ":" + p.Sira))).Append("\r\n");
-            }
+            foreach (var g in Gunler) if (g.Key.Year == ay.Year && g.Key.Month == ay.Month) GunYaz(sb, g.Key);
             sb.Append("son=tamam\r\n");
             return sb.ToString();
+        }
+
+        public void GunYaz(StringBuilder sb, DateTime gun)
+        {
+            GozGunu g = Al(gun);
+            if (g == null) return;
+            string t = gun.ToString("yyyy'-'MM'-'dd", Defter.Inv);
+            foreach (YerSuresi y in g.Yerler)
+                sb.Append("yer=").Append(t).Append('|').Append(y.Tur).Append('|').Append(y.Site ? 's' : 'p').Append('|')
+                    .Append(y.Saniye.ToString(Defter.Inv)).Append('|').Append(y.Ad.Replace("\r", " ").Replace("\n", " ")).Append("\r\n");
+            if (g.Dakikalar.Count > 0)
+                sb.Append("serit=").Append(t).Append('|').Append(string.Join(",", g.Parcalar().Select(p => p.Bas + "+" + (p.Son - p.Bas) + ":" + p.Sira))).Append("\r\n");
         }
 
         /// <summary>Bir ayın dosyasını ekler.</summary>

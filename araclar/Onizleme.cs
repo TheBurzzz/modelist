@@ -15,7 +15,8 @@ namespace Modelist
         const BindingFlags Ozel = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
         static object Oku(object o, string ad) { return o.GetType().GetField(ad, Ozel).GetValue(o); }
         static void Yaz(object o, string ad, object v) { o.GetType().GetField(ad, Ozel).SetValue(o, v); }
-        static void Kalipta(Pencere p) { typeof(Pencere).GetProperty("Kalipta").SetValue(p, true, null); }
+        static void Ozellik(object o, string ad, object v) { o.GetType().GetProperty(ad).SetValue(o, v, null); }
+        static void Kalipta(Pencere p) { Ozellik(p, "Kalipta", true); }
 
         static DateTime simdi;
         static float olcek = 1;
@@ -132,7 +133,13 @@ namespace Modelist
             Ciz("01-geldi", d, b.AddMinutes(524), p => ana(p).Hatirlat("sabah"));
             Ciz("02-ilk-acilis", new Defter(), b.AddMinutes(524), null);
             d = Ornek(); bugun(d, 5077);
-            Ciz("03-kalipta", d, b.AddMinutes(609), p => { Gorulen(p.Gd, 22, Sabah); Kalipta(p); });
+            Ciz("03-kalipta", d, b.AddMinutes(609), p =>
+            {
+                Gorulen(p.Gd, 22, Sabah);
+                Kalipta(p);
+                // Aynı anın telefondaki hâli buradan çizilir (mobil: EkranTest)
+                File.WriteAllText(Path.Combine(klasor, "telefon-paketi.txt"), TelefonPaketi.Hazirla(d, p.Gd, simdi, default(DateTime), true, 5077));
+            });
             d = Ornek(); bugun(d, 5077);
             Ciz("05-baska-is", d, b.AddMinutes(640), p => Gorulen(p.Gd, 22, Sabah + " P31"));
             d = Ornek(); bugun(d, 3300);
@@ -252,6 +259,16 @@ namespace Modelist
             Ciz("70-eklenti-adimlar", d, b.AddMinutes(1065), p => Yaz(p, "sayfa", Oku(p, "eklentiSayfa")));
             Ciz("71-eklenti-bagli", d, b.AddMinutes(1065), p => { bagla(p); Yaz(p, "sayfa", Oku(p, "eklentiSayfa")); });
             Ciz("72-ayarlar-bagli", d, b.AddMinutes(1065), p => { bagla(p); p.AyarAc(); });
+            Action<Pencere, bool> telefon = (p, bagli) =>
+            {
+                Ozellik(p.Tel, "Anahtar", Anahtar.Oku("MODELIST1:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"));
+                if (bagli) { Ozellik(p.Tel, "Bagli", true); Ozellik(p.Tel, "Cihaz", "Galaxy S25 Ultra"); Ozellik(p.Tel, "Gorusme", b.AddMinutes(1012)); }
+                Yaz(p, "sayfa", Oku(p, "telefonSayfa"));
+            };
+            Ciz("75-telefon", d, b.AddMinutes(1065), p => telefon(p, false));
+            Ciz("76-telefon-bagli", d, b.AddMinutes(1065), p => telefon(p, true));
+            Ciz("77-telefon-kaldir", d, b.AddMinutes(1065), p => { telefon(p, true); Yaz(Oku(p, "telefonSayfa"), "kaldirSor", true); });
+            Ciz("78-ayarlar-telefon", d, b.AddMinutes(1065), p => { bagla(p); telefon(p, true); p.YeniSurum = new GuncellemeBilgisi { Surum = "3.4.1" }; Yaz(p, "sayfa", Oku(p, "ayarSayfa")); });
             Ciz("73-goz-sekme", d, b.AddMinutes(609).AddSeconds(1), p => { gozac(p, 8, false, -300, -120); Yaz(Oku(p, "goz"), "oyalananSekme", new Sekme()); });
             Ciz("74-kara-bagli", d, b.AddMinutes(609), p => { bagla(p); p.KaraAc(); });
 

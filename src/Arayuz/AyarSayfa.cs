@@ -10,8 +10,8 @@ namespace Modelist
 
         public override void Acildi() { P.GuncellemeSor(); }
 
-        const float Bas = 50, Sat = 36;
-        const int Satirlar = 7;
+        const float Bas = 48, Sat = 32.5f;
+        const int Satirlar = 8;
 
         public override void Ciz(Tuval t)
         {
@@ -25,13 +25,14 @@ namespace Modelist
             Anahtar(t, 4, "cumartesi", "Cumartesi çalışıyorum", D.Cumartesi, delegate { D.Cumartesi = !D.Cumartesi; });
             Baglanti(t, 5, "karaliste", "Kara liste", D.Kara.Count == 0 ? "site ekle" : D.Kara.Count + " site", P.KaraAc);
             Baglanti(t, 6, "eklenti", "Chrome eklentisi", P.Ek.Bagli ? "bağlı" : EklentiKurulum.Hazir ? "bağlı değil" : "kur", P.EklentiAc);
+            Baglanti(t, 7, "telefon", "Telefon", P.Tel.Bagli ? "bağlı" : "bağla", P.TelefonAc);
 
-            float y = Bas + Satirlar * Sat + 10;
+            float y = Bas + Satirlar * Sat + 9;
             float w = t.Bag("dene", "Gözü dene", 12.5f, Renk.Vurgu, 18, y, Hiza.Sol, P.DenemeBasla);
             t.Yaz("10 dakika, hiçbiri kaydedilmez", 12f, Kalinlik.Duz, Renk.Soluk, 18 + w + 10, y, 200, 19);
-            y += 25;
-            t.Paragraf("Gün, bilgisayara ilk dokunduğun an başlar. Göz yalnız öndeki programın ve sitenin adına, süresine bakar. Kayıt bu bilgisayarda kalır.",
-                12f, Kalinlik.Duz, Renk.Soluk, 18, y, 284, 50);
+            y += 24;
+            t.Paragraf("Gün, bilgisayara ilk dokunduğun an başlar. Göz yalnız öndeki programın ve sitenin adına, süresine bakar. "
+                + (P.Tel.Bagli ? "Kayıt bu bilgisayarda ve bağladığın telefonda durur." : "Kayıt bu bilgisayarda kalır."), 12f, Kalinlik.Duz, Renk.Soluk, 18, y, 284, 50);
 
             float vw = t.En("Modelist " + Program.Surum, 12.5f, Kalinlik.Yari) + 3, vx = 160 - (vw + 28) / 2;
             if (Resim.Logo != null) t.G.DrawImage(Resim.Logo, t.R(vx, 399, 20, 20));

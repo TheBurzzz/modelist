@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Test.cs" />
+    <Compile Include="Altin.cs" />
     <Compile Include="../src/Saf/*.cs" />
   </ItemGroup>
 </Project>
