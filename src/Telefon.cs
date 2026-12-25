@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -28,6 +29,7 @@ namespace Modelist
 
         readonly Action<Action> ekranda;
         readonly Func<DateTime?, string> hazirla;
+        readonly Func<List<KeyValuePair<DateTime, IzinKaydi>>, bool> izinGeldi;
 
         /// <summary>Karekoddaki anahtar; daha hiç istenmediyse null.</summary>
         public Anahtar Anahtar { get; private set; }
@@ -43,6 +45,7 @@ namespace Modelist
         DateTime enErken;           // gönderilemediyse bundan önce yeniden denenmez
         int hata;                   // arka arkaya gönderilemeyen
         bool kalipta, sonKalipta;   // ışık: şimdi ve son giden pakette
+        bool acele;                 // telefona bakılıyorsa üç dakika beklenmez
         int gonderilen;             // bugün giden mesaj
         string sonGovde = "";       // telefona ulaşan son paketin gövdesi
         string sonMesaj = "";       // telefondan okunan son mesajın numarası
@@ -51,10 +54,12 @@ namespace Modelist
 
         /// <param name="ekrandaCalistir">Verileni arayüz iş parçacığında çalıştırır</param>
         /// <param name="paketHazirla">Verilen günden bugüne paketi yazar, gün verilmezse önceki kayıtlı günden; şu an gönderilmemesi gerekiyorsa null</param>
-        public Telefon(Action<Action> ekrandaCalistir, Func<DateTime?, string> paketHazirla)
+        /// <param name="izinler">Telefonda işaretlenen izinleri deftere geçirir; değişen bir şey olduysa true</param>
+        public Telefon(Action<Action> ekrandaCalistir, Func<DateTime?, string> paketHazirla, Func<List<KeyValuePair<DateTime, IzinKaydi>>, bool> izinler)
         {
             ekranda = ekrandaCalistir;
             hazirla = paketHazirla;
+            izinGeldi = izinler;
             Cihaz = "";
         }
 
@@ -156,7 +161,8 @@ namespace Modelist
                     try
                     {
                         // Sunucu 45 saniyede bir yoklama satırı yollar; bir buçuk dakika ses çıkmazsa bağlantı kopmuştur.
-                        HttpWebRequest r = Istek(a.TelefonKonusu + "/json?since=" + (son.Length > 0 ? son : "10m"), "GET", 95000);
+                        // sched: telefon, izinleri bilgisayar kapalıysa beklesin diye üç gün sonraya da yazar; onlar şimdiden okunur.
+                        HttpWebRequest r = Istek(a.TelefonKonusu + "/json?sched=1&since=" + (son.Length > 0 ? son : "10m"), "GET", 95000);
                         acik = r;
                         using (var y = (HttpWebResponse)r.GetResponse())
                         using (var o = new StreamReader(y.GetResponseStream(), Encoding.UTF8))
@@ -169,11 +175,11 @@ namespace Modelist
                                 long zaman;
                                 long.TryParse(Alan(s, "time"), out zaman);
                                 if (Alan(s, "event") != "message") { sunucuSaati = zaman; continue; }
-                                son = Alan(s, "id");
+                                bool bekletilen = zaman - sunucuSaati > Izleme.TotalSeconds, eski = bekletilen || sunucuSaati - zaman > Izleme.TotalSeconds;
+                                if (!bekletilen) son = Alan(s, "id");      // bekletilen her bağlanışta yeniden gelir
                                 TelefonIstegi istek = null;
                                 try { istek = TelefonIstegi.Oku(a.Ac(Convert.FromBase64String(Alan(s, "message")))); } catch (Exception ex) { Kayit.Yaz("Telefonun isteği okunamadı: " + ex.Message); }
                                 string mesaj = son;
-                                bool eski = sunucuSaati - zaman > Izleme.TotalSeconds;
                                 if (istek != null) ekranda(delegate { if (no == dinleyen) IstekGeldi(istek, mesaj, eski); });
                             }
                         }
@@ -203,20 +209,23 @@ namespace Modelist
                 return;
             }
             DateTime simdi = Saat.Simdi;
-            bool yeni = !Bagli;
+            bool yeni = !Bagli, izin = i.Izinler.Count > 0 && izinGeldi(i.Izinler);
             Bagli = true;
             sonMesaj = mesaj;
             Cihaz = i.Cihaz;
-            Gorusme = simdi;
+            if (yeni || !eski) Gorusme = simdi;
             if (i.Izliyor && !eski) izlemeSonu = simdi + Izleme;
             Kaydet();
             if (yeni) Kayit.Yaz("Telefon bağlandı: " + Cihaz);
-            // Bilgisayar uyurken birikmiş isteklere cevap gerekmez, telefon açılınca yeniden sorar
-            if (yeni || !eski) Yolla(hazirla(i.Bende), simdi);
+            // Bilgisayar uyurken birikmiş isteklere cevap gerekmez, telefon açılınca yeniden sorar. İzin işlendiyse telefon bilsin.
+            if (yeni || izin || !eski) Yolla(hazirla(i.Bende), simdi);
             Degisti();
         }
 
         // ---------------------------------------------------------------- gönderme
+        /// <summary>Takvimden izin işaretlendi: telefona şu an bakılıyorsa hemen görünsün.</summary>
+        public void Acele() { acele = true; }
+
         /// <summary>Saniyede bir çağrılır; vakti geldiyse ve bir şey değiştiyse gönderir.</summary>
         public void Tik(DateTime simdi, bool isik)
         {
@@ -225,8 +234,9 @@ namespace Modelist
             if (simdi < sonDeneme) sonDeneme = simdi;
             if (simdi < enErken && (enErken - simdi).TotalSeconds <= SeyrekSn) return;
             bool izleniyor = simdi < izlemeSonu;
-            if ((simdi - sonDeneme).TotalSeconds < (!izleniyor ? SeyrekSn : kalipta != sonKalipta ? IsikSn : SikSn)) return;
+            if ((simdi - sonDeneme).TotalSeconds < (!izleniyor ? SeyrekSn : acele || kalipta != sonKalipta ? IsikSn : SikSn)) return;
             sonDeneme = simdi;
+            acele = false;
             if (simdi.Date != sayacGunu) { sayacGunu = simdi.Date; gonderilen = 0; }
             if (gonderilen >= GundeEnCok) return;
             string p = Kisa();

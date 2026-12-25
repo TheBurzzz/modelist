@@ -132,15 +132,17 @@ private fun ColumnScope.GunSayfasi(k: Kayitlar, z: Zincir, gun: LocalDate, bugun
     val hedef = k.hedef(gun)
     val halka = z.halka(gun)
     val kacan = z.kacan(gun, bugun)
+    val izinli = !halka && kayit?.izinli == true
     val c = if (halka) r.iyi else if (kacan) r.uyari else r.vurgu
     val baslik = when {
         halka -> "Halka kapandı"
         kacan -> "Halka açık kaldı"
-        sn == 0 && kayit?.izinli == true -> "İzinli"
+        izinli -> "İzinli"
         sn == 0 && !z.zorunlu(gun) -> "İş günü değil"
         else -> "${Sure.kalan(maxOf(0, hedef - sn))} kaldı"
     }
-    Sonuc(baslik, "Kalıp ${Sure.uzun(sn)}, hedef ${Sure.uzun(hedef)}", "", c, if (halka) r.iyiAcik else if (kacan) r.uyariAcik else r.oluk, if (halka || kacan) c else r.murekkep) {
+    val metin = if (izinli && sn == 0) (if (gun < bugun) "O gün sayılmadı." else "Bugün sayılmıyor.") else "Kalıp ${Sure.uzun(sn)}" + if (izinli) "" else ", hedef ${Sure.uzun(hedef)}"
+    Sonuc(baslik, metin, "", c, if (halka) r.iyiAcik else if (kacan) r.uyariAcik else r.oluk, if (halka || kacan) c else r.murekkep) {
         if (halka) tik(c, center, size.width * 0.9f, 2.8.dp.toPx())
         else {
             val b = Size(size.width * 0.84f, size.height * 0.84f)
@@ -151,6 +153,7 @@ private fun ColumnScope.GunSayfasi(k: Kayitlar, z: Zincir, gun: LocalDate, bugun
     }
 
     if (g == null || g.parcalar.isEmpty()) {
+        if (izinli && sn == 0) return
         Bosluk(16.dp)
         Yazi(if (gun == bugun) "Göz yeni açıldı, birazdan dolmaya başlar." else if (sn == 0) "Kayıt yok." else "O gün göz daha yoktu, yalnız kalıp süresi var.", 15, renk = r.soluk)
         return

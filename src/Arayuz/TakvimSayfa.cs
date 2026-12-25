@@ -3,11 +3,12 @@ using System.Drawing;
 
 namespace Modelist
 {
-    /// <summary>Hangi gün kaç saat çizildi. Kapanan günler birbirine bağlı görünür. Üstteki yazıya basınca yıl açılır.</summary>
+    /// <summary>Hangi gün kaç saat çizildi. Kapanan günler birbirine bağlı görünür. Üstteki yazıya basınca yıl açılır.
+    /// İzin günleri de buradan, önceden işaretlenir.</summary>
     internal sealed class TakvimSayfa : Sayfa
     {
         DateTime ay, secili;
-        bool yil;
+        bool yil, silSor;
 
         public TakvimSayfa(Pencere p) : base(p) { }
 
@@ -15,10 +16,10 @@ namespace Modelist
         {
             secili = Saat.Bugun;
             ay = Rapor.AyBasi(secili);
-            yil = false;
+            yil = silSor = false;
         }
 
-        public void Git(DateTime g) { secili = g; ay = Rapor.AyBasi(g); yil = false; Depo.GozYukle(P.Gd, ay); }
+        public void Git(DateTime g) { secili = g; ay = Rapor.AyBasi(g); yil = silSor = false; Depo.GozYukle(P.Gd, ay); }
         public void YilAc() { yil = true; }
 
         public override void Tekerlek(int delta) { Kaydir(delta > 0 ? -1 : 1); P.Invalidate(); }
@@ -78,7 +79,7 @@ namespace Modelist
             Gun g = D.Al(d);
             int sn = g == null ? 0 : g.Saniye;
             bool halka = Zincir.Halka(D, d), kacan = Zincir.Kacan(D, d, bugun), gelecek = d > bugun;
-            bool izin = (g != null && g.Izinli) || Zincir.ResmiTatil(d);
+            bool izinli = g != null && g.Izinli;
             string id = "g" + d.Day;
             Color yazi = Renk.Murekkep, alt = Renk.Soluk;
             const float r = 9;
@@ -92,14 +93,18 @@ namespace Modelist
             }
             else
             {
-                if (t.Uzerinde(id)) t.Kutu(x, y, Kg, Ky, r, Renk.Oluk);
+                if (izinli || t.Uzerinde(id)) t.Kutu(x, y, Kg, Ky, r, izinli && t.Uzerinde(id) ? Renk.Karistir(Renk.Oluk, Renk.Silik, 0.25f) : Renk.Oluk);
                 if (kacan) t.Cerceve(x, y, Kg, Ky, r, Zincir.Kirildi(D, d, bugun) ? Renk.UyariCizgi : Renk.Silik, 1.2f, true);
-                if (!Zincir.Zorunlu(D, d)) yazi = Renk.Silik;
-                else if (gelecek) yazi = Renk.Soluk;
-                alt = Renk.Silik;
+                if (izinli) yazi = alt = Renk.Soluk;
+                else
+                {
+                    if (!Zincir.Zorunlu(D, d)) yazi = Renk.Silik;
+                    else if (gelecek) yazi = Renk.Soluk;
+                    alt = Renk.Silik;
+                }
             }
             if (d == secili) t.Cerceve(x - 2.5f, y - 2.5f, Kg + 5, Ky + 5, r + 2.5f, Renk.Murekkep, 1.6f);
-            string s = sn > 0 ? Sure.Kisa(sn) : izin ? (g != null && g.Izinli ? "izin" : "tatil") : "";
+            string s = sn > 0 ? Sure.Kisa(sn) : izinli ? "izin" : Zincir.ResmiTatil(d) ? "tatil" : "";
             if (s.Length > 0)
             {
                 t.Yaz(d.Day.ToString(), 11f, d == bugun ? Kalinlik.Yari : Kalinlik.Duz, yazi, x, y + 3, Kg, 14, Hiza.Orta);
@@ -107,7 +112,7 @@ namespace Modelist
             }
             else t.Yaz(d.Day.ToString(), 12f, d == bugun ? Kalinlik.Yari : Kalinlik.Duz, yazi, x, y, Kg, Ky, Hiza.Orta);
             if (d == bugun && !halka) t.Daire(x + Kg - 6, y + 6, 2, Renk.Vurgu);
-            t.Alan(id, x - 2, y - 2, Kg + 4, Ky + 4, delegate { secili = d; });
+            t.Alan(id, x - 2, y - 2, Kg + 4, Ky + 4, delegate { secili = d; silSor = false; });
         }
 
         void Ayrinti(Tuval t, DateTime bugun)
@@ -129,11 +134,12 @@ namespace Modelist
             DateTime d = secili;
             Gun g = D.Al(d);
             int sn = g == null ? 0 : g.Saniye;
+            bool izinli = g != null && g.Izinli;
             t.Yaz(d.ToString("d MMMM dddd", Defter.Tr), 14f, Kalinlik.Yari, Renk.Murekkep, x, y + 4, 180, 20);
             string sag;
             Color sr = Renk.Silik;
             if (sn > 0) { sag = Sure.Uzun(sn); sr = Zincir.Halka(D, d) ? Renk.Vurgu : Renk.Murekkep; }
-            else if (g != null && g.Izinli) sag = "izinli";
+            else if (izinli) { sag = "izinli"; sr = Renk.Soluk; }
             else if (Zincir.ResmiTatil(d)) sag = "resmî tatil";
             else if (Zincir.Kacan(D, d, bugun)) { sag = Zincir.Kirildi(D, d, bugun) ? "zincir kırıldı" : "çizilmedi"; sr = Zincir.Kirildi(D, d, bugun) ? Renk.Uyari : Renk.Soluk; }
             else sag = "";
@@ -152,8 +158,49 @@ namespace Modelist
                 t.Alan("gundokum", x, ny - 2, w, 38, delegate { P.GunRaporuAc(d); }, null);
                 ny += 38;
             }
-            if (sn > 0 && !Zincir.Halka(D, d) && d < bugun) t.Yaz("Hedef " + Sure.Uzun(D.HedefOf(d)) + " idi.", 12.5f, Kalinlik.Duz, Renk.Soluk, x, ny, w, 18);
-            t.Yaz("Bu ay " + Sure.Uzun(Rapor.Hazirla(D, ay, true, bugun).Toplam), 12f, Kalinlik.Duz, Renk.Soluk, x + 100, 433, w - 100, 18, Hiza.Sag);
+            if (izinli && Izin.KayitVar(D, P.Gd, d)) { KayitSil(t, d, ny); ny += 21; }
+            else if (izinli)
+            {
+                DateTime don = Izin.Donus(D, d);
+                if (don > bugun) { t.Yaz("İşe dönüş " + don.ToString("d MMMM dddd", Defter.Tr), 12.5f, Kalinlik.Duz, Renk.Soluk, x, ny, w, 18); ny += 23; }
+            }
+            else if (sn > 0 && !Zincir.Halka(D, d) && d < bugun) { t.Yaz("Hedef " + Sure.Uzun(D.HedefOf(d)) + " idi.", 12.5f, Kalinlik.Duz, Renk.Soluk, x, ny, w, 18); ny += 21; }
+            IzinSatiri(t, d, bugun, Math.Min(ny + 1, 433));
+            int toplam = Rapor.Hazirla(D, ay, true, bugun).Toplam;
+            if (toplam > 0) t.Yaz((ay == Rapor.AyBasi(bugun) ? "Bu ay" : ay.ToString("MMMM", Defter.Tr)) + " " + Sure.Uzun(toplam), 12f, Kalinlik.Duz, Renk.Soluk, x + 160, 433, w - 160, 18, Hiza.Sag);
+        }
+
+        /// <summary>Günü izinli işaretlemek; işaretliyse kaç iş günü sürdüğü ve kaldırmak.</summary>
+        void IzinSatiri(Tuval t, DateTime d, DateTime bugun, float y)
+        {
+            float x = 16;
+            if (!Izin.Var(D, d))
+            {
+                if (Izin.Olur(D, d, bugun)) t.Bag("izin", "İzinli işaretle", 12f, Renk.Vurgu, x, y, Hiza.Sol, delegate { P.IzinSec(d, IzinKaydi.Izinli); });
+                return;
+            }
+            DateTime? az = Izin.Uc(D, d, false), cok = Izin.Uc(D, d, true);
+            if (D.Saniye(d) > 0)
+            {
+                float w = t.En("İzinli", 12.5f);     // üstte çizdiği süre yazıyor
+                t.Yaz("İzinli", 12.5f, Kalinlik.Duz, Renk.Soluk, x, y, w + 2, 18);
+                x += w + 10;
+            }
+            t.YuvarlakOk("izinaz", x + 5, y + 9, false, az != null, delegate { P.IzinSec(az.Value, IzinKaydi.Yok); }, "Bir gün az");
+            t.Yaz(Izin.Say(D, d) + " gün", 12.5f, Kalinlik.Yari, Renk.Murekkep, x + 16, y, 44, 18, Hiza.Orta);
+            t.YuvarlakOk("izincok", x + 71, y + 9, true, cok != null, delegate { P.IzinSec(cok.Value, IzinKaydi.Izinli); }, "Bir gün daha");
+            t.Bag("izinkaldir", "Kaldır", 12f, Renk.Soluk, x + 94, y, Hiza.Sol, delegate { P.IzinSec(d, IzinKaydi.Yok); });
+        }
+
+        /// <summary>İzinli günde uzunca bir kayıt var: erken çıktığı gün olabilir, bilgisayarı başkası da kullanmış olabilir.</summary>
+        void KayitSil(Tuval t, DateTime d, float y)
+        {
+            const float x = 16;
+            if (!silSor) { t.Bag("kayitsil", "Bu kayıt benim değil", 12f, Renk.Soluk, x, y, Hiza.Sol, delegate { silSor = true; }); return; }
+            float w = t.En("Silinsin mi?", 12f, Kalinlik.Yari);
+            t.Yaz("Silinsin mi?", 12f, Kalinlik.Yari, Renk.Murekkep, x, y, w + 2, 18);
+            w += 14 + t.Bag("silevet", "Evet", 12f, Renk.Uyari, x + w + 14, y, Hiza.Sol, delegate { silSor = false; P.IzinSec(d, IzinKaydi.KayitSilindi); });
+            t.Bag("silhayir", "Hayır", 12f, Renk.Soluk, x + w + 16, y, Hiza.Sol, delegate { silSor = false; });
         }
 
         // ---------------------------------------------------------------- yıl
@@ -183,8 +230,10 @@ namespace Modelist
                     else if (sn > 0) c = Renk.Orta;
                     else if (Zincir.Kirildi(D, d, bugun)) c = Renk.UyariCizgi;
                     else c = Renk.Oluk;
-                    if (sn == 0 && (d.DayOfWeek == DayOfWeek.Sunday || d.DayOfWeek == DayOfWeek.Saturday || d > bugun)) c = Renk.Karistir(Renk.Oluk, Renk.Zemin, 0.45f);
+                    bool izinli = sn == 0 && Izin.Var(D, d);
+                    if (sn == 0 && (izinli || d.DayOfWeek == DayOfWeek.Sunday || d.DayOfWeek == DayOfWeek.Saturday || d > bugun)) c = Renk.Karistir(Renk.Oluk, Renk.Zemin, 0.45f);
                     t.Kutu(cx, cy, 9.4f, 9.4f, 2.4f, c);
+                    if (izinli) t.Cerceve(cx, cy, 9.4f, 9.4f, 2.4f, Renk.Silik, 1.2f);
                     if (d == bugun) t.Cerceve(cx - 1, cy - 1, 11.4f, 11.4f, 3, Renk.Murekkep, 1.2f);
                 }
                 t.Alan(id, x - 6, y - 4, 90, 85, delegate { ay = a; yil = false; Depo.GozYukle(P.Gd, ay); }, a.ToString("MMMM", Defter.Tr));

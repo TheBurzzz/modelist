@@ -62,14 +62,19 @@ class GozGunu(val yerler: List<YerSuresi>, dakikalar: IntArray) {
     }
 }
 
-/** Bir günün kaydı. [gelis]: bilgisayara ilk dokunulan dakika, 0 ise o gün işte değil. */
+/** Bir günün kaydı. [gelis]: bilgisayara ilk dokunulan dakika, 0 ise o gün işte değil. [izinli]: işte değildi ya da olmayacak. */
 data class Gun(val saniye: Int, val hedef: Int, val izinli: Boolean, val gelis: Int, val gozSayisi: Int)
 
 /**
  * Telefondaki bütün kayıtlar. Bilgisayardan gelen paketle aynı satırlardan oluşur ve öyle saklanır; değişmez,
- * her paketten yenisi çıkar.
+ * her paketten yenisi çıkar. [bekleyen]: telefonda işaretlenen, bilgisayarın daha bilmediği izinler; ekranda hemen görünür.
  */
-class Kayitlar private constructor(private val ayarlar: List<String>, private val gunSatirlari: java.util.SortedMap<LocalDate, List<String>>, private val durum: Map<String, String>) {
+class Kayitlar private constructor(
+    private val ayarlar: List<String>,
+    private val gunSatirlari: java.util.SortedMap<LocalDate, List<String>>,
+    private val durum: Map<String, String>,
+    val bekleyen: Map<LocalDate, Izin> = emptyMap(),
+) {
     // --- bilgisayarın paketi hazırladığı andaki durum
     /** Bilgisayarın saatiyle; hiç kayıt gelmediyse null. */
     val an: LocalDateTime? = durum["an"]?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
@@ -78,12 +83,16 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
     /** Paket, bilgisayardaki program kapanırken gönderildi. */
     val kapandi = durum["kapandi"] == "1"
     /** O gün kalıpta geçen süre, bilgisayarın ekranında göründüğü hâliyle. */
-    val sn = durum["sn"]?.toIntOrNull() ?: 0
+    val sn = if (an != null && bekleyen[an.toLocalDate()]?.durum == Izin.KAYIT_SILINDI) 0 else durum["sn"]?.toIntOrNull() ?: 0
     /** Bu günden öncesi eksiksiz; null: baştan istenmeli. */
     val tamGun: LocalDate? = durum["tamgun"]?.let(::tarih)
     /** Son paketin sunucudaki zamanı (unix saniye) ve numarası. */
     val zaman = durum["zaman"]?.toLongOrNull() ?: 0L
     val mesaj = durum["mesaj"].orEmpty()
+    /** Bilgisayardaki sürüm izin işaretlerini anlıyor (3.5.0 ve sonrası). */
+    val izinBilir = durum["bilir"]?.split(',')?.contains("izin") == true
+    /** [bekleyen] sunucuya en son ne zaman ulaştı (unix saniye); 0: daha ulaşmadı. */
+    val izinGitti = durum["izingitti"]?.toLongOrNull() ?: 0L
 
     // --- ayarlar
     private fun ayar(ad: String) = ayarlar.firstOrNull { it.startsWith("$ad=") }?.substringAfter('=')
@@ -104,7 +113,7 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
         val turler = ayarlar.filter { it.startsWith("tur=") && it.length > 6 && it[5] == '|' }.associate { it.substring(6) to it[4] }
         val g = LinkedHashMap<LocalDate, Gun>()
         val z = LinkedHashMap<LocalDate, GozGunu>()
-        for ((t, satirlar) in gunSatirlari) {
+        for ((t, satirlar) in if (bekleyen.isEmpty()) gunSatirlari else java.util.TreeMap(gunSatirlari).also { s -> bekleyen.values.forEach { isaretle(s, it, hedefDk * 60) } }) {
             var gun: Gun? = null
             var kez = 0
             val yerler = ArrayList<YerSuresi>()
@@ -147,6 +156,7 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
     val toplamSaniye: Int by lazy { gunler.values.sumOf { it.saniye } }
 
     fun saniye(t: LocalDate) = gunler[t]?.saniye ?: 0
+    fun izinli(t: LocalDate) = gunler[t]?.izinli == true
     fun hedef(t: LocalDate) = gunler[t]?.hedef?.takeIf { it > 0 } ?: (hedefDk * 60)
 
     /** Bir dönemde yerler, çoktan aza. */
@@ -173,6 +183,7 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
     fun yaz(): String = buildString {
         durum.forEach { (k, v) -> append(k).append('=').append(v).append('\n') }
         ayarlar.forEach { append(it).append('\n') }
+        bekleyen.values.forEach { append("bekleyen=").append(it.yaz()).append('\n') }
         gunSatirlari.values.forEach { l -> l.forEach { append(it).append('\n') } }
         append("son=tamam\n")
     }
@@ -190,22 +201,50 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
         val bugun = yeni.an?.toLocalDate() ?: return null
         val g = java.util.TreeMap(gunSatirlari.headMap(bas))
         g.putAll(yeni.gunSatirlari)
+        // İzin değişiklikleri paketin başladığı günden öncesi için de gelir
+        val izinler = izinler(yeni.ayarlar)
+        izinler.values.forEach { if (it.gun < bas) isaretle(g, it, yeni.hedefDk * 60) }
+        val b = bekleyen.filterValues { p -> izinler[p.gun].let { it == null || it.an < p.an } }
         // Arada görülmemiş gün kalmadıysa bugünden öncesi artık tamam
         val tam = if (bas.year <= 1 || (tamGun != null && bas <= tamGun)) bugun else tamGun
         val d = yeni.durum.filterKeys { it in ANLIK } + mapOf("mesaj" to mesaj, "zaman" to zaman.toString()) +
-            (if (tam != null) mapOf("tamgun" to tam.toString()) else emptyMap())
-        return Kayitlar(yeni.ayarlar, g, d)
+            (if (tam != null) mapOf("tamgun" to tam.toString()) else emptyMap()) + (if (b == bekleyen) durum.filterKeys { it == "izingitti" } else emptyMap())
+        return Kayitlar(yeni.ayarlar, g, d, b)
     }
 
     /** Kayıtlar durur ama bir dahaki sefere hepsi yeniden istenir. */
-    fun bastan() = Kayitlar(ayarlar, gunSatirlari, durum - setOf("tamgun", "zaman", "mesaj"))
+    fun bastan() = Kayitlar(ayarlar, gunSatirlari, durum - setOf("tamgun", "zaman", "mesaj", "izingitti"), bekleyen)
+
+    // ---------------------------------------------------------------- izin
+    /** Telefonda işaretlenen izin ([Izin.YOK] kaldırır). Bilgisayar öğrenene kadar bekleyenler arasında durur. */
+    fun izinle(gun: LocalDate, izin: Int, simdi: LocalDateTime): Kayitlar {
+        val son = listOfNotNull(izinler(ayarlar)[gun]?.an, bekleyen[gun]?.an).maxOrNull()
+        return Kayitlar(ayarlar, gunSatirlari, durum - "izingitti", (bekleyen + (gun to Izin(gun, izin, Izin.an(simdi, son)))).toSortedMap())
+    }
+
+    /** [gonderilen] bekleyenler sunucuya ulaştı; arada yenisi işaretlendiyse değişmez. */
+    fun izinUlasti(gonderilen: Map<LocalDate, Izin>, saniye: Long) =
+        if (gonderilen != bekleyen) this else Kayitlar(ayarlar, gunSatirlari, durum + ("izingitti" to "$saniye"), bekleyen)
 
     companion object {
         val BOS = Kayitlar(emptyList(), java.util.TreeMap(), emptyMap())
-        private val AYARLAR = setOf("hedefdk", "otohedef", "hedefonceki", "ogle", "issonu", "cumartesi", "tur", "gelisbasi", "songun")
+        private val AYARLAR = setOf("hedefdk", "otohedef", "hedefonceki", "ogle", "issonu", "cumartesi", "tur", "gelisbasi", "songun", "izin")
         private val GUNLUK = setOf("gun", "gozsayi", "yer", "serit")
-        private val ANLIK = setOf("an", "kalipta", "kapandi", "sn")
-        private val DURUM = ANLIK + setOf("tamgun", "zaman", "mesaj")
+        private val ANLIK = setOf("an", "kalipta", "kapandi", "sn", "bilir")
+        private val DURUM = ANLIK + setOf("tamgun", "zaman", "mesaj", "izingitti")
+
+        /** Bilgisayarın bildirdiği son izin değişiklikleri. */
+        private fun izinler(ayarlar: List<String>) = ayarlar.filter { it.startsWith("izin=") }.mapNotNull { Izin.oku(it.substring(5)) }.associateBy { it.gun }
+
+        /** İzin işaretini günün satırlarına geçirir. */
+        private fun isaretle(g: java.util.SortedMap<LocalDate, List<String>>, i: Izin, hedef: Int) {
+            val eski = g[i.gun].orEmpty().filter { i.durum != Izin.KAYIT_SILINDI }
+            val p = eski.firstOrNull { it.startsWith("gun=") }?.split('|') ?: listOf("gun=${i.gun}", "0", "$hedef", "0")
+            val gun = (p.take(3) + (if (i.izinli) "1" else "0") + p.drop(4)).joinToString("|")
+            val kalan = eski.filterNot { it.startsWith("gun=") }
+            // İzni kalkan günde başka bir şey yoksa gün de kalkar
+            if (!i.izinli && kalan.isEmpty() && p[1] == "0" && p.size < 5) g.remove(i.gun) else g[i.gun] = listOf(gun) + kalan
+        }
 
         private fun satirlar(s: String) = s.split('\n').map { it.trimEnd('\r') }.filter { it.isNotEmpty() }
         fun tarih(s: String): LocalDate? = runCatching { LocalDate.parse(s) }.getOrNull()
@@ -218,14 +257,16 @@ class Kayitlar private constructor(private val ayarlar: List<String>, private va
             val a = ArrayList<String>()
             val g = java.util.TreeMap<LocalDate, List<String>>()
             val d = LinkedHashMap<String, String>()
+            val b = java.util.TreeMap<LocalDate, Izin>()
             for (s in satirlar(metin)) {
                 when (val k = s.substringBefore('=')) {
                     in AYARLAR -> a += s
                     in DURUM -> d[k] = s.substringAfter('=')
+                    "bekleyen" -> Izin.oku(s.substringAfter('='))?.let { b[it.gun] = it }
                     in GUNLUK -> tarih(s.substringAfter('=').substringBefore('|'))?.let { t -> (g.getOrPut(t) { ArrayList() } as ArrayList<String>).add(s) }
                 }
             }
-            return Kayitlar(a, g, d)
+            return Kayitlar(a, g, d, b)
         }
     }
 }

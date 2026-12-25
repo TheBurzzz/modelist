@@ -198,10 +198,13 @@ fun DrawScope.yazi(o: TextMeasurer, s: String, boy: Dp, renk: Color, x: Float, y
 // ---------------------------------------------------------------- zincir
 private val HARF = listOf("P", "S", "Ç", "P", "C", "C", "P")
 
-/** Haftanın iç içe geçen halkaları: kapanan gün dolu, bugün çizildiği kadar dolu, kaçan gün kesik çizgi. */
+/**
+ * Haftanın iç içe geçen halkaları: kapanan gün dolu, bugün çizildiği kadar dolu, izinli gün ince, kaçan gün kesik çizgi.
+ * [bugun]: kayıtların günü. [isaretli]: harfi koyu yazılan gün; kayıtlar eskiyse telefonun günü ondan sonradır.
+ */
 @Composable
-fun Halkalar(k: Kayitlar, z: Zincir, bugun: LocalDate, bugunSn: Int, zemin: Color, modifier: Modifier = Modifier) {
-    val gunler = z.haftaGunleri(bugun)
+fun Halkalar(k: Kayitlar, z: Zincir, bugun: LocalDate, bugunSn: Int, zemin: Color, modifier: Modifier = Modifier, isaretli: LocalDate = bugun) {
+    val gunler = z.haftaGunleri(isaretli)
     val r = Renk
     val o = rememberTextMeasurer()
     val w = if (gunler.size <= 5) 42.dp else if (gunler.size == 6) 37.dp else 32.dp
@@ -225,6 +228,8 @@ fun Halkalar(k: Kayitlar, z: Zincir, bugun: LocalDate, bugunSn: Int, zemin: Colo
             )
             if (!yalnizCizgi || kapali) cerceve(zemin, kalinlik + 3.4.dp.toPx())
             if (oran == 0f && z.kacan(g, bugun)) { cerceve(r.silik, 1.6.dp.toPx(), 1.dp.toPx(), true); return }
+            // İzinli gün boş ama zinciri koparmaz
+            if (oran == 0f && k.izinli(g)) { cerceve(r.vurgu, 1.6.dp.toPx(), 1.dp.toPx()); return }
             cerceve(if (kapali) r.dolgu else r.oluk, kalinlik)
             if (!kapali && oran > 0f) clipRect(x - 2, 0f, x + en * oran, size.height) { cerceve(if (g == bugun) r.halkaBas else r.orta, kalinlik) }
         }
@@ -235,7 +240,7 @@ fun Halkalar(k: Kayitlar, z: Zincir, bugun: LocalDate, bugunSn: Int, zemin: Colo
             clipRect(x + en - ust.toPx() - kalinlik, y + h / 2, x + en + 2, y + h + kalinlik) { halka(i, true) }
         }
         for ((i, g) in gunler.withIndex()) {
-            val b = g == bugun
+            val b = g == isaretli
             yazi(o, HARF[g.dayOfWeek.value - 1], 12.dp, if (b) r.murekkep else r.soluk, i * adim + en / 2, y + h + 4.dp.toPx(), b)
         }
     }

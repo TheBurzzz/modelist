@@ -18,12 +18,16 @@ namespace Modelist
             }
         }
 
+        /// <summary>İş yerinin açık olduğu gün: hafta sonu ya da resmî tatil değil.</summary>
+        public static bool IsGunu(Defter d, DateTime g)
+        {
+            return g.DayOfWeek != DayOfWeek.Sunday && (g.DayOfWeek != DayOfWeek.Saturday || d.Cumartesi) && !ResmiTatil(g);
+        }
+
         /// <summary>O gün çizmek gerekiyor mu.</summary>
         public static bool Zorunlu(Defter d, DateTime g)
         {
-            if (g.DayOfWeek == DayOfWeek.Sunday) return false;
-            if (g.DayOfWeek == DayOfWeek.Saturday && !d.Cumartesi) return false;
-            if (ResmiTatil(g)) return false;
+            if (!IsGunu(d, g)) return false;
             Gun k = d.Al(g);
             if (k != null && k.Izinli) return false;
             // Bilgisayara hiç dokunulmayan geçmiş gün: işte değildi.

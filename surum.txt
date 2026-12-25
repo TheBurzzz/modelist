@@ -1,4 +1,4 @@
-surum=3.4.0
-boyut=396800
-sha256=57d8e639fa6cc9c56316c9b622c66a68b97a238e32c9ea22990e14ad4b60e011
-notlar=Kayıtların artık telefonunda da görünür: Ayarlar, Telefon.
+surum=3.5.0
+boyut=404992
+sha256=1aa1fdaf143a9b7e31161df6191a88666ddc913d60c09405c7be37a69edcd4b7
+notlar=İzinli günlerini takvimden işaretle, o gün bilgisayarda hiçbir şey sayılmaz.

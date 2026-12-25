@@ -17,6 +17,7 @@ namespace Modelist
 
         static string T(DateTime t) { return t.ToString("yyyy-MM-dd"); }
         static string B(bool b) { return b ? "1" : "0"; }
+        static string Uc(DateTime? t) { return t == null ? "-" : T(t.Value); }
 
         static void Ornek(out Defter d, out GozDefteri g)
         {
@@ -37,7 +38,7 @@ namespace Modelist
                 if (r.Next(100) < (hs ? 88 : 12)) continue;         // boş gün
                 Gun k = d.AlYadaAc(t);
                 k.Hedef = t.Month < 10 ? 7200 : t.Month < 12 ? 8100 : 7200 + 900 * r.Next(3);
-                if (r.Next(100) < 4) { k.Izinli = true; continue; }
+                if (r.Next(100) < 4) { d.IzinYaz(t, new IzinKaydi { Durum = IzinKaydi.Izinli, An = t.AddHours(8) }); continue; }
                 k.Saniye = r.Next(100) < 9 ? 0 : (int)(k.Hedef * (0.25 + r.NextDouble() * (t.Month == 11 ? 0.8 : 1.25)));
                 if (t >= d.GelisBasi && r.Next(100) < 95) k.Gelis = 500 + r.Next(60);
                 k.GozSayisi = r.Next(4);
@@ -58,6 +59,8 @@ namespace Modelist
             Defter d;
             GozDefteri g;
             Ornek(out d, out g);
+            // Önceden işaretlenen izinler: 24 Aralık, 31 Aralık ve 4–6 Ocak (arada tatil ve hafta sonu); 29'u kaldırılmış
+            foreach (int g2 in new[] { 1, 6, 8, 12, 13, 14 }) d.IzinYaz(Bugun.AddDays(g2), new IzinKaydi { Durum = g2 == 6 ? IzinKaydi.Yok : IzinKaydi.Izinli, An = Bugun.AddHours(9).AddMinutes(g2) });
             d = Defter.Oku(d.Yaz());        // boş günler dosyaya yazılmaz
             string paket = TelefonPaketi.Hazirla(d, g, new DateTime(2026, 12, 23, 16, 52, 10), default(DateTime), true, d.Saniye(Bugun) + 35);
             // Telefon da ayarlardaki türleri eski kayıtlara uygular
@@ -71,6 +74,8 @@ namespace Modelist
             for (int saat = 7; saat < 21; saat++) yaz("saatte", new object[] { saat * 60, Sure.SaatteYazisi(Bugun.AddHours(saat)) });
 
             DateTime ilk = Zincir.Ilk(d).Value;
+            for (DateTime t = Bugun.AddDays(-60); t <= Bugun.AddDays(20); t = t.AddDays(1))
+                yaz("izin", new object[] { T(t), B(Izin.Var(d, t)), B(Izin.Olur(d, t, Bugun)), Izin.Say(d, t), T(Izin.Donus(d, t)), Uc(Izin.Uc(d, t, false)), Uc(Izin.Uc(d, t, true)), B(Izin.KayitVar(d, g, t)) });
             yaz("genel", new object[] { T(ilk), HedefPlani.Aliskanlik(d), d.ToplamSaniye });
             for (DateTime t = ilk.AddDays(-5); t <= Bugun.AddDays(5); t = t.AddDays(1))
                 yaz("gun", new object[] { T(t), d.Saniye(t), d.HedefOf(t), B(Zincir.Zorunlu(d, t)), B(Zincir.Halka(d, t)), B(Zincir.Kacan(d, t, Bugun)), B(Zincir.Kirildi(d, t, Bugun)), B(Zincir.ResmiTatil(t)) });

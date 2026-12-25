@@ -9,12 +9,17 @@ import com.modelist.cekirdek.Anahtar
 import com.modelist.cekirdek.Hat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.LocalDate
 
 /** Yeni sürümün hâli; [yuzde] indirilirken, [hata] olmadıysa neden. */
 data class Yeni(val surum: Surum, val yuzde: Int? = null, val hata: String? = null)
@@ -56,6 +61,24 @@ class AnaModel(private val app: Application) : AndroidViewModel(app) {
         // Ekran kapansa da haber gitsin ki bilgisayar göndermeyi bıraksın
         if (a != null) CoroutineScope(Dispatchers.IO).launch { runCatching { Depo.esitleyici(a).kaldir() } }
         Depo.sil()
+    }
+
+    // ---------------------------------------------------------------- izin
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val sirali = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private var iletim: Job? = null
+
+    /** Takvimden ya da Bugün'den. Ekranda hemen görünür; art arda basılırken beklenir, sonra bilgisayara iletilir. */
+    fun izinSec(gun: LocalDate, durum: Int) {
+        sirali.launch {
+            Depo.izinle(gun, durum)
+            SonBilgiIsi.izinIcin(app)       // uygulama kapansa, internet olmasa da iletilsin
+        }
+        iletim?.cancel()
+        iletim = CoroutineScope(Dispatchers.IO).launch {
+            delay(800)
+            runCatching { Depo.izinYolla() }
+        }
     }
 
     // ---------------------------------------------------------------- güncelleme

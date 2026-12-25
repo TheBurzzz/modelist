@@ -60,6 +60,23 @@ class BugunHali(private val k: Kayitlar, val bugun: LocalDate, val sn: Int, priv
     private companion object { const val OGLE_DK = 30 }
 }
 
+/** Telefonda işaretlenen izni bilgisayarın öğrenip öğrenmediği; öğrendiyse boş. */
+fun izinHaberi(k: Kayitlar, gun: LocalDate, hat: Hat?) = when {
+    gun !in k.bekleyen -> ""
+    hat == null -> "Bilgisayara bağlı değil, bağlanınca iletilecek."
+    !k.izinBilir -> "Bilgisayardaki Modelist'i de güncelle, izni o zaman öğrenir."
+    k.izinGitti == 0L -> if (hat == Hat.InternetYok) "Telefona internet gelince bilgisayara iletilecek." else "Bilgisayara iletiliyor."
+    hat == Hat.Canli || hat == Hat.Baglaniyor -> "Bilgisayara iletiliyor."
+    else -> "Bilgisayar açılınca o da öğrenecek."
+}
+
+/** İzinli günde halkanın altındaki yazı. */
+fun izinDurumu(k: Kayitlar, gun: LocalDate, hat: Hat?) = Durum(
+    "İşe dönüş ${Tarih.uzun(Izinler(k, Zincir(k)).donus(gun))}",
+    izinHaberi(k, gun, hat).ifEmpty { "Bilgisayar da biliyor, bugün saymıyor." },
+    Durum.Onem.Duz,
+)
+
 /** Tarih yazıları. */
 object Tarih {
     val AYLAR = listOf("Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık")

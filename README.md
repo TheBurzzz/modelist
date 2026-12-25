@@ -2,7 +2,7 @@
 
 Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir kalıp çizme zinciri. Başlatma, durdurma, yazı yazma yok: bilgisayara ilk dokunduğun an gün başlar, Gerber'de kalıpta geçen süre kendiliğinden sayılır, hedef dolunca o günün halkası kapanır ve zincire eklenir.
 
-**İndir:** [bilgisayar için](https://github.com/TheBurzzz/modelist/raw/main/Modelist-Kurulum.exe), [Android telefon için](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.4.0.apk) (açılan sayfada sağdaki `⋯`, sonra **Download**)
+**İndir:** [bilgisayar için](https://github.com/TheBurzzz/modelist/raw/main/Modelist-Kurulum.exe), [Android telefon için](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.5.0.apk) (açılan sayfada sağdaki `⋯`, sonra **Download**)
 
 ![Ekranlar](docs/ekranlar.png)
 
@@ -16,8 +16,9 @@ Masanın başında bütün gün seni izleyen bir göz ve her gün büyüyen bir 
 - **Chrome eklentisi.** İsteğe bağlı. Girilen siteyi Chrome'un kendisi bildirir, geri sayım bitince pencere inmez, yalnız o sekme kapanır. Kurulumu aşağıda.
 - **Ekranda ele vermez.** Göz çıkınca da ana sayfada da ne açıldığı yazmaz, yalnız "Kalıp bekliyor" der. Raporda sosyal medya, video ve oyun "Diğer" satırıdır; adları yalnız o satıra basınca görünür.
 - **Kendini ayarlayan hedef.** Günde 2 saat net çizimle başlar. Her hafta başı geçen haftaya bakar: 5 günün 4'ünde halka kapandıysa hedef 15 dakika artar, 3'ünde aynı kalır, daha azsa çizilebilen süreye doğru iner. 1 ile 4 saat arasında tutar. İstenirse elle değiştirilir ya da bu ayar kapatılır.
-- **Zincir.** Hedefi dolduran her gün bir halka. Bir iş günü kaçarsa zincir kopmaz, ertesi iş günü kapatınca sürer. İki iş günü üst üste kaçarsa kırılır. Hafta sonu, resmî tatil ve bilgisayara hiç dokunulmayan gün sayılmaz. Yanındaki "alışkanlık 23/66" kapanan bütün halkaları sayar, kaçan gün onu geri götürmez.
-- **Takvim.** Hangi gün kaç saat çizildiği; aya ve yıla geri bakma.
+- **Zincir.** Hedefi dolduran her gün bir halka. Bir iş günü kaçarsa zincir kopmaz, ertesi iş günü kapatınca sürer. İki iş günü üst üste kaçarsa kırılır. Hafta sonu, resmî tatil, izinli gün ve bilgisayara hiç dokunulmayan gün sayılmaz. Yanındaki "alışkanlık 23/66" kapanan bütün halkaları sayar, kaçan gün onu geri götürmez.
+- **Takvim.** Hangi gün kaç saat çizildiği; aya ve yıla geri bakma. İzin günleri de buradan işaretlenir.
+- **İzinli gün.** Hasta, izinde ya da tatilde olunan gün, bilgisayardan da telefondan da, önceden de işaretlenir: takvimde güne basıp "İzinli işaretle", sonra oklarla kaç iş günü süreceği. O gün bilgisayara kim dokunursa dokunsun göz kapalıdır: hiçbir şey sayılmaz, kaydedilmez, uyarı çıkmaz, zincir bozulmaz. Gün başladıktan sonra işaretlenirse, işaretten sonra yazılanlar ve on dakikadan kısa dokunmalar silinir; daha uzun kayıt, erken çıkılan gün olabilir diye durur, istenirse "Bu kayıt benim değil" ile silinir. İzinli güne gelinirse ana sayfadaki "İşteyim, saymaya başla" yeter.
 - **Rapor.** Gün, hafta ve ay: kalıp / iş ve internet / diğer süreleri, en uzun kesintisiz çizim, program program döküm; "İnternet"in altında girilen siteler kendi adıyla ve süresiyle, önceki dönemle karşılaştırma, "İyi durumdasın / İyiye gidiyorsun / Yerinde sayıyorsun / Kötüye gidiyorsun" ve ne kadar daha çizince düzeleceği. Okuyan herkes anlasın diye program adı değil yapılan iş yazar: asorti hesaplama, ölçü tablosu hazırlama. Arkada ya da önde boş duran program yazılmaz.
 - **Yazdırma ve PDF.** Gün, hafta ve ay A4'e basılır ya da PDF olarak kaydedilir; ikisi aynı sayfadır. Kâğıtta site adı yazmaz: siteler "İnternet", WhatsApp "Yazışma", sosyal medya ve oyun "Diğer" diye toplanır; e-posta kendi adıyla durur.
 - **Uyarılar.** İşe gelince, yarım saat sonra, sabah kalıptan uzak kalınca, öğlede, bir saat kesintisiz çizince (mola), halka kapanınca ve zincir o gün kopacaksa ikindi. Hepsi sağ altta küçük bir haber olarak çıkar, ses çıkarmaz, yazılan yerden odağı almaz. Mola haberi çarpıya basılana kadar durur, öbürleri kendiliğinden gider. Pencere kendiliğinden yalnız göz için açılır.
@@ -41,12 +42,14 @@ Eklenti açık sekmenin site adını bu bilgisayardaki Modelist'e söyler ve onu
 
 ![Telefon](docs/telefon.png)
 
-Bilgisayardaki kayıtların hepsi telefonda da görünür: bugünün halkası ve ışığı, takvim, gün, hafta ve ay raporları. Telefon yalnız gösterir; süre bilgisayarda sayılır, ayarlar ve kara liste orada değişir.
+Bilgisayardaki kayıtların hepsi telefonda da görünür: bugünün halkası ve ışığı, takvim, gün, hafta ve ay raporları. Telefondan yalnız izin işaretlenir: takvimden ya da o sabah için Bugün'deki "Bugün işte değilim" ile. Süre bilgisayarda sayılır, ayarlar ve kara liste orada değişir.
 
-1. Telefonda [bu sayfayı](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.4.0.apk) tarayıcıda aç, sağdaki `⋯` menüsünden **Download**'a bas, inen dosyayı kur. Android, mağaza dışından kurulum için bir kez izin ister. Android 10 ve üstü gerekir.
+1. Telefonda [bu sayfayı](https://github.com/TheBurzzz/modelist/blob/main/mobil/apk/Modelist-3.5.0.apk) tarayıcıda aç, sağdaki `⋯` menüsünden **Download**'a bas, inen dosyayı kur. Android, mağaza dışından kurulum için bir kez izin ister. Android 10 ve üstü gerekir.
 2. Bilgisayarda Ayarlar'dan "Telefon"a gir, çıkan karekodu uygulamadaki "Karekodu tara" ile okut.
 
 Uygulama açıkken ışık ve süre bilgisayarla birlikte yürür. Bilgisayar kapalıyken en son yolladıkları, yanında saatiyle durur. Günün mezurasında ve haftanın çubuklarında parmak gezdirince altındaki saat ya da gün okunur. Yeni sürüm çıkınca uygulamanın içinden güncellenir. Uygulama kapalıyken dört saatte bir, bilgisayarın son yolladığını almak için kısa bir istek yapar; bildirim göndermez.
+
+İşaretlenen izni bilgisayar açıksa hemen, kapalıysa açılınca öğrenir; öğrenip öğrenmediği telefonda günün altında yazar. İki yerde de aynı gün değiştirildiyse en son yapılan geçerlidir.
 
 ## Ne kaydeder
 
@@ -57,7 +60,7 @@ Kayıtlar bilgisayarda, `%LOCALAPPDATA%\Modelist` klasöründe durur; bir öncek
 
 Sayfanın tam adresi, başlığı, yazılanlar ve ekran görüntüsü kaydedilmez. "Günü sıfırla" o günün süresini ve göz kaydını siler.
 
-Telefon bağlanmadıkça hiçbir kayıt bilgisayardan çıkmaz; program internete yalnız yeni sürüm var mı diye bakmak için bağlanır. Telefon bağlanınca süreler, program ve site adları telefona gider, kara liste ve hatırlatmalar gitmez. İkisi başka ağlarda olduğu için arada [ntfy.sh](https://ntfy.sh) durur: giden her şey bilgisayarda şifrelenir (AES-256, HMAC-SHA256), anahtar yalnız karekodla geçer, ntfy.sh içini göremez ve en çok 12 saat saklar. İstendiği an iki taraftan da "Bağlantıyı kaldır" denebilir; bilgisayar göndermeyi bırakır, telefondan kaldırılırsa oradaki kayıtlar da silinir.
+Telefon bağlanmadıkça hiçbir kayıt bilgisayardan çıkmaz; program internete yalnız yeni sürüm var mı diye bakmak için bağlanır. Telefon bağlanınca süreler, program ve site adları telefona gider, kara liste ve hatırlatmalar gitmez. İkisi başka ağlarda olduğu için arada [ntfy.sh](https://ntfy.sh) durur: giden her şey bilgisayarda şifrelenir (AES-256, HMAC-SHA256), anahtar yalnız karekodla geçer, ntfy.sh içini göremez ve en çok 12 saat saklar. Yalnız telefonda işaretlenen izin, bilgisayar kapalıysa bulsun diye üç buçuk güne kadar bekler. İstendiği an iki taraftan da "Bağlantıyı kaldır" denebilir; bilgisayar göndermeyi bırakır, telefondan kaldırılırsa oradaki kayıtlar da silinir.
 
 Kaldırmak için: `Modelist.exe /kaldir`
 
@@ -87,6 +90,6 @@ dotnet run --project test                 # zincir, sayaç, göz, kara liste, ra
 cd mobil && ./gradlew :cekirdek:test :app:assembleDebug
 ```
 
-`src/Saf` pencereye bağlı olmayan mantık, `src/Arayuz` ekranlar, `src/Kurulum.cs` kurulum ve güncelleme, `eklenti` Chrome eklentisi, `src/Eklenti.cs` onunla konuşan kısım. `src/Telefon.cs` telefona gönderen, `mobil` telefon uygulaması: `cekirdek` kayıtlar ve hesaplar (Android'siz), `app` ekranlar. Zincir ve rapor hesapları iki dilde de vardır; `dotnet run --project test -- altin mobil/cekirdek/src/test/resources` bilgisayarın sonuçlarını yazar, telefonun testi aynı sonuçları arar. Simge `araclar/simge.py` ile çizilir. Ekranları örnek kayıtlarla PNG'ye çizmek için `-p:DefineConstants=ONIZLEME` ile derleyip `Modelist.exe /onizleme <klasör>` çalıştır.
+`src/Saf` pencereye bağlı olmayan mantık, `src/Arayuz` ekranlar, `src/Kurulum.cs` kurulum ve güncelleme, `eklenti` Chrome eklentisi, `src/Eklenti.cs` onunla konuşan kısım. `src/Telefon.cs` telefona gönderen, `mobil` telefon uygulaması: `cekirdek` kayıtlar ve hesaplar (Android'siz), `app` ekranlar. Zincir, izin ve rapor hesapları iki dilde de vardır; `dotnet run --project test -- altin mobil/cekirdek/src/test/resources` bilgisayarın sonuçlarını yazar, telefonun testi aynı sonuçları arar. Simge `araclar/simge.py` ile çizilir. Ekranları örnek kayıtlarla PNG'ye çizmek için `-p:DefineConstants=ONIZLEME` ile derleyip `Modelist.exe /onizleme <klasör>` çalıştır.
 
 Created by Şamil Yeşil

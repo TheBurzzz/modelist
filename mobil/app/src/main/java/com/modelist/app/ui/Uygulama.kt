@@ -45,26 +45,30 @@ fun Uygulama(model: AnaModel, tara: Tara) {
                 BackHandler { ayar = false }
                 AyarEkrani(k, if (anahtar == null) null else hat, yeni, { ayar = false }, tara, { ayar = false; model.kaldir() }, model::guncelle)
             }
-            else -> Sekmeler(k, if (anahtar == null) null else hat, yeni, { ayar = true }, tara, model::guncelle)
+            else -> Sekmeler(k, if (anahtar == null) null else hat, yeni, { ayar = true }, tara, model::guncelle, model::izinSec)
         }
     }
 }
 
+/** Günü izinli yapar ya da kaldırır; ikincisi Izin'deki durumlardan biri. */
+typealias IzinSec = (LocalDate, Int) -> Unit
+
 /** [hat] null: bilgisayara bağlı değil. */
 @Composable
-fun Sekmeler(k: Kayitlar, hat: Hat?, yeni: Yeni?, ayarAc: () -> Unit, tara: Tara, guncelle: () -> Unit, ilk: Sekme = Sekme.Bugun, simdi: LocalDateTime? = null) {
+fun Sekmeler(k: Kayitlar, hat: Hat?, yeni: Yeni?, ayarAc: () -> Unit, tara: Tara, guncelle: () -> Unit, izinSec: IzinSec, ilk: Sekme = Sekme.Bugun, simdi: LocalDateTime? = null) {
     var sekme by rememberSaveable { mutableStateOf(ilk) }
     var donem by rememberSaveable { mutableStateOf(Donem.Gun) }
     var gun by remember { mutableStateOf<LocalDate?>(null) }        // raporda açılacak gün; null: son gün
     fun ac(d: Donem, g: LocalDate?) { donem = d; gun = g; sekme = Sekme.Rapor }
 
+    val telefonGunu = (simdi ?: LocalDateTime.now()).toLocalDate()
     BackHandler(sekme != Sekme.Bugun) { sekme = Sekme.Bugun }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (sekme) {
-                Sekme.Bugun -> BugunEkrani(k, hat, simdi ?: saat(), yeni, ayarAc, tara, guncelle, { ac(Donem.Gun, it) }, { ac(Donem.Hafta, null) })
-                Sekme.Takvim -> TakvimEkrani(k) { ac(Donem.Gun, it) }
-                Sekme.Rapor -> RaporEkrani(k, donem, gun, { donem = it; gun = null }, { ac(Donem.Gun, it) }, telefonGunu = (simdi ?: LocalDateTime.now()).toLocalDate())
+                Sekme.Bugun -> BugunEkrani(k, hat, simdi ?: saat(), yeni, ayarAc, tara, guncelle, izinSec, { ac(Donem.Gun, it) }, { ac(Donem.Hafta, null) })
+                Sekme.Takvim -> TakvimEkrani(k, hat, telefonGunu, izinSec) { ac(Donem.Gun, it) }
+                Sekme.Rapor -> RaporEkrani(k, donem, gun, { donem = it; gun = null }, { ac(Donem.Gun, it) }, telefonGunu = telefonGunu)
             }
         }
         AltCubuk(sekme) { if (it == Sekme.Rapor && sekme != Sekme.Rapor) { donem = Donem.Gun; gun = null }; sekme = it }

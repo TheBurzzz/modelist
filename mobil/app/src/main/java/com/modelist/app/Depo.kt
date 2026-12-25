@@ -6,11 +6,14 @@ import android.provider.Settings
 import android.util.AtomicFile
 import com.modelist.cekirdek.Anahtar
 import com.modelist.cekirdek.Esitleyici
+import com.modelist.cekirdek.Izin
 import com.modelist.cekirdek.Kayitlar
 import com.modelist.cekirdek.Ntfy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** Telefondaki kayıtlar ve bilgisayarla ortak anahtar. Ekranlar ile arka plandaki iş aynı nesneyi kullanır. */
 object Depo {
@@ -40,18 +43,36 @@ object Depo {
         try { o.write(metin.toByteArray()); f.finishWrite(o) } catch (e: java.io.IOException) { f.failWrite(o) }
     }
 
-    @Synchronized private fun sakla(k: Kayitlar) {
+    @Synchronized private fun degistir(f: (Kayitlar) -> Kayitlar) {
+        val k = f(_kayitlar.value)
+        if (k === _kayitlar.value) return
         _kayitlar.value = k
         yaz("kayitlar.txt", k.yaz())
     }
 
-    fun esitleyici(a: Anahtar) = Esitleyici(a, cihaz, Ntfy(BuildConfig.NTFY), { _kayitlar.value }, ::sakla, ::anahtarSil)
+    fun esitleyici(a: Anahtar) = Esitleyici(a, cihaz, Ntfy(BuildConfig.NTFY), { _kayitlar.value }, ::degistir, ::anahtarSil)
 
     /** Karekod okundu. Eldeki kayıtlar yenileri gelene kadar durur. */
     fun bagla(a: Anahtar) {
         yaz("anahtar.txt", a.yazi)
-        sakla(_kayitlar.value.bastan())
+        degistir { it.bastan() }
         _anahtar.value = a
+    }
+
+    // ---------------------------------------------------------------- izin
+    /** Bir günü izinli yapar ya da kaldırır ([Izin]'deki durumlar). Bilgisayara [izinYolla] iletir. */
+    fun izinle(gun: LocalDate, durum: Int) = degistir { it.izinle(gun, durum, LocalDateTime.now()) }
+
+    private val iletim = Any()
+
+    /** Bilgisayarın daha bilmediği izinleri sunucuya yazar; zaten oradaysa bir şey yapmaz. */
+    fun izinYolla() = synchronized(iletim) {
+        val a = _anahtar.value ?: return
+        val k = _kayitlar.value
+        val simdi = System.currentTimeMillis() / 1000
+        if (k.bekleyen.isEmpty() || simdi - k.izinGitti in 0 until Esitleyici.IZIN_SN) return
+        val giden = esitleyici(a).izinYolla()
+        degistir { it.izinUlasti(giden, simdi) }
     }
 
     /** Bağlantı bilgisayardan kaldırıldı: kayıtlar durur, yenisi gelmez. */
@@ -63,7 +84,7 @@ object Depo {
     /** Bağlantı telefondan kaldırıldı: telefonda hiçbir şey kalmaz. */
     fun sil() {
         anahtarSil()
-        sakla(Kayitlar.BOS)
+        degistir { Kayitlar.BOS }
         File(klasor, "kayitlar.txt").delete()
     }
 }

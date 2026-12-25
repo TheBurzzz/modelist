@@ -215,6 +215,22 @@ namespace Modelist
             Ciz("29-gun-pdf", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); RaporSayfa r = (RaporSayfa)Oku(p, "raporSayfa"); using (var im = new Bitmap(320, 460)) using (Graphics g = Graphics.FromImage(im)) p.Boya(g); r.Tekerlek(-99999); Yaz(r, "pdf", "x"); });
             Ciz("29-gun-siteler", d, b.AddMinutes(1065), p => { Gorulen(p.Gd, 22, Gun22); p.GunRaporuAc(b); Yaz(Oku(p, "raporSayfa"), "kaydir", 136f); });
             Ciz("20-takvim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 18)));
+            // İzin: telefonda ya da takvimde işaretlenen günler
+            Func<Defter> izinli = () => { Defter x = Ornek(); bugun(x, 7740); foreach (int g in new[] { 24, 30, 31 }) x.IzinYaz(new DateTime(2026, 12, g), new IzinKaydi { Durum = 1, An = b }); for (int g = 4; g < 9; g++) x.IzinYaz(new DateTime(2027, 1, g), new IzinKaydi { Durum = 1, An = b }); return x; };
+            Ciz("21-izin-sec", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 31)));
+            Ciz("21-izin-tek", izinli(), b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 24)));
+            Ciz("21-izin-hafta", izinli(), b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2027, 1, 4)));
+            Ciz("21-izin-yil", izinli(), b.AddMinutes(1065), p => { p.TakvimAc(b); Yaz(Oku(p, "takvimSayfa"), "yil", true); });
+            Defter erken = Ornek(); bugun(erken, 7740); erken.IzinYaz(new DateTime(2026, 12, 15), new IzinKaydi { Durum = 1, An = b });
+            Ciz("21-izin-kayitli", erken, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 12, 15)));
+            Ciz("21-izin-sil", erken, b.AddMinutes(1065), p => { p.TakvimAc(new DateTime(2026, 12, 15)); Yaz(Oku(p, "takvimSayfa"), "silSor", true); });
+            Ciz("21-izin-kayitli-gun", erken, b.AddMinutes(1065), p => p.GunRaporuAc(new DateTime(2026, 12, 15)));
+            foreach (int kalip in new[] { 0, 5077 })
+            {
+                Defter x = Ornek(); if (kalip > 0) bugun(x, kalip); x.Al(b).Gelis = kalip > 0 ? 523 : 0; x.IzinYaz(b, new IzinKaydi { Durum = 1, An = b }); if (kalip == 0) for (int g = 23; g < 25; g++) x.IzinYaz(new DateTime(2026, 12, g), new IzinKaydi { Durum = 1, An = b });
+                Ciz("21-izin-bugun" + (kalip > 0 ? "-erken" : ""), x, b.AddMinutes(620), p => { if (kalip > 0) Gorulen(p.Gd, 22, Sabah); });
+                Ciz("21-izin-bugun-gun" + (kalip > 0 ? "-erken" : ""), x, b.AddMinutes(620), p => { if (kalip > 0) Gorulen(p.Gd, 22, Sabah); p.GunRaporuAc(b); });
+            }
             Ciz("22-takvim-kasim", d, b.AddMinutes(1065), p => p.TakvimAc(new DateTime(2026, 11, 12)));
             Ciz("23-yil", d, b.AddMinutes(1065), p => { p.TakvimAc(b); Yaz(Oku(p, "takvimSayfa"), "yil", true); uzeri(p, "ay10"); });
 

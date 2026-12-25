@@ -11,9 +11,12 @@ fun ayBasi(t: LocalDate): LocalDate = t.withDayOfMonth(1)
 class Zincir(private val k: Kayitlar, private val kapanan: LocalDate? = null) {
     fun resmiTatil(t: LocalDate) = t.monthValue * 100 + t.dayOfMonth in TATIL
 
+    /** İş yerinin açık olduğu gün: hafta sonu ya da resmî tatil değil. */
+    fun isGunu(t: LocalDate) = t.dayOfWeek != DayOfWeek.SUNDAY && (t.dayOfWeek != DayOfWeek.SATURDAY || k.cumartesi) && !resmiTatil(t)
+
     /** O gün çizmek gerekiyor mu. */
     fun zorunlu(t: LocalDate): Boolean {
-        if (t.dayOfWeek == DayOfWeek.SUNDAY || (t.dayOfWeek == DayOfWeek.SATURDAY && !k.cumartesi) || resmiTatil(t)) return false
+        if (!isGunu(t)) return false
         val g = k.gunler[t]
         if (g != null && g.izinli) return false
         // Bilgisayara hiç dokunulmayan geçmiş gün: işte değildi.

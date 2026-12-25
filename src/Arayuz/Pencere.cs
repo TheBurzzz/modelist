@@ -53,7 +53,7 @@ namespace Modelist
             D = d;
             Sy = new Sayac(d);
             goz = new Goz(Ek);
-            Tel = new Telefon(i => { try { BeginInvoke(i); } catch { } }, TelefonaPaket) { Degisti = Invalidate };
+            Tel = new Telefon(i => { try { BeginInvoke(i); } catch { } }, TelefonaPaket, IzinGeldi) { Degisti = Invalidate };
             arkadaBasla = arka;
             Depo.GozYukle(Gd, Saat.Bugun);
 
@@ -371,6 +371,7 @@ namespace Modelist
         void Uyarilar(DateTime simdi)
         {
             if (HedefPlani.Ayarla(D, simdi.Date)) Degisti();
+            if (Izin.Var(D, simdi)) return;
             bool basinda = bosta.TotalSeconds < 60;
             string kod = Hatirlatici.Bak(D, simdi, basinda, uzakSn);
             Gun g = D.Al(simdi);
@@ -437,6 +438,7 @@ namespace Modelist
             if (sn < 0 || sn > 90) { gozSaati = simdi; basinda = false; Isik(false); return; }
             gozSaati = gozSaati.AddSeconds(sn);
 
+            if (Deneme == null && Izin.Var(D, simdi)) { basinda = false; Isik(false); return; }      // başındaki o değil, ne yaptığına bakılmaz
             if (gelis.Bak(D, simdi, bosta, Gd.IlkGorulen(simdi))) { sonDakika = default(DateTime); kayitGerek = true; }
             Gun bugun = D.Al(simdi);
             if (Deneme == null && (bugun == null || bugun.Gelis == 0)) { basinda = false; Isik(false); return; }     // bilgisayar açık ama daha gelmedi
@@ -541,6 +543,58 @@ namespace Modelist
             HaberVer(8);
         }
 
+        // ---------------------------------------------------------------- izin
+        /// <summary>Takvimden: günü izinli yapar, kaldırır ya da o günkü kayıtları siler (IzinKaydi'ndaki durumlar).</summary>
+        public void IzinSec(DateTime gun, int durum)
+        {
+            IzinUygula(gun, new IzinKaydi { Durum = durum, An = Izin.An(D, gun, Saat.Simdi) });
+            Tel.Acele();
+            Degisti();
+        }
+
+        /// <summary>Telefonda işaretlenenler. Ekranda haber çıkmaz: bilgisayarın başında başkası olabilir.</summary>
+        bool IzinGeldi(List<KeyValuePair<DateTime, IzinKaydi>> l)
+        {
+            bool degisti = false;
+            foreach (KeyValuePair<DateTime, IzinKaydi> i in l)
+            {
+                if (!Izin.Yeni(D, i.Key, i.Value)) continue;
+                IzinUygula(i.Key, i.Value);
+                Kayit.Yaz("Telefondan: " + i.Key.ToString("dd.MM.yyyy") + (i.Value.Durum == IzinKaydi.Yok ? " izni kalktı" : " izinli"));
+                degisti = true;
+            }
+            if (degisti) Degisti();
+            return degisti;
+        }
+
+        void IzinUygula(DateTime gun, IzinKaydi k)
+        {
+            DenemeBitir();
+            Depo.GozYukle(Gd, gun);
+            Izin.Sonuc s = Izin.Uygula(D, Gd, gun, k);
+            bool bugunku = gun == Saat.Bugun;
+            if (bugunku)
+            {
+                // Gün ortasında başladı ya da bitti: yarım kalmış hiçbir şey sürmesin
+                Isik(false);
+                GozuKapat();
+                nobetci.YeniGun();
+                Sy.Unut();
+                ayrilis.Unut();
+                araBasi = null;
+                uzakSn = 0;
+                basinda = false;
+                bugunSayfa.MesajSil();
+                bildirim.Hide();
+                mola.Hide();
+            }
+            if (s == Izin.Sonuc.KayitSilindi || (bugunku && gozDegisti))
+            {
+                if (bugunku) gozDegisti = false;
+                Depo.GozKaydet(Gd, gun);
+            }
+        }
+
         /// <summary>Telefona gidecek kayıtlar. Deneme sürerken null: denenenler gerçek kayıt değildir.</summary>
         /// <param name="bas">Bu günden bugüne; verilmezse önceki kayıtlı günden</param>
         string TelefonaPaket(DateTime? bas)
@@ -548,7 +602,7 @@ namespace Modelist
             if (Deneme != null) return null;
             DateTime simdi = Saat.Simdi, b = simdi.Date;
             if (bas != null) b = bas.Value;
-            else foreach (DateTime g in D.Gunler.Keys) if (g < simdi.Date) b = g;
+            else foreach (var g in D.Gunler) if (g.Key < simdi.Date && (g.Value.Gelis > 0 || g.Value.Saniye > 0)) b = g.Key;
             for (DateTime ay = Rapor.AyBasi(b < Depo.IlkGoz ? Depo.IlkGoz : b); ay <= simdi; ay = ay.AddMonths(1)) Depo.GozYukle(Gd, ay);
             return TelefonPaketi.Hazirla(D, Gd, simdi, b, Kalipta, BugunSn);
         }
@@ -676,8 +730,10 @@ namespace Modelist
         {
             Gun g = D.Al(Saat.Bugun);
             int gelisDk = g == null ? 0 : g.Gelis;
+            bool izinli = g != null && g.Izinli;
             Sy.GunuSifirla(Saat.Simdi);
             if (gelisDk > 0) D.AlYadaAc(Saat.Bugun).Gelis = gelisDk;
+            if (izinli) D.AlYadaAc(Saat.Bugun).Izinli = true;
             Gd.GunuSil(Saat.Bugun);
             ayrilis.Unut();
             gozDegisti = true;
@@ -698,7 +754,7 @@ namespace Modelist
             int sn = BugunSn;
             string s = sn >= 60 ? Sure.Kisa(sn) + " · " + Program.Ad : Program.Ad;
             if (Text != s) Text = s;
-            string z = Program.Ad + (Kalipta ? " · kalıbı sayıyor" : " · kalıbı saymıyor") + (sn >= 60 ? " · " + Sure.Uzun(sn) : "") + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün";
+            string z = Program.Ad + (Kalipta ? " · kalıbı sayıyor" : Izin.Var(D, Saat.Bugun) ? " · bugün izinli" : " · kalıbı saymıyor") + (sn >= 60 ? " · " + Sure.Uzun(sn) : "") + " · zincir " + Zincir.Say(D, Saat.Bugun) + " gün";
             if (tepsi.Text != z) tepsi.Text = z;
         }
 

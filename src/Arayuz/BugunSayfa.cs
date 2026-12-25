@@ -199,12 +199,17 @@ namespace Modelist
                 t.Tik(Cx, Cy - Cap, 10, Color.White, 2.2f);
             }
 
-            t.Yaz(Sure.Kronometre(sn), 34f, Kalinlik.Yari, sn == 0 ? Renk.Silik : Renk.Murekkep, Cx - 68, 113, 136, 44, Hiza.Orta);
+            bool izinli = Izinli(bugun);
+            if (izinli && sn == 0) t.Yaz("İzinli", 28f, Kalinlik.Yari, Renk.Soluk, Cx - 68, 115, 136, 40, Hiza.Orta);
+            else t.Yaz(Sure.Kronometre(sn), 34f, Kalinlik.Yari, sn == 0 ? Renk.Silik : Renk.Murekkep, Cx - 68, 113, 136, 44, Hiza.Orta);
+            if (izinli && !kapandi) { t.Yaz(sn == 0 ? "bugün sayılmıyor" : "izinli, sayılmıyor", 12f, Kalinlik.Duz, Renk.Soluk, Cx - 62, 156, 124, 18, Hiza.Orta); return; }
             string alt = kapandi ? "halka tamam" : sn == 0 ? "hedef " + Sure.Uzun(hedef) : Sure.Kalan(hedef - sn) + " kaldı";
             t.Yaz(alt, 12f, kapandi ? Kalinlik.Yari : Kalinlik.Duz, kapandi || (sn == 0 && t.Uzerinde("hedef")) ? Renk.Vurgu : Renk.Soluk, Cx - 62, 156, 124, 18, Hiza.Orta);
             if (sn == 0) t.Alan("hedef", Cx - 45, 154, 90, 22, P.AyarAc, "Hedefi değiştir");
             if (kapandi && sn - hedef >= 60) t.Yaz("+" + Sure.Uzun(sn - hedef), 11.5f, Kalinlik.Duz, Renk.Soluk, Cx - 50, 173, 100, 16, Hiza.Orta);
         }
+
+        bool Izinli(DateTime bugun) { return Izin.Var(D, bugun) && P.Deneme == null; }
 
         // ---------------------------------------------------------------- halkanın altı
         void OrtaAlan(Tuval t, DateTime bugun)
@@ -216,6 +221,13 @@ namespace Modelist
                 Color c = t.Uzerinde("mesajkapat") ? Renk.Murekkep : Renk.Silik;
                 t.Cizgi(c, 1.4f, 296, 244, 302, 250);
                 t.Cizgi(c, 1.4f, 302, 244, 296, 250);
+                return;
+            }
+
+            if (Izinli(bugun))
+            {
+                Durum(t, "İşe dönüş " + Izin.Donus(D, bugun).ToString("d MMMM dddd", Defter.Tr), "", Renk.Murekkep);
+                t.Bag("isteyim", "İşteyim, saymaya başla", 12.5f, Renk.Vurgu, Cx, 272, Hiza.Orta, delegate { P.IzinSec(bugun, IzinKaydi.Yok); });
                 return;
             }
 
@@ -336,7 +348,7 @@ namespace Modelist
     {
         static readonly string[] Harf = { "P", "S", "Ç", "P", "C", "C", "P" };
 
-        /// <summary>Haftanın günleri, sağa dayalı. Kapanan gün dolu, bugün çizildiği kadar dolu, kaçan gün kesik çizgi.</summary>
+        /// <summary>Haftanın günleri, sağa dayalı. Kapanan gün dolu, bugün çizildiği kadar dolu, izinli gün ince, kaçan gün kesik çizgi.</summary>
         public static void Hafta(Tuval t, Defter d, List<DateTime> gunler, DateTime bugun, float sag, float y)
         {
             int n = gunler.Count;
@@ -365,6 +377,8 @@ namespace Modelist
             float oran = kapali ? 1 : Math.Min(1f, d.Saniye(g) / (float)d.HedefOf(g));
             if (!yalnizCizgi || kapali) t.Cerceve(x - 1.3f, y - 1.3f, w + 2.6f, h + 2.6f, (h + 2.6f) / 2, Renk.Kart, k + 2.6f);
             if (kacan && oran == 0) { t.Cerceve(x + 0.8f, y + 0.8f, w - 1.6f, h - 1.6f, h / 2 - 0.8f, Renk.Silik, 1.4f, true); return; }
+            // İzinli gün boş ama zinciri koparmaz: ince halka
+            if (oran == 0 && Izin.Var(d, g)) { t.Cerceve(x + 0.6f, y + 0.6f, w - 1.2f, h - 1.2f, h / 2 - 0.6f, Renk.Vurgu, 1.4f); return; }
             t.Cerceve(x, y, w, h, h / 2, kapali ? Renk.Vurgu : Renk.Oluk, k);
             if (kapali || oran <= 0) return;
             GraphicsState s = t.G.Save();

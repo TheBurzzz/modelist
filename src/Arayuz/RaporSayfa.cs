@@ -141,12 +141,12 @@ namespace Modelist
             Gun k = D.Al(bas);
             GozGunu g = P.Gd.Al(bas);
             int sn = k == null ? 0 : k.Saniye, hedef = D.HedefOf(bas);
-            bool halka = Zincir.Halka(D, bas), kacan = Zincir.Kacan(D, bas, bugun);
+            bool halka = Zincir.Halka(D, bas), kacan = Zincir.Kacan(D, bas, bugun), izinli = !halka && Izin.Var(D, bas);
 
             string baslik;
             if (halka) baslik = "Halka kapandı";
             else if (kacan) baslik = "Halka açık kaldı";
-            else if (sn == 0 && k != null && k.Izinli) baslik = "İzinli";
+            else if (izinli) baslik = "İzinli";
             else if (sn == 0 && !Zincir.Zorunlu(D, bas)) baslik = "İş günü değil";
             else baslik = Sure.Kalan(Math.Max(0, hedef - sn)) + " kaldı";
             Color c = halka ? Renk.Iyi : kacan ? Renk.Uyari : Renk.Vurgu;
@@ -160,7 +160,7 @@ namespace Modelist
                 if (oran > 0.01f) using (var p = new Pen(c, 3f * t.K)) t.G.DrawArc(p, t.R(32.5f, y + 20.5f, 19, 19), -90, 360 * oran);
             }
             t.Yaz(baslik, 16.5f, Kalinlik.Yari, halka || kacan ? c : Renk.Murekkep, 68, y + 9, 226, 22);
-            t.Yaz("Kalıp " + Sure.Uzun(sn) + "  ·  hedef " + Sure.Uzun(hedef), 12f, Kalinlik.Duz, Renk.Murekkep, 68, y + 31, 230, 18);
+            t.Yaz(izinli && sn == 0 ? (bas < bugun ? "O gün sayılmadı." : "Bugün sayılmıyor.") : "Kalıp " + Sure.Uzun(sn) + (izinli ? "" : "  ·  hedef " + Sure.Uzun(hedef)), 12f, Kalinlik.Duz, Renk.Murekkep, 68, y + 31, 230, 18);
             y += 74;
 
             if (g != null && g.Dakikalar.Count > 0)
@@ -176,6 +176,7 @@ namespace Modelist
                 if (uzun > 0) { t.Yaz("En uzun kesintisiz çizim " + Sure.Uzun(uzun * 60), 12f, Kalinlik.Duz, Renk.Soluk, 16, y - 6, 288, 18, Hiza.Orta); y += 22; }
                 y = Yerler(t, null, bas, bas, y, 12);
             }
+            else if (izinli) { }
             else if (bas == bugun) { t.Yaz("Göz yeni açıldı, birazdan dolmaya başlar.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
             else if (sn == 0) { t.Yaz("Kayıt yok.", 12.5f, Kalinlik.Duz, Renk.Soluk, 16, y, 288, 20); y += 30; }
 

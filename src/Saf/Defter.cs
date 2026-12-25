@@ -11,7 +11,7 @@ namespace Modelist
     {
         public int Saniye;              // o gün kalıp çizilen süre
         public int Hedef;               // o günün hedefi (sn); sonradan ayar değişse de geçmiş değişmez
-        public bool Izinli;
+        public bool Izinli;             // işte değildi ya da olmayacak (Izin.cs)
         public int GozSayisi;           // göz o gün kaç kez çıktı
         public int Gelis;               // bilgisayara ilk dokunulan an (günün dakikası); 0: o gün işte değil
 
@@ -45,6 +45,8 @@ namespace Modelist
 
         // --- kayıtlar
         public readonly SortedDictionary<DateTime, Gun> Gunler = new SortedDictionary<DateTime, Gun>();
+        /// <summary>İzin işaretlerinin son değişiklikleri; kaldırılmış olanlar da durur ki telefondaki eski işaret geri gelmesin.</summary>
+        public readonly SortedDictionary<DateTime, IzinKaydi> Izinler = new SortedDictionary<DateTime, IzinKaydi>();
 
         /// <summary>Geliş bu günden beri tutuluyor; son bakılan gün. İkisinin arasında hiç dokunulmayan gün işte sayılmaz.</summary>
         public DateTime GelisBasi, SonGun;
@@ -95,6 +97,17 @@ namespace Modelist
             if (k != null && k.Bos) Gunler.Remove(g.Date);
         }
 
+        /// <summary>İzin işaretini yazar. Kaldırılınca içinde başka bir şey olmayan gün silinir.</summary>
+        public void IzinYaz(DateTime gun, IzinKaydi k)
+        {
+            Izinler[gun.Date] = k;
+            Gun g = k.Durum != IzinKaydi.Yok ? AlYadaAc(gun) : Al(gun);
+            if (g == null) return;
+            g.Izinli = k.Durum != IzinKaydi.Yok;
+            if (k.Durum == IzinKaydi.KayitSilindi) g.Saniye = g.Gelis = g.GozSayisi = 0;
+            Temizle(gun);
+        }
+
         /// <summary>Çizim kayıtlarını başka bir defterden alır; ayarlara dokunmaz (deneme bitince).</summary>
         public void KayitlariAl(Defter k)
         {
@@ -103,6 +116,7 @@ namespace Modelist
             Hatirlatilan.Clear();
             foreach (var h in k.Hatirlatilan) Hatirlatilan[h.Key] = h.Value;
             HatirlatmaGunu = k.HatirlatmaGunu;
+            foreach (DateTime g in Izinler.Keys.ToList()) IzinYaz(g, Izinler[g]);     // arada işaretlenen izin kalır
         }
 
         public int ToplamSaniye { get { return Gunler.Values.Sum(x => x.Saniye); } }
@@ -136,6 +150,7 @@ namespace Modelist
                 s("gun", t + "|" + g.Value.Saniye.ToString(Inv) + "|" + g.Value.Hedef.ToString(Inv) + "|" + (g.Value.Izinli ? "1" : "0") + (g.Value.Gelis > 0 ? "|" + g.Value.Gelis.ToString(Inv) : ""));
                 if (g.Value.GozSayisi > 0) s("gozsayi", t + "|" + g.Value.GozSayisi.ToString(Inv));
             }
+            foreach (var i in Izinler) s("izin", i.Value.Yaz(i.Key));
             foreach (var h in Hatirlatilan) s("hatirlatma", Tarih(HatirlatmaGunu) + "|" + h.Key + "|" + h.Value.ToString(@"hh\:mm", Inv));
             if (GelisBasi != default(DateTime)) { s("gelisbasi", Tarih(GelisBasi)); s("songun", Tarih(SonGun)); }
             s("konum", Konum);
@@ -209,6 +224,12 @@ namespace Modelist
                             if (int.TryParse(p[2], NumberStyles.Integer, Inv, out n) && n > 0) g.Hedef = n;
                             g.Izinli = p[3] == "1";
                             if (p.Length > 4 && int.TryParse(p[4], NumberStyles.Integer, Inv, out n) && n > 0 && n < 1440) g.Gelis = n;
+                            break;
+                        }
+                    case "izin":
+                        {
+                            KeyValuePair<DateTime, IzinKaydi>? izin = IzinKaydi.Oku(v);
+                            if (izin != null) d.IzinYaz(izin.Value.Key, izin.Value.Value);
                             break;
                         }
                     case "hatirlatma":

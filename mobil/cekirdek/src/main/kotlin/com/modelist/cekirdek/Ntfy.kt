@@ -29,12 +29,20 @@ class Ntfy(private val sunucu: String = "https://ntfy.sh") {
         return Mesaj(j.optString("id"), j.optLong("time"), j.optString("message"), j.optJSONObject("attachment")?.optString("url"))
     }
 
-    fun gonder(konu: String, yazi: String) {
+    /**
+     * [bekleyen] verilirse mesaj üç gün sonrası için yazılır: bilgisayar kapalıysa o kadar bekler, açılınca vaktinden önce de
+     * okuyabilir. Aynı adla yenisi yazılınca eskisinin yerine geçer.
+     */
+    fun gonder(konu: String, yazi: String, bekleyen: String? = null) {
         val v = yazi.toByteArray()
         val c = baglan("$sunucu/$konu", 20_000).apply {
             requestMethod = "POST"
             doOutput = true
             setRequestProperty("Content-Type", "text/plain")
+            if (bekleyen != null) {
+                setRequestProperty("Delay", "3 days")
+                setRequestProperty("X-Sequence-ID", bekleyen)
+            }
             setFixedLengthStreamingMode(v.size)
         }
         try { c.outputStream.use { it.write(v) }; denetle(c) } finally { c.disconnect() }

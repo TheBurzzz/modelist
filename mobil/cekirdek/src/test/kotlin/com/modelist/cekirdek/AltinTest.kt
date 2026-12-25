@@ -24,6 +24,7 @@ class AltinTest {
         val r: List<Any> = when (p[0]) {
             "sure" -> p[1].toInt().let { listOf(it, Sure.uzun(it), Sure.kalan(it), Sure.kisa(it), Sure.kronometre(it), Sure.toplam(it)) }
             "saatte" -> listOf(p[1], Sure.saatte(p[1].toInt()))
+            "izin" -> t(1).let { val i = Izinler(k, z); listOf(it, b(k.izinli(it)), b(i.olur(it, bugun)), i.say(it), i.donus(it), i.uc(it, false) ?: "-", i.uc(it, true) ?: "-", b(i.kayitVar(it))) }
             "genel" -> listOf(k.ilk!!, z.aliskanlik, k.gunler.values.sumOf { it.saniye })
             "gun" -> t(1).let { listOf(it, k.saniye(it), k.hedef(it), b(z.zorunlu(it)), b(z.halka(it)), b(z.kacan(it, bugun)), b(z.kirildi(it, bugun)), b(z.resmiTatil(it))) }
             "zincir" -> t(1).let { val h = z.hafta(haftaBasi(it), it); listOf(it, z.say(it), z.enUzun(it), b(z.tehlikede(it)), h.first, h.second, z.gereken(it)) }

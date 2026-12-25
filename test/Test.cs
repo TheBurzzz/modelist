@@ -36,9 +36,95 @@ namespace Modelist
         static int Main(string[] arg)
         {
             if (arg.Length == 2 && arg[0] == "altin") { Altin.Yaz(arg[1]); return 0; }
-            Sureler(); Zincirler(); SayacT(); AyrilisT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT(); TelefonT();
+            Sureler(); Zincirler(); SayacT(); AyrilisT(); DokunusT(); GelisT(); Raporlar(); Hatirlatmalar(); Dosya(); Tanima(); GozDefteriT(); NobetciT(); HedefT(); PdfT(); TelefonT(); IzinT();
             Console.WriteLine(gecen + " geçti, " + kalan + " kaldı");
             return kalan == 0 ? 0 : 1;
+        }
+
+        // ---------------------------------------------------------------- izin
+        static IzinKaydi Iz(int durum, DateTime an) { return new IzinKaydi { Durum = durum, An = an }; }
+
+        static void IzinT()
+        {
+            // 24 Aralık 2026 perşembe; 31'i perşembe, 1 Ocak resmî tatil (cuma), 4 Ocak pazartesi
+            DateTime bugun = G(12, 25), ocak1 = new DateTime(2027, 1, 1), ocak4 = new DateTime(2027, 1, 4);
+            var g = new GozDefteri();
+            Defter d = Kur("12-22:180 12-23:180 12-24:180");
+            d.GelisBasi = G(12, 22); d.SonGun = bugun;
+
+            // Önceden işaretleme: iş günü sayılmaz, zincir atlar, bir şey silinmez
+            Esit("ileri gün", Izin.Sonuc.Degisti, Izin.Uygula(d, g, G(12, 31), Iz(1, S(12, 25, 10, 48))));
+            Bak("işaretli", Izin.Var(d, G(12, 31)) && !Zincir.Zorunlu(d, G(12, 31)) && Zincir.IsGunu(d, G(12, 31)));
+            Esit("dönüş: tatil ve hafta sonu atlanır", ocak4, Izin.Donus(d, G(12, 31)));
+            Esit("bir gün", 1, Izin.Say(d, G(12, 31))); Esit("öbür gün izinli değil", 0, Izin.Say(d, G(12, 30)));
+
+            // Uzatma ve kısaltma: hafta sonu ile tatili atlar, en az bir gün kalır
+            Esit("uzar", ocak4, Izin.Uc(d, G(12, 31), true).Value);
+            Izin.Uygula(d, g, ocak4, Iz(1, S(12, 25, 10, 48)));
+            Esit("iki iş günü", 2, Izin.Say(d, G(12, 31))); Esit("ortasından", 1, Izin.Say(d, ocak4)); Esit("dönüş 5 Ocak", ocak4.AddDays(1), Izin.Donus(d, G(12, 31)));
+            Esit("kısalır: son gün", ocak4, Izin.Uc(d, G(12, 31), false).Value); Bak("tek gün kısalmaz", Izin.Uc(d, ocak4, false) == null);
+            Defter c = Kur("12-23:180 12-24:i 12-25:20"); Bak("çizilmiş güne uzamaz", Izin.Uc(c, G(12, 24), true) == null); Bak("izinsiz uzamaz", Izin.Uc(c, G(12, 28), true) == null);
+            c = Kur("12-23:180 12-25:i"); c.Cumartesi = true; Esit("cumartesi iş günüyse ona uzar", G(12, 26), Izin.Uc(c, G(12, 25), true).Value);
+            c = Kur("12-01:180"); for (int i = 0; i < 100; i++) if (Zincir.IsGunu(c, G(12, 2).AddDays(i))) Izin.Uygula(c, g, G(12, 2).AddDays(i), Iz(1, S(12, 1, 9)));
+            Esit("en çok 60 gün", 60, Izin.Say(c, G(12, 2))); Bak("60'tan uzamaz", Izin.Uc(c, G(12, 2), true) == null);
+
+            // Nerede işaretlenebilir
+            Bak("bugün ve sonrası", Izin.Olur(d, bugun, bugun) && Izin.Olur(d, G(12, 30), bugun)); Bak("halkası kapanan gün değil", !Izin.Olur(d, G(12, 24), bugun));
+            Bak("hafta sonu, tatil değil", !Izin.Olur(d, G(12, 26), bugun) && !Izin.Olur(d, ocak1, bugun)); Bak("kayıtlardan önce değil", !Izin.Olur(d, G(12, 21), bugun));
+            Bak("boş defterde bugünden sonrası", Izin.Olur(new Defter(), bugun, bugun) && !Izin.Olur(new Defter(), G(12, 24), bugun));
+
+            // En son yapılan geçerli; aynısı yeniden gelirse değişmez
+            Esit("aynısı", Izin.Sonuc.Degismedi, Izin.Uygula(d, g, G(12, 31), Iz(1, S(12, 25, 10, 48)))); Esit("eskisi", Izin.Sonuc.Degismedi, Izin.Uygula(d, g, G(12, 31), Iz(0, S(12, 25, 10, 47))));
+            Esit("kaldırma", Izin.Sonuc.Degisti, Izin.Uygula(d, g, G(12, 31), Iz(0, S(12, 25, 11)))); Bak("kalktı, gün boş kalmaz", !Izin.Var(d, G(12, 31)) && d.Al(G(12, 31)) == null);
+            Esit("kaldırdıktan sonra eski işaret gelirse", Izin.Sonuc.Degismedi, Izin.Uygula(d, g, G(12, 31), Iz(1, S(12, 25, 10, 48)))); Bak("geri gelmez", !Izin.Var(d, G(12, 31)));
+            Esit("an: şimdi", S(12, 25, 12), Izin.An(d, G(12, 31), S(12, 25, 12))); Esit("an: saat geri olsa da sonra", S(12, 25, 11, 0, 1), Izin.An(d, G(12, 31), S(12, 25, 10))); Esit("an: hiç yoksa", S(12, 25, 10), Izin.An(d, G(12, 30), S(12, 25, 10).AddMilliseconds(700)));
+
+            // Hasta gün: birisi dokunmuş, birkaç dakika bakmış → silinir
+            Func<int, int, int, Defter> dokunulmus = (kalipSn, goz, bas) =>
+            {
+                Defter x = Kur("12-22:180 12-23:180 12-24:180"); x.GelisBasi = G(12, 22); x.SonGun = bugun; g.GunuSil(bugun);
+                Gun k = x.AlYadaAc(bugun); k.Gelis = bas; k.Saniye = kalipSn; k.GozSayisi = 1;
+                if (goz > 0) g.Isle(bugun.AddMinutes(bas), goz, Pas);
+                if (kalipSn > 0) g.Isle(bugun.AddMinutes(bas + 5), kalipSn, Kal);
+                return x;
+            };
+            d = dokunulmus(0, 300, 515);
+            Esit("kısa dokunma silinir", Izin.Sonuc.KayitSilindi, Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 9))));
+            Bak("işe gelmemiş", d.Al(bugun).Gelis == 0 && d.Al(bugun).GozSayisi == 0 && g.Al(bugun) == null && Izin.Var(d, bugun) && !Izin.KayitVar(d, g, bugun)); Esit("silindiği yazılır", IzinKaydi.KayitSilindi, d.Izinler[bugun].Durum);
+            // Telefonda sabah işaretlendi, bilgisayara öğlen ulaştı: arada çizen başkası
+            d = dokunulmus(5400, 3600, 515);
+            Esit("işaretten sonrakiler silinir", Izin.Sonuc.KayitSilindi, Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 8)))); Bak("hepsi", d.Saniye(bugun) == 0 && g.Al(bugun) == null);
+            // Öğlene kadar çalıştı, sonra çıktı: durur
+            d = dokunulmus(5400, 3600, 515);
+            Esit("erken çıktığı gün durur", Izin.Sonuc.Degisti, Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 13)))); Bak("kayıtlar yerinde", d.Saniye(bugun) == 5400 && d.Al(bugun).Gelis == 515 && g.Al(bugun) != null && Izin.KayitVar(d, g, bugun));
+            Bak("o gün kaçan sayılmaz", !Zincir.Kacan(d, bugun, G(12, 28)) && Zincir.Say(d, G(12, 28)) == 3);
+            Esit("istenirse silinir", Izin.Sonuc.KayitSilindi, Izin.Uygula(d, g, bugun, Iz(2, S(12, 25, 13, 1)))); Bak("silindi", d.Saniye(bugun) == 0 && !Izin.KayitVar(d, g, bugun) && Izin.Var(d, bugun));
+            d = dokunulmus(0, 700, 515); Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 13))); Bak("uzun ama kalıpsız kayıt da durur", Izin.KayitVar(d, g, bugun));
+            // Aynı gün kaldırınca yeniden iş günü
+            d = dokunulmus(0, 300, 515); Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 9))); Izin.Uygula(d, g, bugun, Iz(0, S(12, 25, 9, 1))); Bak("yeniden iş günü", Zincir.Zorunlu(d, bugun) && d.Al(bugun) == null);
+
+            // Uyarı ve geliş: izinli günde susar
+            d = dokunulmus(5400, 3600, 515); Izin.Uygula(d, g, bugun, Iz(1, S(12, 25, 13))); Bak("uyarı yok", Hatirlatici.Bak(d, S(12, 25, 13, 30), true, 4000) == null);
+
+            // Dosya: yazılır, okunur, kaldırılmış olan da durur; bozuk satır çökertmez
+            d = Kur("12-22:180"); Izin.Uygula(d, g, G(12, 31), Iz(1, S(12, 25, 10, 48, 5))); Izin.Uygula(d, g, G(12, 30), Iz(1, S(12, 25, 9))); Izin.Uygula(d, g, G(12, 30), Iz(0, S(12, 25, 9, 30)));
+            string yazi = d.Yaz(); Defter e = Defter.Oku(yazi);
+            Bak("yazıldı", yazi.Contains("izin=2026-12-31|1|2026-12-25T10:48:05\r\n") && yazi.Contains("izin=2026-12-30|0|2026-12-25T09:30:00\r\n")); Esit("aynı yazı", yazi, e.Yaz());
+            Bak("okundu", Izin.Var(e, G(12, 31)) && !Izin.Var(e, G(12, 30)) && e.Izinler.Count == 2);
+            foreach (string s in new[] { "", "2026-12-31", "2026-12-31|3|2026-12-25T10:48:05", "2026-12-31||2026-12-25T10:48:05", "2026-12-31|1|2026-12-25", "x|1|2026-12-25T10:48:05", "2026-12-31|1|2026-12-25T10:48:05|" }) Bak("izin değil: " + s, IzinKaydi.Oku(s) == null);
+
+            // Deneme bitince kayıtlar geri döner ama arada konan izin kalır
+            e = Defter.Oku(yazi); string once = e.Yaz(); Izin.Uygula(e, g, G(12, 29), Iz(1, S(12, 25, 11))); Izin.Uygula(e, g, G(12, 31), Iz(0, S(12, 25, 11))); e.KayitlariAl(Defter.Oku(once));
+            Bak("denemede konan izin", Izin.Var(e, G(12, 29)) && !Izin.Var(e, G(12, 31)) && e.Saniye(G(12, 22)) == 180 * 60);
+
+            // Telefona giden: ileri günler ve yeni değişiklikler; bir yıl öncesinin işareti gitmez
+            Izin.Uygula(d, g, G(9, 1), Iz(1, S(9, 1, 8))); Izin.Uygula(d, g, G(12, 1), Iz(1, S(12, 1, 8)));
+            Esit("giden izinler", "2026-12-01 2026-12-30 2026-12-31", string.Join(" ", Izin.Gidecek(d, S(12, 26, 9)).Select(x => x.Substring(0, 10))));
+            string p = TelefonPaketi.Hazirla(d, g, S(12, 26, 9), G(12, 24), false, 0);
+            Bak("pakette", p.Contains("\r\nizin=2026-12-31|1|2026-12-25T10:48:05\r\n") && p.Contains("\r\ngun=2026-12-31|0|10800|1\r\n"));
+            string pg = TelefonPaketi.Govde(p); Izin.Uygula(d, g, G(12, 31), Iz(0, S(12, 26, 9))); Bak("izin değişince yeniden gider", TelefonPaketi.Govde(TelefonPaketi.Hazirla(d, g, S(12, 26, 9), G(12, 24), false, 0)) != pg);
+            TelefonIstegi t = TelefonIstegi.Oku("istek=1\nbende=2026-12-24\nizin=2026-12-31|1|2026-12-25T10:48:05\nizin=bozuk\nizin=2026-12-30|0|2026-12-25T09:30:00\ncihaz=x\n");
+            Esit("istekteki izinler", "2026-12-31|1|2026-12-25T10:48:05 2026-12-30|0|2026-12-25T09:30:00", string.Join(" ", t.Izinler.Select(x => x.Value.Yaz(x.Key)))); Bak("izinsiz istek", TelefonIstegi.Oku("istek=1\n").Izinler.Count == 0);
         }
 
         // ---------------------------------------------------------------- telefon
@@ -73,7 +159,7 @@ namespace Modelist
             for (int i = 0; i < 4; i++) { Gun x = d.AlYadaAc(G(12, 20 + i)); x.Saniye = 600 * (i + 1); x.Hedef = 8100; x.GozSayisi = i; g.Isle(S(12, 20 + i, 9), 60, Kal); }
             string p = TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), G(12, 22), true, 2460);
             string[] satir = p.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
-            Esit("başı", "paket=1 an=2026-12-23T14:05:09 bas=2026-12-22 kalipta=1 sn=2460", string.Join(" ", satir.Take(5))); Esit("sonu", "son=tamam", satir.Last());
+            Esit("başı", "paket=1 bilir=izin an=2026-12-23T14:05:09 bas=2026-12-22 kalipta=1 sn=2460", string.Join(" ", satir.Take(6))); Esit("sonu", "son=tamam", satir.Last());
             Esit("günler", 2, satir.Count(x => x.StartsWith("gun="))); Esit("göz sayıları", 2, satir.Count(x => x.StartsWith("gozsayi="))); Esit("yerler", 2, satir.Count(x => x.StartsWith("yer="))); Esit("şeritler", 2, satir.Count(x => x.StartsWith("serit=")));
             Bak("önceki gün yok", !p.Contains("2026-12-21")); Bak("tür düzeltmesi gider", p.Contains("tur=O|bir-site.com")); Bak("kara liste var", d.Yaz().Contains("gizli-site.com")); Bak("kara liste ve pencere gitmez", !p.Contains("gizli") && !p.Contains("konum"));
             string hepsi = TelefonPaketi.Hazirla(d, g, S(12, 23, 14, 5, 9), default(DateTime), false, 2460);

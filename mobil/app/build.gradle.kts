@@ -21,8 +21,8 @@ android {
         applicationId = "com.modelist.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "3.4.0"       // bilgisayardaki Modelist ile hep aynı
+        versionCode = 2
+        versionName = "3.5.0"       // bilgisayardaki Modelist ile hep aynı
         buildConfigField("String", "NTFY", "\"https://ntfy.sh\"")
         buildConfigField("String", "DEPO", "\"https://raw.githubusercontent.com/TheBurzzz/modelist/main/mobil/\"")
     }

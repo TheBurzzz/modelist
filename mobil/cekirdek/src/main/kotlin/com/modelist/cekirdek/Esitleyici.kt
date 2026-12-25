@@ -12,6 +12,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import java.time.LocalDate
 import java.util.Base64
 import kotlin.concurrent.thread
 
@@ -19,15 +20,16 @@ import kotlin.concurrent.thread
 enum class Hat { Baglaniyor, Canli, CevapYok, InternetYok }
 
 /**
- * Bilgisayardan kayıtları alır. Uygulama ekrandayken bilgisayara sorar ve değişiklikleri dinler; ekranda değilken arada bir
- * yalnız sunucuda duran son pakete bakılır, bilgisayara sorulmaz.
+ * Bilgisayardan kayıtları alır, telefonda işaretlenen izinleri ona iletir. Uygulama ekrandayken bilgisayara sorar ve
+ * değişiklikleri dinler; ekranda değilken arada bir yalnız sunucuda duran son pakete bakılır, bilgisayara sorulmaz.
  */
 class Esitleyici(
     private val anahtar: Anahtar,
     private val cihaz: String,
     private val ntfy: Ntfy,
     private val kayitlar: () -> Kayitlar,
-    private val sakla: (Kayitlar) -> Unit,
+    /** Kayıtları verilenle değiştirip saklar; arada başka bir değişiklik giremez. */
+    private val degistir: ((Kayitlar) -> Kayitlar) -> Unit,
     private val kaldirildi: () -> Unit = {},
 ) {
     val hat = MutableStateFlow(Hat.Baglaniyor)
@@ -46,9 +48,9 @@ class Esitleyici(
         if (m.no == kayitlar().mesaj) return true
         val paket = zarf(m)?.let { anahtar.ac(it) } ?: return false
         if (Kayitlar.kaldirildi(paket)) { kaldirildi(); return true }
-        val yeni = kayitlar().birlestir(paket, m.no, m.zaman) ?: return false
-        if (yeni !== kayitlar()) sakla(yeni)
-        return true
+        var bizim = true
+        degistir { k -> k.birlestir(paket, m.no, m.zaman) ?: k.also { bizim = false } }
+        return bizim
     }
 
     /** Sunucuda duran son paketi alır. Bilgisayar kapalıyken de çalışır. */
@@ -58,14 +60,31 @@ class Esitleyici(
         if (!isle(son)) ntfy.cek(anahtar.konu, "all").asReversed().any { it.zaman >= kayitlar().zaman && isle(it) }
     }
 
-    private fun yolla(istek: String) = ntfy.gonder(anahtar.telefonKonusu, Base64.getEncoder().encodeToString(anahtar.kapat("istek=1\n$istek\n")))
+    private fun yolla(istek: String, bekleyen: String? = null) =
+        ntfy.gonder(anahtar.telefonKonusu, Base64.getEncoder().encodeToString(anahtar.kapat("istek=1\n$istek\n")), bekleyen)
+
+    /** Telefonda bu günden öncesi tam, bilgisayarın daha bilmediği izinler şunlar. */
+    private fun bende(k: Kayitlar) = (k.tamGun?.let { "bende=$it\n" } ?: "") + k.bekleyen.values.joinToString("") { "izin=${it.yaz()}\n" }
 
     /** Bilgisayardan eksik günleri ister. Anlık kopukluğa karşı üç kez dener. */
     private suspend fun iste() {
         repeat(3) { i ->
-            try { return yolla((kayitlar().tamGun?.let { "bende=$it\n" } ?: "") + "izle=1\ncihaz=$cihaz") } catch (e: IOException) { if (i == 2) throw e }
+            try { return yolla(bende(kayitlar()) + "izle=1\ncihaz=$cihaz") } catch (e: IOException) { if (i == 2) throw e }
             delay(3_000)
         }
+    }
+
+    /**
+     * Bekleyen izinleri iletir: bilgisayar açıksa hemen öğrenir, kapalıysa üç gün içinde açılınca. Ulaşan izinleri verir.
+     * Bilgisayar öğrenince gönderdiği pakette görünür.
+     */
+    fun izinYolla(): Map<LocalDate, Izin> {
+        val k = kayitlar()
+        if (k.bekleyen.isEmpty()) return k.bekleyen
+        val istek = bende(k) + "cihaz=$cihaz"
+        yolla(istek)
+        yolla(istek, "izin")
+        return k.bekleyen
     }
 
     /** Bağlantı telefondan kaldırıldı: bilgisayar artık göndermesin. */
@@ -131,5 +150,7 @@ class Esitleyici(
         const val CEVAP_MS = 12_000L
         /** Bilgisayar, sorulduktan sonra dört buçuk dakika boyunca değişiklikleri yollar. */
         const val SORMA_MS = 240_000L
+        /** Bekleyen izin sunucuda üç gün durur; bilgisayar o kadar açılmadıysa bu süre dolunca yeniden yazılır. */
+        const val IZIN_SN = 60 * 3600L
     }
 }
